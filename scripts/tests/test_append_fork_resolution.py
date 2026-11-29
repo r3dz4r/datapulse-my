@@ -3,7 +3,11 @@
 from __future__ import annotations
 
 import hashlib
+import io
+import json
 import shutil
+import subprocess
+import tarfile
 from datetime import timedelta
 from pathlib import Path
 
@@ -23,6 +27,90 @@ SIBLINGS = (
     "063aa71d64e2dd9f96ef85a7ee7cadcbf6248b27a4232ac031e0ba46b39f8423",
     "8730c6aa944bdb88fbe1b1fafe08549e9a8951f8754a0124450d923dd147d4cf",
 )
+
+
+def real_history_fixture(tmp_path: Path, revision: str, *, fork: bool = False) -> Path:
+    """Project real signed sets into a small, non-shallow Git repository.
+
+    Keep the incident's whole parent day when testing the fork: its signed
+    same-day corrections cannot be removed or renumbered. Equivalence alone
+    needs only that day's original set. No signed evidence bytes are edited.
+    """
+    def source(*args: str) -> bytes:
+        return subprocess.run(
+            ["git", *args], cwd=ROOT, check=True, capture_output=True, timeout=10,
+        ).stdout
+
+    checkpoint = json.loads(source("show", f"{revision}:attestations/chain-index.json"))
+    day = checkpoint["envelopes"][PARENT]["date"]
+    run = checkpoint["days"][day]
+    if fork:
+        run = run[:run.index(PARENT) + 1]
+    else:
+        run = run[:1]
+    references = [checkpoint["heads"][digest] for digest in run]
+    siblings = [f"attestations/2026-10-17/revisions/{digest}/chain_head.json"
+                for digest in SIBLINGS] if fork else []
+    paths = {"docs/.well-known/datapulse-probe-keys.json"}
+    for reference in references + siblings:
+        directory = str(Path(reference).parent)
+        if reference in references:
+            paths.add(directory)
+        binding = json.loads(source("show", f"{revision}:{directory}/binding.json"))
+        paths.update(binding.get("rekor", {}).values())
+        correction = binding["payload"].get("correction")
+        if correction:
+            paths.add(correction["health_snapshot_ref"])
+
+    root = tmp_path / "history"
+    root.mkdir()
+    archive = source("archive", revision, "--", *sorted(paths))
+    with tarfile.open(fileobj=io.BytesIO(archive)) as entries:
+        entries.extractall(root, filter="data")
+    write(root / "attestations/chain-index.json", {
+        "schema": "datapulse/v2/chain-index",
+        "heads": {digest: checkpoint["heads"][digest] for digest in run},
+        "anchors": {digest: anchor for digest, anchor in checkpoint["anchors"].items()
+                    if digest in run},
+        "envelopes": {digest: checkpoint["envelopes"][digest] for digest in run},
+        "days": {day: run}, "current_head": run[-1],
+        "migration_head": run[0], "unresolved_heads": [],
+    })
+    # Stage the checkpoint first; introduce the siblings through distinct
+    # merges in the order recorded by the source revision's real history.
+    git(root, "init", "-b", "main")
+    git(root, "config", "user.name", "Test")
+    git(root, "config", "user.email", "test@example.test")
+    git(root, "add", ".")
+    git(root, "commit", "-m", "real signed checkpoint")
+    base = git(root, "rev-parse", "HEAD")
+    if fork:
+        history = source(
+            "log", "--first-parent", "--reverse", "--diff-merges=first-parent",
+            "--diff-filter=A", "--format=COMMIT %H %P", "--name-only", revision,
+            "--", *siblings,
+        ).decode()
+        introductions = []
+        merged = False
+        for line in history.splitlines():
+            if line.startswith("COMMIT "):
+                merged = len(line.split()) > 3
+            elif line in siblings and line not in introductions:
+                assert merged, "incident sibling must first enter through a merge"
+                introductions.append(line)
+        assert set(introductions) == set(siblings)
+        for number, reference in enumerate(introductions):
+            branch = f"sibling-{number}"
+            git(root, "switch", "-c", branch, base)
+            directory = str(Path(reference).parent)
+            with tarfile.open(fileobj=io.BytesIO(source("archive", revision, "--", directory))) as entries:
+                entries.extractall(root, filter="data")
+            git(root, "add", directory)
+            git(root, "commit", "-m", branch)
+            git(root, "switch", "main")
+            git(root, "merge", "--no-ff", "-m", f"accept {branch}", branch)
+    git(root, "update-ref", "refs/remotes/origin/main", "HEAD")
+    return root
 
 
 def _disable_git(root: Path) -> None:
@@ -232,8 +320,9 @@ def test_streaming_verifier_preserves_raw_byte_immutability(
         verifier.verify_append(root, base)
 
 
-def test_on_disk_fork_selects_first_merged_child_without_evidence_changes() -> None:
-    revisions = ROOT / "attestations/2026-10-17/revisions"
+def test_on_disk_fork_selects_first_merged_child_without_evidence_changes(tmp_path: Path) -> None:
+    root = real_history_fixture(tmp_path, INCIDENT, fork=True)
+    revisions = root / "attestations/2026-10-17/revisions"
 
     def revision_digests() -> dict[Path, str]:
         return {p: hashlib.sha256(p.read_bytes()).hexdigest()
@@ -242,15 +331,15 @@ def test_on_disk_fork_selects_first_merged_child_without_evidence_changes() -> N
     before = revision_digests()
     for sibling in SIBLINGS:
         reference = f"attestations/2026-10-17/revisions/{sibling}/chain_head.json"
-        head = verify_set(ROOT, reference)
+        head = verify_set(root, reference)
         assert head["chain_head"] == sibling
         assert head["payload"]["previous_chain_head"] == PARENT
-    order = first_parent_order(ROOT, INCIDENT)
+    order = first_parent_order(root, INCIDENT)
     refs = [f"attestations/2026-10-17/revisions/{sibling}/chain_head.json"
             for sibling in SIBLINGS]
     assert order[refs[1]] < order[refs[0]]
-    generator = discovery(ROOT)
-    accepted = verifier.accepted_discovery(ROOT, INCIDENT)
+    generator = discovery(root)
+    accepted = verifier.accepted_discovery(root, INCIDENT)
     for document in (generator, accepted):
         lineage = assert_head_extends_base(document, PARENT)
         assert SIBLINGS[1] in lineage

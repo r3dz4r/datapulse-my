@@ -5,13 +5,16 @@ import re
 import shutil
 import subprocess
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
 
-from scripts import embed_dashboard_data
+from scripts import embed_dashboard_data, gen_attestations
 from scripts.check_url_drift import embedded_manifest
+from scripts.tests.test_append_set_isolation import NOW
+from scripts.tests.test_attestations import fixture_root
+from scripts.verify_attestation_binding import verify_contract
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -28,6 +31,20 @@ def _write_public_surface_fixture(root: Path) -> None:
 @pytest.fixture(autouse=True)
 def public_surface_fixture(tmp_path: Path) -> None:
     _write_public_surface_fixture(tmp_path)
+
+
+@pytest.fixture
+def bounded_verification(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Keep rendering real catalogue rows without verifying the whole archive."""
+    root, key = fixture_root(tmp_path / "signed")
+    gen_attestations.generate(root, key, NOW)
+
+    def verify_fixture(_root: Path, *, now: datetime | None = None) -> dict:
+        # Exercise the complete verified payload even after fixture expiry.
+        return verify_contract(root, now=now or NOW + timedelta(seconds=1))
+
+    monkeypatch.setattr(embed_dashboard_data, "verify_contract", verify_fixture)
+    return root
 
 
 def _strip() -> str:
@@ -145,7 +162,9 @@ def test_dashboard_health_omits_only_status_values_redundant_with_staleness_stat
     assert health["datasets"][0]["request_url"] == "https://example.test/same"
 
 
-def test_production_homepage_is_the_source_owned_register_with_compatible_payload() -> None:
+def test_production_homepage_is_the_source_owned_register_with_compatible_payload(
+    bounded_verification: Path,
+) -> None:
     """The explicit production path composes register rows with the legacy data API."""
     manifest = json.loads((ROOT / "datapulse.json").read_text(encoding="utf-8"))
     html = embed_dashboard_data._render_page(
@@ -434,6 +453,9 @@ def test_production_npra_has_a_visible_health_projection_failure_state() -> None
 def _run_npra_embedder(output_dir: Path) -> Path:
     """Run the CLI against isolated page copies without touching repo outputs."""
     output_dir.mkdir()
+    # NPRA's process/idempotence contract needs the real catalogue, but no
+    # historical attestation ledger. Resolve verification at this isolated root.
+    shutil.copyfile(ROOT / "datapulse.json", output_dir / "datapulse.json")
     config_dir = output_dir / "config"
     config_dir.mkdir()
     config = json.loads((ROOT / "config/public-surfaces.json").read_text(encoding="utf-8"))
@@ -452,7 +474,7 @@ def _run_npra_embedder(output_dir: Path) -> Path:
             str(ROOT / "scripts/embed_dashboard_data.py"),
             "--html", str(paths["index.html"]),
             "--npra", str(paths["npra.html"]),
-            "--manifest", str(ROOT / "datapulse.json"),
+            "--manifest", str(output_dir / "datapulse.json"),
             "--health", str(ROOT / "health/latest.json"),
             "--filters", str(ROOT / "docs/.dashboard_filters.json"),
             "--sections", str(ROOT / "docs/.dashboard_sections.json"),
@@ -462,6 +484,7 @@ def _run_npra_embedder(output_dir: Path) -> Path:
         ],
         cwd=ROOT,
         check=True,
+        timeout=20,
     )
     return paths["npra.html"]
 
@@ -486,7 +509,7 @@ def test_production_npra_is_cross_process_deterministic_and_idempotent(
             str(ROOT / "scripts/embed_dashboard_data.py"),
             "--html", str(tmp_path / "first/index.html"),
             "--npra", str(first),
-            "--manifest", str(ROOT / "datapulse.json"),
+            "--manifest", str(first.parent / "datapulse.json"),
             "--health", str(ROOT / "health/latest.json"),
             "--filters", str(ROOT / "docs/.dashboard_filters.json"),
             "--sections", str(ROOT / "docs/.dashboard_sections.json"),
@@ -496,6 +519,7 @@ def test_production_npra_is_cross_process_deterministic_and_idempotent(
         ],
         cwd=ROOT,
         check=True,
+        timeout=20,
     )
     assert first.read_bytes() == first_bytes
     assert first.read_bytes() != first_bytes + b"\n"
