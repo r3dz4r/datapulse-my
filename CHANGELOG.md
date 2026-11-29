@@ -14,6 +14,13 @@ consumers kept resolving a superseded entry. Publishing above `3.4.6` is the onl
 registry provides. All earlier releases remain tagged and published; only the numbering continues
 from this point.
 
+## [3.69.2](https://github.com/r3dz4r/datapulse-my/compare/v3.69.1...v3.69.2) (2026-11-29)
+
+
+### Bug Fixes
+
+* **attestation:** verify the bound snapshot's receipt, not the served bytes ([#4478](https://github.com/r3dz4r/datapulse-my/issues/4478)) ([5138bb8](https://github.com/r3dz4r/datapulse-my/commit/5138bb891d9ebdd94a5569e753168735dfc87af6))
+
 ## [3.69.1](https://github.com/r3dz4r/datapulse-my/compare/v3.69.0...v3.69.1) (2026-11-29)
 
 
