@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import copy
+import os
 from pathlib import Path
 import re
+import subprocess
 
 import pytest
 import yaml
+
+from scripts import verify_mcp_deployment
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -58,7 +62,7 @@ def _violations(workflow: dict) -> list[str]:
             problems.append(f"validation step {name!r} is missing")
         elif names.index(name) < index:
             problems.append(f"regeneration runs after {name!r}")
-    if step.get("run") != "bash scripts/derive-estate.sh":
+    if not step.get("run", "").rstrip().endswith("bash scripts/derive-estate.sh"):
         problems.append("regeneration does not invoke the entry point")
     script = ENTRY.read_text(encoding="utf-8")
     if _invoked({"run": script}) != list(CHAIN):
@@ -101,6 +105,94 @@ def _violations(workflow: dict) -> list[str]:
 
 def test_required_job_regenerates_before_it_validates() -> None:
     assert _violations(_workflow()) == []
+
+
+def test_regeneration_exports_candidate_source_identity() -> None:
+    steps = _workflow()["jobs"][JOB]["steps"]
+    run = steps[_regeneration_index(steps)]["run"]
+    assert 'export DATAPULSE_SOURCE_COMMIT_SHA=' in run
+    assert 'export DATAPULSE_SOURCE_COMMIT_DATE=' in run
+    assert run.rstrip().endswith("bash scripts/derive-estate.sh")
+
+
+@pytest.mark.parametrize("changed_path,advance_main", [
+    ("mcp/server.py", False),
+    ("scripts/gen_per_dataset_receipt.py", False),
+    ("scripts/verify_per_dataset_receipt.py", False),
+    ("mcp/tests/test_future.py", False),
+    ("mcp/future-documentation.md", False),
+    ("health/latest.json", False),
+    ("health/latest.json", True),
+])
+def test_regeneration_pin_matches_provenance_history(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    changed_path: str, advance_main: bool,
+) -> None:
+    """Execute the workflow's pin without running the estate generators."""
+    monkeypatch.delenv("DATAPULSE_SOURCE_COMMIT_SHA", raising=False)
+    monkeypatch.delenv("DATAPULSE_SOURCE_COMMIT_DATE", raising=False)
+    environment = os.environ | {
+        "PYTHONPATH": str(ROOT),
+        "GIT_AUTHOR_NAME": "CI Stamp Test", "GIT_COMMITTER_NAME": "CI Stamp Test",
+        "GIT_AUTHOR_EMAIL": "ci@example.invalid", "GIT_COMMITTER_EMAIL": "ci@example.invalid",
+    }
+
+    def git(*args: str) -> str:
+        return subprocess.check_output(
+            ["git", *args], cwd=tmp_path, env=environment, text=True,
+        ).strip()
+
+    def commit(path: str, date: str) -> str:
+        target = tmp_path / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with target.open("a", encoding="utf-8") as stream:
+            stream.write("\n# change\n")
+        environment.update(GIT_AUTHOR_DATE=date, GIT_COMMITTER_DATE=date)
+        git("add", path)
+        git("commit", "-qm", "fixture change")
+        return git("rev-parse", "HEAD")
+
+    git("init", "-q", "--initial-branch=candidate")
+    base = commit("mcp/server.py", "2026-01-01T12:00:00Z")
+    default_ref = "refs/remotes/origin/trunk"
+    git("symbolic-ref", "refs/remotes/origin/HEAD", default_ref)
+    git("update-ref", default_ref, base)
+    if advance_main:
+        git("checkout", "-qb", "ambient")
+        ambient = commit("mcp/server.py", "2026-01-02T12:00:00Z")
+        git("update-ref", default_ref, ambient)
+        git("checkout", "-q", "candidate")
+    candidate = commit(changed_path, "2026-01-03T12:00:00Z")
+    # A newer docs commit must not become the deployed source stamp or its date.
+    commit("mcp/README.md", "2026-01-04T12:00:00Z")
+    original_ref = git("rev-parse", default_ref)
+    ambient_sha = verify_mcp_deployment.newest_mcp_sha(tmp_path)
+    git("update-ref", default_ref, "HEAD")
+    try:
+        provenance_sha = verify_mcp_deployment.newest_mcp_sha(tmp_path)
+    finally:
+        git("update-ref", default_ref, original_ref)
+    expected_sha = ambient_sha if advance_main else provenance_sha
+    if changed_path in verify_mcp_deployment.DEPLOYED_MCP_PATHS:
+        assert provenance_sha == candidate != ambient_sha
+    else:
+        assert provenance_sha == base
+    steps = _workflow()["jobs"][JOB]["steps"]
+    run = steps[_regeneration_index(steps)]["run"]
+    probe = run.replace(
+        "bash scripts/derive-estate.sh",
+        'printf "%s\\n" "$DATAPULSE_SOURCE_COMMIT_SHA" "$DATAPULSE_SOURCE_COMMIT_DATE"',
+    )
+    result = subprocess.run(
+        ["bash", "-c", probe], cwd=tmp_path, env=environment,
+        capture_output=True, text=True, check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.stdout.splitlines() == [
+        expected_sha, verify_mcp_deployment.source_commit_date(tmp_path, expected_sha),
+    ]
+    assert git("rev-parse", default_ref) == original_ref
+    assert git("status", "--porcelain") == ""
 
 
 def test_regeneration_never_assumes_the_gitignored_raw_history() -> None:
