@@ -13,7 +13,7 @@ import pytest
 from scripts import gen_attestations as ga
 from scripts import verify_attestation_append as verifier
 from scripts.attestation_sets import discovery, first_parent_order
-from scripts.tests.test_append_fork_resolution import merged_fork
+from scripts.tests.test_append_fork_resolution import merged_fork, real_history_fixture
 from scripts.tests.test_append_set_isolation import NOW, accept, git
 from scripts.tests.test_attestations import fixture_root, write
 from scripts.verify_attestation_binding import ContractError
@@ -38,16 +38,17 @@ def full_git_discovery(root: Path, revision: str) -> dict:
 
 
 @pytest.mark.parametrize("revision", ["HEAD", "origin/main"])
-def test_real_history_maps_equal_full_discovery(revision: str) -> None:
+def test_real_history_maps_equal_full_discovery(tmp_path: Path, revision: str) -> None:
     probe = subprocess.run(["git", "cat-file", "-e",
                             f"{revision}:attestations/chain-index.json"],
-                           cwd=ROOT, capture_output=True)
+                           cwd=ROOT, capture_output=True, timeout=10)
     if probe.returncode:
         pytest.skip(f"real attestation history absent: {revision} lacks chain index")
     if git(ROOT, "rev-parse", "--is-shallow-repository") == "true":
         pytest.skip("real first-parent attestation history absent: shallow checkout")
-    revision = git(ROOT, "rev-parse", "--verify", f"{revision}^{{commit}}")
-    assert maps(verifier.accepted_discovery(ROOT, revision)) == maps(full_git_discovery(ROOT, revision))
+    root = real_history_fixture(tmp_path, revision)
+    revision = git(root, "rev-parse", "--verify", f"{revision}^{{commit}}")
+    assert maps(verifier.accepted_discovery(root, revision)) == maps(full_git_discovery(root, revision))
 
 
 @pytest.mark.parametrize("fork", [False, True])

@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import json
 import re
 import subprocess
@@ -10,6 +12,7 @@ from pathlib import Path
 import pytest
 
 from scripts.embed_dashboard_data import EmbedError, _dashboard_facts, _render_page, embed_all
+from scripts.tests.test_embed_dashboard_data import bounded_verification
 from scripts.verify_attestation_binding import ContractError, verify_contract
 
 
@@ -167,7 +170,7 @@ def test_namespace_order_is_all_then_alphabetical(tmp_path: Path) -> None:
     assert [row["key"] for row in result["namespaces"]] == CANONICAL_KEYS
 
 
-def test_generated_dashboard_payload_stays_within_budget() -> None:
+def test_generated_dashboard_payload_stays_within_budget(bounded_verification: Path) -> None:
     document = _render_page(
         ROOT / "docs/index.html",
         ROOT / "datapulse.json",
@@ -182,7 +185,9 @@ def test_generated_dashboard_payload_stays_within_budget() -> None:
     assert_dashboard_payload_within_budget(document)
 
 
-def test_oversized_attestation_index_does_not_grow_homepage(tmp_path: Path) -> None:
+def test_oversized_attestation_index_does_not_grow_homepage(
+    tmp_path: Path, bounded_verification: Path,
+) -> None:
     index_path = tmp_path / "index.json"
     index_path.write_text(
         json.dumps(
@@ -211,8 +216,8 @@ def test_oversized_attestation_index_does_not_grow_homepage(tmp_path: Path) -> N
             now=now,
         ).encode("utf-8")
 
-    binding = json.loads((ROOT / "attestations/latest/binding.json").read_text(encoding="utf-8"))
-    health = json.loads((ROOT / "health/latest.json").read_text(encoding="utf-8"))
+    binding = json.loads((bounded_verification / "attestations/latest/binding.json").read_text(encoding="utf-8"))
+    health = json.loads((bounded_verification / "health/latest.json").read_text(encoding="utf-8"))
     published_at = datetime.fromisoformat(
         binding["payload"]["published_at"].replace("Z", "+00:00")
     )
@@ -226,7 +231,7 @@ def test_oversized_attestation_index_does_not_grow_homepage(tmp_path: Path) -> N
     later_document = render(later_now)
     freshness_age = re.compile(rb'("age_seconds":)\d+')
     try:
-        verification = verify_contract(ROOT, now=first_now)
+        verification = verify_contract(bounded_verification, now=first_now)
     except ContractError as error:
         print(f"degraded freshness branch: binding was refused: {error}")
         assert later_document == document
