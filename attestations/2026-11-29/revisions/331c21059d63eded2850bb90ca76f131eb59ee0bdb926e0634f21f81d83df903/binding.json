@@ -1,0 +1,34 @@
+{
+  "schema": "datapulse/v1/attestation-binding-envelope",
+  "payload": {
+    "schema": "datapulse/v1/attestation-binding",
+    "date": "2026-11-29",
+    "published_at": "2026-11-29T03:24:47Z",
+    "freshness": {
+      "max_age_seconds": 129600
+    },
+    "health": {
+      "artifact_ref": "health/latest.json",
+      "artifact_sha256": "38762f03d649163ecf15813f664fb86b2553173c5e73dde82344b71ccf61c501",
+      "dataset_count": 448,
+      "dataset_ids_sha256": "38bc29f3473d471dfab1e25fd6516dc36baf29a7cfa303e89a111e7b898fd517",
+      "observed_at": "2026-11-29T02:30:45Z"
+    },
+    "ed25519": {
+      "chain_head_ref": "attestations/2026-11-29/revisions/331c21059d63eded2850bb90ca76f131eb59ee0bdb926e0634f21f81d83df903/chain_head.json",
+      "chain_head": "331c21059d63eded2850bb90ca76f131eb59ee0bdb926e0634f21f81d83df903",
+      "key_id": "ed25519-a829715828ba0f88",
+      "key_status": "active"
+    }
+  },
+  "signature_base64": "wGWj6XHpXz89HkZaN0c5q5sgXsVUND4sbif4th7/8fhuq/dSkJCkprFrWZwy93r1Si4Ea+vfnwbe53LMYWyjDw==",
+  "claims": {
+    "artifact_signed": true,
+    "rekor_witnessed": true,
+    "source_truth_verified": false
+  },
+  "rekor": {
+    "reference_ref": "attestations/rekor/2026-11-29/reference.892074e6109d86506cd96507a6382c6e1d116b10f0821e5f5fe80d3da3ac6955.json",
+    "bundle_ref": "attestations/rekor/2026-11-29/health.892074e6109d86506cd96507a6382c6e1d116b10f0821e5f5fe80d3da3ac6955.sigstore.bundle.json"
+  }
+}
