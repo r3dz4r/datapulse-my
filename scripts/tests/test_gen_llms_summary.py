@@ -160,7 +160,11 @@ def test_all_dataset_count_claims_follow_manifest(tmp_path: Path) -> None:
     assert result.returncode == 0, result.stderr
     first = path.read_bytes()
     claims = DATASET_CLAIM.findall(first.decode("utf-8"))
-    assert len(claims) >= 4
+    # The floor is a canary that this test is not vacuous, not a target: the
+    # agent-facing tool descriptions became count-free so no surface can carry a
+    # frozen total, which leaves three catalogue-level claims in llms.txt. Every
+    # one of them must still follow the manifest, which the set assertion proves.
+    assert len(claims) >= 3
     assert set(claims) == {"3"}
     result = _run(tmp_path)
     assert result.returncode == 0, result.stderr

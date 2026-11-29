@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import re
 import json
+import time
 import base64
 import hashlib
 import ipaddress
@@ -674,6 +675,12 @@ class ToolUsageLoggingMiddleware(Middleware):
                     pass
 
 
+DATASET_COUNT_CACHE_TTL_SECONDS = 60
+_dataset_count_cache_value: int | None = None
+_dataset_count_cache_expires_at = 0.0
+_dataset_count_cache_file_signature: tuple[int, int] | None = None
+
+
 def _manifest_dataset_count(manifest_path: Path | None = None) -> int:
     """Read the published dataset total for use in agent-facing metadata."""
     if manifest_path is None:
@@ -696,9 +703,33 @@ def _manifest_dataset_count(manifest_path: Path | None = None) -> int:
     return len(datasets)
 
 
-DATASET_COUNT = _manifest_dataset_count()
+def current_dataset_count() -> int:
+    """Return the manifest count, cached briefly and invalidated on local edits."""
+    global _dataset_count_cache_value, _dataset_count_cache_expires_at
+    global _dataset_count_cache_file_signature
+    manifest_path = Path(__file__).resolve().parents[1] / "datapulse.json"
+    signature = None
+    if manifest_path.is_file():
+        stat = manifest_path.stat()
+        signature = (stat.st_mtime_ns, stat.st_size)
+    now = time.monotonic()
+    # A stale count is the defect; parsing a 535 KB manifest or fetching it on
+    # every request would be worse, so cache for 60 seconds and invalidate local edits.
+    if (
+        _dataset_count_cache_value is None
+        or now >= _dataset_count_cache_expires_at
+        or signature != _dataset_count_cache_file_signature
+    ):
+        _dataset_count_cache_value = _manifest_dataset_count()
+        _dataset_count_cache_file_signature = signature
+        _dataset_count_cache_expires_at = now + DATASET_COUNT_CACHE_TTL_SECONDS
+    return _dataset_count_cache_value
+
+
+# FastMCP accepts only a string for instructions, so keep static descriptions
+# count-free; the count belongs in a dynamic tool response.
 MCP_INSTRUCTIONS = (
-    f"DataPulse is a read-only evidence and freshness layer for {DATASET_COUNT} official Malaysian "
+    "DataPulse is a read-only evidence and freshness layer for official Malaysian "
     "public datasets. Use it for Malaysian data questions about currentness, freshness, "
     "licence, provenance, reachability, schema or record drift, reliability, signed "
     "evidence, or citation verification. For a currentness/provenance claim use "
@@ -714,7 +745,7 @@ MCP_INSTRUCTIONS = (
     "DataPulse verifies observations about a source, not semantic truth of every upstream value."
 )
 SEARCH_DESCRIPTION = (
-    f"Use for discovery only: find DataPulse's {DATASET_COUNT} Malaysian public datasets "
+    "Use for discovery only: find DataPulse's Malaysian public datasets "
     "by topic, source, or licence—for example, 'Malaysian public data inflation', "
     "licence and attribution, or a government dataset source. Returns ranked matches "
     "with id, title, source, licence, published status, and score. This is not trust "
@@ -927,7 +958,6 @@ TOOL_META = {
     "publisher_url": "https://www.data-pulse.my/",
     "version": SOURCE_VERSION_STRING,
     "repository_url": "https://github.com/r3dz4r/datapulse-my",
-    "dataset_count": DATASET_COUNT,
 }
 
 
@@ -2303,6 +2333,7 @@ async def get_freshness_summary() -> dict[str, Any]:
         "summary": "Freshness summary for the latest published DataPulse health snapshot.",
         "counts": counts,
         "dataset_total": len(records),
+        "catalogue_dataset_count": current_dataset_count(),
         "checked_at": health.get("checked_at"),
     }
 

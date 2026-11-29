@@ -183,6 +183,7 @@ async def test_prioritized_tool_metadata_routes_agents_without_overclaiming() ->
         metadata = tools[tool_name]
         assert metadata.title == EXPECTED_TOOL_TITLES[tool_name]
         assert all(phrase in metadata.description for phrase in required_phrases)
+        assert not re.search(r"\b\d+ Malaysian public datasets", metadata.description)
         assert generated[tool_name]["description"] == metadata.description
         assert generated[tool_name]["inputSchema"] == metadata.parameters
 
@@ -216,8 +217,8 @@ async def test_modern_and_legacy_clients_preserve_discovery_surface_and_cache_hi
 
         assert modern.protocol_version == "2026-07-28"
         assert modern.server_info.name == "DataPulse"
-        expected_count = len(json.loads((REPO_DIR / "datapulse.json").read_text())["datasets"])
-        assert f"{expected_count} official Malaysian" in modern.instructions
+        assert "official Malaysian" in modern.instructions
+        assert not re.search(r"\b\d+ official Malaysian", modern.instructions)
         assert "search_datasets → verify_dataset → get_evidence or get_provenance." in modern.instructions
         assert "can be not_verifiable;" in modern.instructions
         assert "unknown-freshness requires abstention" in modern.instructions
@@ -595,9 +596,7 @@ async def test_tool_schemas_are_agent_ready(live_data: tuple[dict, dict]) -> Non
         "CC BY 4.0",
         "OGL",
     ]
-    assert f"{len(manifest['datasets'])} Malaysian public datasets" in tools[
-        "search_datasets"
-    ].description
+    assert not re.search(r"\b\d+ Malaysian public datasets", tools["search_datasets"].description)
 
 
 async def test_tools_list_exposes_display_and_publisher_metadata() -> None:
@@ -622,9 +621,9 @@ async def test_tools_list_exposes_display_and_publisher_metadata() -> None:
             "publisher_url": "https://www.data-pulse.my/",
             "version": server.SOURCE_VERSION_STRING,
             "repository_url": "https://github.com/r3dz4r/datapulse-my",
-            "dataset_count": server.DATASET_COUNT,
             "fastmcp": {"tags": []},
         }
+        assert "dataset_count" not in payload["_meta"]
 
 
 def test_website_origin_defaults_match_public_surface_contract() -> None:
