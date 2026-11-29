@@ -14,6 +14,13 @@ consumers kept resolving a superseded entry. Publishing above `3.4.6` is the onl
 registry provides. All earlier releases remain tagged and published; only the numbering continues
 from this point.
 
+## [3.69.1](https://github.com/r3dz4r/datapulse-my/compare/v3.69.0...v3.69.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* **ci:** pin candidate discovery provenance before validation ([#4440](https://github.com/r3dz4r/datapulse-my/issues/4440)) ([73e7cbb](https://github.com/r3dz4r/datapulse-my/commit/73e7cbb43439a966fd41000b32ae241ecb145d2b))
+
 ## [3.69.0](https://github.com/r3dz4r/datapulse-my/compare/v3.68.14...v3.69.0) (2026-11-28)
 
 
