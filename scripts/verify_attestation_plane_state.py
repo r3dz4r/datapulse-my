@@ -154,7 +154,11 @@ def classify_plane(
             return Classification(PlaneState.CORRUPT, str(fail_closed_error))
         return Classification(PlaneState.SIGNER_DOWN, str(strict_error))
 
-    claims = result.get("claims")
+    # Grade the immutable snapshot the binding pins. Served health newer than
+    # the binding never carries signing claims of its own; verify_contract
+    # admitted it only after a receipt and the freshness window verified.
+    anchor = result.get("daily_anchor")
+    claims = anchor.get("claims") if isinstance(anchor, dict) else None
     if claims != {
         "artifact_signed": True,
         "rekor_witnessed": True,
@@ -163,6 +167,13 @@ def classify_plane(
         return Classification(
             PlaneState.CORRUPT,
             "current attestation plane does not carry verified signing evidence",
+        )
+    if result.get("served_newer_than_binding") is True:
+        LOGGER.info(
+            "served health is newer than the binding: served_newer_than_binding=true "
+            "served_age_seconds=%s max_age_seconds=%s",
+            result.get("served_age_seconds"),
+            (result.get("freshness") or {}).get("max_age_seconds"),
         )
     return Classification(PlaneState.HEALTHY, "binding and signing evidence verified")
 
