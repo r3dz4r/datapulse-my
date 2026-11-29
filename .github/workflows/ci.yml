@@ -280,7 +280,42 @@ jobs:
       # Fast paths never regenerate: there the committed artefacts are the change under test.
       - name: Regenerate derived artefacts before validation (trends and drift from history_daily.json; history.jsonl absent in CI)
         if: env.FULL_VERIFICATION == 'true'
-        run: bash scripts/derive-estate.sh
+        run: |
+          set -Eeuo pipefail
+          # Pin discovery to the candidate without changing main's history inputs.
+          # newest_mcp_sha only accepts origin branches, so query HEAD using its
+          # canonical runtime paths; tests and docs under mcp/ do not count.
+          source_identity=$(python3 - <<'PY'
+          from pathlib import Path
+          import subprocess
+
+          from scripts.verify_mcp_deployment import (
+              DEPLOYED_MCP_PATHS, default_branch_ref, newest_mcp_sha, source_commit_date,
+          )
+
+          root = Path.cwd()
+          sha = subprocess.check_output(
+              ["git", "log", "-1", "--format=%H", "HEAD", "--",
+               *(f":(top){path}" for path in DEPLOYED_MCP_PATHS)],
+              text=True,
+          ).strip()
+          inherited = subprocess.run(
+              ["git", "merge-base", "--is-ancestor", sha, default_branch_ref(root)],
+              check=False,
+          )
+          if inherited.returncode == 0:
+              # No candidate-only runtime commit: keep the ambient derivation.
+              sha = newest_mcp_sha(root)
+          elif inherited.returncode != 1:
+              inherited.check_returncode()
+          print(sha)
+          print(source_commit_date(root, sha))
+          PY
+          )
+          readarray -t source_identity <<< "$source_identity"
+          export DATAPULSE_SOURCE_COMMIT_SHA="${source_identity[0]}"
+          export DATAPULSE_SOURCE_COMMIT_DATE="${source_identity[1]}"
+          bash scripts/derive-estate.sh
 
       # readme-after-regeneration: the README generator keeps its own named step so the
       # --check-before-generate contract stays greppable, but it now runs AFTER the
