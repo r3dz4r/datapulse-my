@@ -421,15 +421,49 @@ def health_claim(snapshot: dict[str, Any], content: bytes) -> dict[str, Any]:
     }
 
 
-def matching_snapshot_receipt(root: Path, content: bytes, now: datetime) -> dict[str, Any]:
-    """Require a signed receipt for the exact bytes, never a normalized substitute."""
+class ReceiptAbsentError(ContractError):
+    """No observation receipt names these snapshot bytes (absent, not invalid)."""
+
+
+# The receipt writer's documented normalization, stated in every receipt's
+# signed ``normalization`` field: the volatile liveness stamp is excluded
+# before canonical hashing. Kept inline so this verifier stays self-contained.
+_VOLATILE_HEALTH_PARENT = "_trust_summary"
+_VOLATILE_HEALTH_KEY = "pipeline_heartbeat_at"
+
+
+def _normalized_health_digest(snapshot: dict[str, Any]) -> str:
+    normalized = dict(snapshot)
+    trust_summary = normalized.get(_VOLATILE_HEALTH_PARENT)
+    if isinstance(trust_summary, dict):
+        trimmed = dict(trust_summary)
+        trimmed.pop(_VOLATILE_HEALTH_KEY, None)
+        normalized[_VOLATILE_HEALTH_PARENT] = trimmed
+    return _digest_bytes(canonical(normalized))
+
+
+def matching_snapshot_receipt(
+    root: Path, content: bytes, now: datetime, *, accept_normalized: bool = False,
+) -> dict[str, Any]:
+    """Require a signed receipt for these exact bytes.
+
+    accept_normalized also admits the receipt writer's documented normalized
+    digest of the same bytes. It is used only for the immutable snapshot whose
+    exact digest the Ed25519 binding already signs, so the heartbeat field the
+    normalization drops is still covered for that snapshot.
+    """
     snapshot = json.loads(content)
     claim = health_claim(snapshot, content)
+    digests = {claim['artifact_sha256']}
+    if accept_normalized:
+        digests.add(_normalized_health_digest(snapshot))
     observed = _parse_time(claim['observed_at'], 'snapshot observation time')
     day = observed.date().isoformat()
     reference = f'observation-receipts/days/{day}.json'
     label = f"snapshot sha256={claim['artifact_sha256']} receipt file={root / reference}"
     try:
+        if not (root / reference).is_file():
+            raise ReceiptAbsentError('observation receipt day is missing or invalid')
         document = _load(root / reference, 'observation receipt day')
         receipts = document.get('receipts')
         if (document.get('schema') != 'datapulse/v1/observation-day'
@@ -437,11 +471,11 @@ def matching_snapshot_receipt(root: Path, content: bytes, now: datetime) -> dict
             raise ContractError('observation receipt day is invalid')
         matches = [r for r in receipts if isinstance(r, dict)
                    and isinstance(r.get('payload'), dict)
-                   and r['payload'].get('health_artifact_sha256') == claim['artifact_sha256']
+                   and r['payload'].get('health_artifact_sha256') in digests
                    and r['payload'].get('cycle_date') == day
                    and r['payload'].get('artifact_path') == 'health/latest.json']
         if not matches:
-            raise ContractError('no matching signed observation receipt')
+            raise ReceiptAbsentError('no matching signed observation receipt')
         registry = _load(root / 'docs/.well-known/datapulse-probe-keys.json', 'probe key registry')
         if registry.get('schema') != 'datapulse/v2/probe-key-registry' or not isinstance(registry.get('keys'), list):
             raise ContractError('receipt key registry is invalid')
@@ -475,7 +509,7 @@ def matching_snapshot_receipt(root: Path, content: bytes, now: datetime) -> dict
                 raise ContractError('observation receipt public key is invalid') from error
             _verify_signature(public, payload, receipt.get('signature_base64'), 'observation receipt')
     except ContractError as error:
-        raise ContractError(f'{label}: {error}') from error
+        raise type(error)(f'{label}: {error}') from error
     return {'reference': reference, 'receipt_id': matches[-1]['receipt_id'],
             'payload': matches[-1]['payload']}
 
@@ -549,8 +583,12 @@ def verify_contract(
     if age_seconds > max_age:
         raise ContractError("served attestation is stale")
 
-    expected_health = health_claim(health, health_path.read_bytes())
+    served_bytes = health_path.read_bytes()
+    expected_health = health_claim(health, served_bytes)
     receipt = None
+    bound_receipt = None
+    served_newer = False
+    served_age_seconds = None
     if health_binding != expected_health:
         mismatch = "health digest/count/time binding does not match served health"
         raw_path = root / selected_directory / "health.json"
@@ -575,12 +613,29 @@ def verify_contract(
             <= observed_at
         ):
             raise ContractError(mismatch)
-        # The daily bytes retain their original signed digest/count/time check.
-        # Membership is unchanged; the newer snapshot additionally needs its
-        # own signed exact-byte receipt. allow_newer_health no longer bypasses it.
-        receipt = matching_snapshot_receipt(root, health_path.read_bytes(), current)
+        # The authoritative target is the immutable revision snapshot the
+        # binding pins: its digest/count/membership/time are checked above and
+        # its own receipt is checked here, never the mutable served bytes, so a
+        # publisher that has advanced the file past the last receipt cannot
+        # break an intact chain. A present receipt that fails any check fails
+        # closed. Newer served bytes may still carry their own exact-byte
+        # receipt (reported as observation_receipt); one of the two must exist.
+        # allow_newer_health bypasses nothing.
+        served_newer = True
+        bound_absent = None
+        try:
+            bound_receipt = matching_snapshot_receipt(
+                root, signed_bytes, current, accept_normalized=True)
+        except ReceiptAbsentError as error:
+            bound_absent = error
+        try:
+            receipt = matching_snapshot_receipt(root, served_bytes, current)
+        except ReceiptAbsentError:
+            if bound_absent is not None:
+                raise bound_absent from None
         snapshot_observed = _parse_time(expected_health['observed_at'], 'snapshot observation time')
-        age_seconds = max(age_seconds, (current - snapshot_observed).total_seconds())
+        served_age_seconds = (current - snapshot_observed).total_seconds()
+        age_seconds = max(age_seconds, served_age_seconds)
         if snapshot_observed > current or age_seconds > max_age:
             raise ContractError('served snapshot is stale or in the future')
 
@@ -594,9 +649,9 @@ def verify_contract(
     }
     if binding.get("claims") != claims:
         raise ContractError("published trust claims do not match verified evidence")
-    # A daily Rekor witness covers the daily bytes only. A cycle receipt must
-    # never inherit that transparency claim for a different snapshot digest.
-    served_claims = claims if receipt is None else {
+    # The daily Ed25519/Rekor evidence covers the bound bytes only. Newer
+    # served health must never inherit that claim for a different digest.
+    served_claims = claims if not served_newer else {
         "artifact_signed": False, "rekor_witnessed": False, "source_truth_verified": False,
     }
     return {
@@ -607,12 +662,15 @@ def verify_contract(
             "age_seconds": int(age_seconds),
             "max_age_seconds": max_age,
         },
+        "served_newer_than_binding": served_newer,
+        "served_age_seconds": int(served_age_seconds) if served_newer else None,
         "health": expected_health,
         "daily_anchor": {"health": health_binding, "ed25519": ed25519,
                          "published_at": payload['published_at'], "claims": claims, "rekor": rekor},
         "observation_receipt": receipt,
+        "bound_snapshot_receipt": bound_receipt,
         "ed25519": ed25519,
-        "rekor": rekor if receipt is None else None,
+        "rekor": rekor if not served_newer else None,
     }
 
 

@@ -188,6 +188,11 @@ jobs:
           fi
           python3 scripts/verify_attestation_append.py --base HEAD
 
+      - name: Verify the generated attestation plane before publishing it
+        run: |
+          set -Eeuo pipefail
+          python3 scripts/verify_attestation_plane_state.py --planedir . --head-only
+
       - uses: actions/create-github-app-token@v1
         id: app-token
         with:

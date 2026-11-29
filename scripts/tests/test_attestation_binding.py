@@ -5,10 +5,18 @@ import hashlib
 import json
 import shutil
 import subprocess
+import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives.serialization import (
+    Encoding,
+    NoEncryption,
+    PrivateFormat,
+    PublicFormat,
+)
 
 from scripts import attestation_sets, gen_attestations as ga
 from scripts.attestation_sets import discovery, selected_directory
@@ -43,6 +51,69 @@ def load(path: Path) -> dict:
 
 def dump(path: Path, value: object) -> None:
     path.write_text(json.dumps(value) + "\n", encoding="utf-8")
+
+
+REPO = Path(__file__).resolve().parents[2]
+RECEIPT_KEY_ID = "ed25519-receipt-writer-test"
+
+
+def sign_receipt(root: Path, signed_at: datetime) -> Path:
+    """Sign a receipt with the production receipt writer and its registry row."""
+    from scripts import observation_receipt
+
+    key_path = root / "receipt-key.json"
+    registry_path = root / "docs/.well-known/datapulse-probe-keys.json"
+    if not key_path.is_file():
+        private = Ed25519PrivateKey.generate()
+        public = base64.b64encode(
+            private.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)).decode()
+        dump(key_path, {
+            "key_id": RECEIPT_KEY_ID, "public_key_base64": public,
+            "private_key_base64": base64.b64encode(private.private_bytes(
+                Encoding.Raw, PrivateFormat.Raw, NoEncryption())).decode(),
+        })
+        registry = load(registry_path)
+        registry["keys"].append({
+            "key_id": RECEIPT_KEY_ID, "purpose": "observation-receipt-signing",
+            "public_key_base64": public, "status": "active",
+            "not_before": "2026-01-01T00:00:00Z", "not_after": "2027-01-01T00:00:00Z",
+        })
+        dump(registry_path, registry)
+    summary = observation_receipt.sign_observation(
+        output_root=root / "observation-receipts",
+        health_path=root / "health/latest.json",
+        methodology_path=root / "health/methodology.json",
+        key_path=key_path, registry_path=registry_path, now=signed_at,
+        artifact_commit="a" * 40, artifact_path="health/latest.json",
+    )
+    assert summary["status"] == "signed"
+    return Path(summary["receipt_path"])
+
+
+def advance_served_health(root: Path, checked_at: str = "2026-08-15T02:00:00Z") -> None:
+    """Model the health publisher moving the served file past the binding."""
+    health_path = root / "health/latest.json"
+    health = load(health_path)
+    health["checked_at"] = checked_at
+    health["datasets"][0]["last_checked"] = checked_at
+    dump(health_path, health)
+
+
+def newer_served_plane(tmp_path: Path) -> tuple[Path, Path]:
+    """A witnessed binding whose bound bytes are receipted and served health is newer."""
+    root, key, rekor_reference = fixture_root_with_rekor(tmp_path)
+    ga.generate(root, key, NOW, rekor_reference)
+    receipt_path = sign_receipt(root, NOW + timedelta(minutes=30))
+    advance_served_health(root)
+    return root, receipt_path
+
+
+def run_plane(root: Path, now: datetime) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, str(REPO / "scripts/verify_attestation_plane_state.py"),
+         "--planedir", str(root), "--head-only", "--now", now.isoformat()],
+        cwd=REPO, capture_output=True, text=True, check=False,
+    )
 
 
 def test_latest_scores_must_match_frozen_bytes_and_chain_head_cannot_diverge(tmp_path: Path) -> None:
@@ -425,6 +496,66 @@ def test_publisher_requires_cycle_receipt_alongside_verified_daily_snapshot(tmp_
     assert result['rekor'] is None
     assert result['daily_anchor']['claims']['rekor_witnessed'] is True
     assert result['daily_anchor']['rekor'] is not None
+
+
+def test_plane_verifies_when_served_health_is_newer_and_unreceipted(tmp_path: Path) -> None:
+    from scripts.attestation_sets import snapshot_content
+    from scripts.observation_receipt import normalized_health_digest
+
+    root, receipt_path = newer_served_plane(tmp_path)
+    now = NOW + timedelta(hours=2)
+    served = load(root / "health/latest.json")
+    recorded = {row["payload"]["health_artifact_sha256"] for row in load(receipt_path)["receipts"]}
+    assert normalized_health_digest(served) not in recorded
+    assert hashlib.sha256((root / "health/latest.json").read_bytes()).hexdigest() not in recorded
+
+    plane = run_plane(root, now)
+    assert plane.returncode == 0, plane.stderr
+    assert plane.stdout == "healthy\n"
+    assert "served_newer_than_binding=true" in plane.stderr
+
+    result = verify_contract(root, now=now, verify_datasets=False)
+    assert result["served_newer_than_binding"] is True
+    assert result["served_age_seconds"] == 3600
+    assert result["freshness"]["age_seconds"] <= result["freshness"]["max_age_seconds"]
+    bound = snapshot_content(immutable_directory(root) / "health.json.gz")
+    assert result["bound_snapshot_receipt"]["payload"]["health_artifact_sha256"] == (
+        normalized_health_digest(json.loads(bound)))
+    # The served bytes carry no receipt of their own and are reported as such.
+    assert result["observation_receipt"] is None
+    # Newer served health never inherits the bound snapshot's signing claims.
+    assert result["claims"] == {
+        "artifact_signed": False, "rekor_witnessed": False, "source_truth_verified": False,
+    }
+    assert result["rekor"] is None
+    assert result["daily_anchor"]["claims"]["rekor_witnessed"] is True
+
+
+def test_plane_fails_when_bound_snapshot_receipt_is_missing(tmp_path: Path) -> None:
+    root, receipt_path = newer_served_plane(tmp_path)
+    assert run_plane(root, NOW + timedelta(hours=2)).returncode == 0
+    document = load(receipt_path)
+    assert len(document["receipts"]) == 1
+    document["receipts"] = []
+    dump(receipt_path, document)
+
+    plane = run_plane(root, NOW + timedelta(hours=2))
+    assert plane.returncode == 1, plane.stdout
+    assert "no matching signed observation receipt" in plane.stderr
+
+
+def test_plane_fails_on_tampered_receipt_signature(tmp_path: Path) -> None:
+    root, receipt_path = newer_served_plane(tmp_path)
+    assert run_plane(root, NOW + timedelta(hours=2)).returncode == 0
+    document = load(receipt_path)
+    signature = bytearray(base64.b64decode(document["receipts"][0]["signature_base64"]))
+    signature[0] ^= 0x01
+    document["receipts"][0]["signature_base64"] = base64.b64encode(bytes(signature)).decode()
+    dump(receipt_path, document)
+
+    plane = run_plane(root, NOW + timedelta(hours=2))
+    assert plane.returncode == 1, plane.stdout
+    assert "observation receipt signature is invalid" in plane.stderr
 
 
 @pytest.mark.parametrize("change", ("older_time", "different_dataset", "missing_snapshot"))
