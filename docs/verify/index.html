@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; connect-src https://www.data-pulse.my https://raw.githubusercontent.com; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>Observation receipt verifier · DataPulse MY</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --background: #090d12;
+      --surface: #111820;
+      --text: #edf4f8;
+      --muted: #a7b7c3;
+      --border: #394955;
+      --accent: #56c6e9;
+      --verified: #54d69a;
+      --invalid: #ff8a8a;
+      --unavailable: #f1bd62;
+      font: 100%/1.55 system-ui, sans-serif;
+      color: var(--text);
+      background: var(--background);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; }
+    main { width: min(64rem, 100% - 2rem); margin: 0 auto; padding: 3rem 0; }
+    a { color: var(--accent); text-underline-offset: .2em; }
+    a:focus-visible, input:focus-visible, button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+    header { margin-bottom: 2rem; }
+    .brand { font-weight: 700; }
+    h1 { font-size: clamp(2rem, 6vw, 3.4rem); line-height: 1.1; margin: .65rem 0; }
+    h2 { font-size: 1.15rem; margin: 0; }
+    p { margin: .5rem 0 0; color: var(--muted); }
+    .workspace { display: grid; grid-template-columns: 1.25fr 1fr; gap: 1rem; }
+    form, .result-panel {
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: .75rem;
+      padding: clamp(1rem, 4vw, 1.5rem);
+    }
+    label { display: block; margin: 0 0 .3rem; font-weight: 650; }
+    .field + .field { margin-top: 1rem; }
+    .optional, .hint { color: var(--muted); font-size: .875rem; font-weight: 400; }
+    input, button { font: inherit; border-radius: .375rem; min-height: 2.75rem; }
+    input {
+      display: block;
+      width: 100%;
+      padding: .5rem .65rem;
+      border: 1px solid var(--border);
+      background: var(--background);
+      color: var(--text);
+    }
+    button {
+      margin-top: 1.25rem;
+      padding: .5rem 1.1rem;
+      border: 1px solid transparent;
+      background: var(--accent);
+      color: var(--background);
+      cursor: pointer;
+      font-weight: 700;
+    }
+    button:disabled { opacity: .7; cursor: wait; }
+    #verdict { font-size: 1.45rem; font-weight: 750; }
+    [data-verdict="VERIFIED"] { color: var(--verified); }
+    [data-verdict="INVALID"] { color: var(--invalid); }
+    [data-verdict="CANNOT VERIFY"] { color: var(--unavailable); }
+    dl { margin: 1rem 0 0; }
+    dt { margin-top: .65rem; color: var(--muted); font-size: .875rem; }
+    dd { margin: 0; font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
+    .scope { margin-top: 1.5rem; max-width: 48rem; }
+    @media (max-width: 46rem) {
+      main { padding-block: 2rem; }
+      .workspace { grid-template-columns: 1fr; }
+      .result-panel { grid-row: 1; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <a class="brand" href="https://www.data-pulse.my/">DataPulse MY</a>
+      <h1>Observation receipt verifier</h1>
+      <p>Check an observation’s Ed25519 signature in your browser.</p>
+    </header>
+    <div class="workspace">
+      <form id="verification-form" novalidate>
+        <div class="field">
+          <label for="receipt-url">Receipt URL</label>
+          <input id="receipt-url" type="url" required spellcheck="false" aria-describedby="receipt-help"
+                 value="https://www.data-pulse.my/observation-receipts/days/2026-11-28.json#a39e42a2768999a05cfaec67e47e23089b879c2fb35602cfe5e4f8b69d1a05dd">
+          <p class="hint" id="receipt-help">The verifier checks the first receipt in a daily JSON file. Append <code>#</code> followed by a receipt ID to select another.</p>
+        </div>
+        <div class="field">
+          <label for="key-id">Expected key ID <span class="optional">(optional)</span></label>
+          <input id="key-id" type="text" spellcheck="false" autocomplete="off" placeholder="ed25519-…">
+        </div>
+        <div class="field">
+          <label for="key-url">Published key registry URL</label>
+          <input id="key-url" type="url" required spellcheck="false" aria-describedby="key-help"
+                 value="https://raw.githubusercontent.com/r3dz4r/datapulse-my/main/docs/.well-known/datapulse-probe-keys.json">
+          <p class="hint" id="key-help">Use DataPulse MY or raw GitHub URLs. The default registry comes from the public GitHub repository.</p>
+        </div>
+        <button type="submit">Verify receipt</button>
+      </form>
+      <section class="result-panel" aria-labelledby="result-title">
+        <h2 id="result-title">Verification result</h2>
+        <div role="status" aria-atomic="true">
+          <p id="verdict" hidden></p>
+          <p id="reason"></p>
+        </div>
+        <dl id="receipt-details" hidden>
+          <dt>Key ID</dt><dd id="used-key"></dd>
+          <dt>Sequence number</dt><dd id="used-sequence"></dd>
+          <dt>Signed timestamp (observed at)</dt><dd id="used-timestamp"></dd>
+        </dl>
+        <noscript><p><strong>CANNOT VERIFY</strong> · JavaScript is required to check the signature.</p></noscript>
+      </section>
+    </div>
+    <section class="scope" aria-labelledby="scope-title">
+      <h2 id="scope-title">What verification proves</h2>
+      <p>A verified signature proves that the holder of the matching private key signed the receipt and that the signed observation was unaltered after signing. It does not establish that the underlying government data is correct.</p>
+      <p>For independent verification, review and open your own copy of this HTML file and confirm the public key through a source you trust.</p>
+    </section>
+  </main>
+  <script>
+    "use strict";
+
+    const form = document.querySelector("#verification-form");
+    const button = form.querySelector("button");
+    const fields = form.querySelectorAll("input");
+    const verdict = document.querySelector("#verdict");
+    const reason = document.querySelector("#reason");
+    const details = document.querySelector("#receipt-details");
+    const dataPulse = "https://www.data-pulse.my";
+    const publicOrigins = new Set([dataPulse, "https://raw.githubusercontent.com"]);
+    const receiptIdPattern = /^[0-9a-f]{64}$/;
+    const keyIdPattern = /^ed25519-[0-9a-f]{16}$/;
+    const receiptSchema = "datapulse/v1/observation-receipt";
+    const encoder = new TextEncoder();
+
+    class InvalidReceipt extends Error {}
+
+    function publicUrl(value) {
+      let url;
+      try {
+        url = new URL(value);
+      } catch {
+        throw new Error("Enter an absolute HTTPS URL for the receipt and key registry.");
+      }
+      if (url.origin === "https://data-pulse.my") url.hostname = new URL(dataPulse).hostname;
+      if (!publicOrigins.has(url.origin) || url.username || url.password) {
+        throw new Error("Use an HTTPS URL on DataPulse MY or raw GitHub.");
+      }
+      return url;
+    }
+
+    async function fetchJson(url, label, checkIntegers = false) {
+      let response;
+      try {
+        response = await fetch(url, {
+          credentials: "omit",
+          redirect: "error",
+          referrerPolicy: "no-referrer",
+          cache: "no-store",
+          signal: AbortSignal.timeout(15000)
+        });
+      } catch {
+        throw new Error(`${label} could not be downloaded. Check the URL and cross-origin access.`);
+      }
+      if (!response.ok) throw new Error(`${label} returned HTTP ${response.status}.`);
+      let text, json;
+      try {
+        text = new TextDecoder("utf-8", { fatal: true }).decode(await response.arrayBuffer());
+        json = JSON.parse(text);
+      } catch {
+        throw new Error(`${label} did not return readable JSON.`);
+      }
+      if (checkIntegers) {
+        // JSON.parse rounds some numbers. Reject lossy or non-integer tokens
+        // before reconstructing a v1 payload, whose numeric fields are integers.
+        const unquoted = text.replace(/"(?:[^"\\]|\\[\s\S])*"/g, '""');
+        for (const [token] of unquoted.matchAll(/-?\d[\d.eE+-]*/g)) {
+          const number = Number(token);
+          if (!Number.isSafeInteger(number) || (String(number) !== token && token !== "-0")) {
+            throw new Error("The receipt contains a number outside the supported v1 format.");
+          }
+        }
+      }
+      return json;
+    }
+
+    function compareCodePoints(left, right) {
+      const a = Array.from(left);
+      const b = Array.from(right);
+      for (let i = 0; i < Math.min(a.length, b.length); i += 1) {
+        const difference = a[i].codePointAt(0) - b[i].codePointAt(0);
+        if (difference) return difference;
+      }
+      return a.length - b.length;
+    }
+
+    // Match observation_receipt.py: compact UTF-8 JSON, with keys sorted by Unicode code point.
+    function canonicalJson(value) {
+      if (value === null || typeof value !== "object") return JSON.stringify(value);
+      if (Array.isArray(value)) return "[" + value.map(canonicalJson).join(",") + "]";
+      const fields = Object.keys(value).sort(compareCodePoints);
+      return "{" + fields.map(key => JSON.stringify(key) + ":" + canonicalJson(value[key])).join(",") + "}";
+    }
+
+    function base64Bytes(value, length, label, ErrorType = Error) {
+      let binary;
+      try {
+        if (typeof value !== "string") throw new TypeError();
+        binary = atob(value);
+      } catch {
+        throw new ErrorType(`${label} is not valid base64.`);
+      }
+      if (binary.length !== length || btoa(binary) !== value) {
+        throw new ErrorType(`${label} has an invalid Ed25519 encoding.`);
+      }
+      return Uint8Array.from(binary, byte => byte.charCodeAt(0));
+    }
+
+    function instant(value) {
+      const iso = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
+      return typeof value === "string" && iso.test(value) ? Date.parse(value) : NaN;
+    }
+
+    function selectReceipt(json, requestedId) {
+      const isDay = json?.schema === "datapulse/v1/observation-day";
+      const receipts = isDay && Array.isArray(json.receipts) ? json.receipts : [json];
+      if (!requestedId && receipts.length) return receipts[0];
+      const matches = receipts.filter(receipt => receipt?.receipt_id === requestedId);
+      if (matches.length !== 1) throw new Error("The requested receipt is missing or ambiguous.");
+      return matches[0];
+    }
+
+    function selectKey(registry, keyId, signedAt) {
+      if (registry?.schema !== "datapulse/v2/probe-key-registry" || !Array.isArray(registry.keys)) {
+        throw new Error("The key URL did not return a DataPulse probe key registry.");
+      }
+      const matches = registry.keys.filter(key => key?.key_id === keyId);
+      if (matches.length !== 1) throw new Error("The receipt’s signing key is missing or ambiguous.");
+      const [key] = matches;
+      if (key.algorithm !== "Ed25519" || key.purpose !== "observation-receipt-signing" ||
+          key.status !== "active" || key.compromised_at) {
+        throw new Error("The registry does not list an active Ed25519 observation-receipt key.");
+      }
+      if (!(instant(key.not_before) <= signedAt && signedAt <= instant(key.not_after))) {
+        throw new Error("The signed timestamp is outside the key’s published validity window.");
+      }
+      return base64Bytes(key.public_key_base64, 32, "The published key");
+    }
+
+    async function sha256Hex(subtle, bytes) {
+      const digest = await subtle.digest("SHA-256", bytes);
+      return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+    }
+
+    function showVerdict(text, explanation) {
+      verdict.textContent = text;
+      verdict.dataset.verdict = text;
+      reason.textContent = explanation;
+      verdict.hidden = false;
+    }
+
+    async function verify() {
+      button.disabled = true;
+      fields.forEach(field => { field.readOnly = true; });
+      verdict.hidden = true;
+      details.hidden = true;
+      reason.textContent = "Checking the receipt…";
+      try {
+        const subtle = globalThis.crypto?.subtle;
+        if (!subtle) throw new Error("Open the verifier in a browser with secure-context WebCrypto.");
+        const receiptUrl = publicUrl(document.querySelector("#receipt-url").value);
+        const registryUrl = publicUrl(document.querySelector("#key-url").value);
+        const expectedKey = document.querySelector("#key-id").value.trim();
+        const requestedId = receiptUrl.hash.slice(1);
+        if (expectedKey && !keyIdPattern.test(expectedKey)) throw new Error("Enter a published Ed25519 key ID.");
+        if (requestedId && !receiptIdPattern.test(requestedId)) throw new Error("The URL fragment must be a receipt ID.");
+        receiptUrl.hash = "";
+        registryUrl.hash = "";
+
+        const receipt = selectReceipt(await fetchJson(receiptUrl, "The receipt", true), requestedId);
+        const payload = receipt?.payload;
+        if (payload?.schema !== receiptSchema) throw new Error("The URL did not return a v1 observation receipt.");
+        const { key_id: keyId, sequence_number: sequence, observed_at: timestamp } = payload;
+        const signedAt = instant(timestamp);
+        if (typeof keyId !== "string" || !keyIdPattern.test(keyId) ||
+            !Number.isSafeInteger(sequence) || sequence < 1 || !Number.isFinite(signedAt) ||
+            typeof receipt.receipt_id !== "string" || !receiptIdPattern.test(receipt.receipt_id)) {
+          throw new InvalidReceipt("The receipt has malformed identity fields.");
+        }
+        document.querySelector("#used-key").textContent = keyId;
+        document.querySelector("#used-sequence").textContent = sequence;
+        document.querySelector("#used-timestamp").textContent = timestamp;
+        details.hidden = false;
+        if (expectedKey && expectedKey !== keyId) {
+          throw new InvalidReceipt("The receipt names a different key from the expected key ID.");
+        }
+
+        const message = encoder.encode(canonicalJson(payload));
+        if (await sha256Hex(subtle, message) !== receipt.receipt_id) {
+          throw new InvalidReceipt("The receipt ID does not match the signed payload’s SHA-256 digest.");
+        }
+        const signature = base64Bytes(receipt.signature_base64, 64, "The receipt signature", InvalidReceipt);
+        const rawKey = selectKey(await fetchJson(registryUrl, "The key registry"), keyId, signedAt);
+        const fingerprint = (await sha256Hex(subtle, rawKey)).slice(0, 16);
+        if (`ed25519-${fingerprint}` !== keyId) {
+          throw new Error("The published public key does not match the key ID fingerprint.");
+        }
+        let key, valid;
+        try {
+          key = await subtle.importKey("raw", rawKey, "Ed25519", false, ["verify"]);
+          valid = await subtle.verify("Ed25519", key, signature, message);
+        } catch {
+          throw new Error("This browser could not complete Ed25519 verification with the published key.");
+        }
+        if (!valid) throw new InvalidReceipt("The Ed25519 signature does not match the payload and key.");
+        showVerdict("VERIFIED", "The Ed25519 signature and receipt ID both match.");
+      } catch (error) {
+        showVerdict(error instanceof InvalidReceipt ? "INVALID" : "CANNOT VERIFY", error.message);
+      } finally {
+        fields.forEach(field => { field.readOnly = false; });
+        button.disabled = false;
+      }
+    }
+
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      if (!button.disabled) verify();
+    });
+    form.addEventListener("input", () => {
+      verdict.hidden = true;
+      details.hidden = true;
+      reason.textContent = "";
+    });
+    verify();
+  </script>
+</body>
+</html>
