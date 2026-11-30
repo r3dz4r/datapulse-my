@@ -707,7 +707,7 @@ jobs:
             test -s "$RUNNER_TEMP/preserved-release-proof/release-verification.md"
             cp "$RUNNER_TEMP/preserved-release-proof/release-verification.md" _site/release-verification.md
           fi
-          cp llms.txt robots.txt sitemap.xml feed.xml datapulse.json datapulse_summary.json custodians.json datapulse.schema.json health.schema.json agent.schema.json mcp.schema.json record-evidence.schema.json agent.json mcp.json catalog-snapshot.json catalog-graph.json changelog.json _site/
+          cp llms.txt robots.txt sitemap.xml feed.xml datapulse.json datapulse_summary.json custodians.json datapulse.schema.json health.schema.json agent.schema.json mcp.schema.json record-evidence.schema.json agent.json mcp.json glama.json catalog-snapshot.json catalog-graph.json changelog.json _site/
           cp -R health deltas record-evidence badges samples data _site/
           if [ -d observation-receipts ]; then cp -R observation-receipts _site/; fi
           if [[ "${{ needs.sign_health.outputs.receipts_signed }}" == "true" ]]; then
@@ -718,6 +718,7 @@ jobs:
           cp -R attestations _site/
           cp -R .attestations _site/
           cp docs/.well-known/datapulse-probe-keys.json _site/.well-known/
+          cp agent.json mcp.json glama.json _site/.well-known/
           if [[ "${{ needs.sign_health.outputs.signed }}" == "true" ]]; then
             test -s "$RUNNER_TEMP/sigstore-publication/datapulse.json"
             test -s "$RUNNER_TEMP/sigstore-publication/attestations/latest/chain_head.json"
@@ -744,6 +745,9 @@ jobs:
           grep -qxF '/trust-contract /trust-contract.md 301' _site/_redirects
           grep -qxF '/okf/ /okf/index.md 301' _site/_redirects
           grep -qxF '/okf /okf/index.md 301' _site/_redirects
+          test -s _site/.well-known/agent.json
+          test -s _site/.well-known/mcp.json
+          test -s _site/.well-known/glama.json
           test -s _site/health/latest.json
           test -s _site/data/passports/index.json
 
