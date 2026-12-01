@@ -3,15 +3,62 @@
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import json
 import re
+from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlsplit
 
+import pytest
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+
 ROOT = Path(__file__).resolve().parents[2]
 PAGE = ROOT / "docs/verify/index.html"
+SAMPLE_PATH = "/verify/sample-receipt.json"
 KEY_PATH = "/.well-known/datapulse-probe-keys.json"
 PUBLIC_HOSTS = {"www.data-pulse.my", "data-pulse.my", "raw.githubusercontent.com"}
+
+
+def test_default_receipt_url_points_to_published_sample() -> None:
+    html = PAGE.read_text(encoding="utf-8")
+    receipt_input = re.search(r'<input\b[^>]*\bid="receipt-url"[^>]*>', html)
+    assert receipt_input is not None
+    value = re.search(r'\bvalue="([^"]+)"', receipt_input[0])
+    assert value is not None
+    assert value[1] == f"https://www.data-pulse.my{SAMPLE_PATH}"
+
+
+def test_sample_receipt_verifies_and_rejects_tampered_signature() -> None:
+    receipt = json.loads((ROOT / ("docs" + SAMPLE_PATH)).read_text(encoding="utf-8"))
+    payload = receipt["payload"]
+    assert payload["schema"] == "datapulse/v1/observation-receipt"
+    sequence = payload["sequence_number"]
+    assert type(sequence) is int and 1 <= sequence <= 2**53 - 1
+    observed_at = datetime.fromisoformat(payload["observed_at"])
+    message = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    assert hashlib.sha256(message).hexdigest() == receipt["receipt_id"]
+
+    registry = json.loads((ROOT / ("docs" + KEY_PATH)).read_text(encoding="utf-8"))
+    assert registry["schema"] == "datapulse/v2/probe-key-registry"
+    [key] = [row for row in registry["keys"] if row["key_id"] == payload["key_id"]]
+    assert key["algorithm"] == "Ed25519"
+    assert key["purpose"] == "observation-receipt-signing"
+    assert key["status"] == "active" and not key.get("compromised_at")
+    assert datetime.fromisoformat(key["not_before"]) <= observed_at <= datetime.fromisoformat(key["not_after"])
+    raw_key = base64.b64decode(key["public_key_base64"], validate=True)
+    assert payload["key_id"] == f"ed25519-{hashlib.sha256(raw_key).hexdigest()[:16]}"
+
+    public_key = Ed25519PublicKey.from_public_bytes(raw_key)
+    signature = base64.b64decode(receipt["signature_base64"], validate=True)
+    assert base64.b64encode(signature).decode("ascii") == receipt["signature_base64"]
+    public_key.verify(signature, message)
+
+    tampered_signature = bytes([signature[0] ^ 1]) + signature[1:]
+    with pytest.raises(InvalidSignature):
+        public_key.verify(tampered_signature, message)
 
 
 def test_references_published_registry_and_browser_verifier() -> None:
