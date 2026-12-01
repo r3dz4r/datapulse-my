@@ -40,8 +40,16 @@ contract="$root_dir/datacontract/datapulse.contract.yaml"
 health_path="${DATAPULSE_HEALTH_PATH:-$root_dir/health/latest.json}"
 manifest_path="${DATAPULSE_MANIFEST_PATH:-$root_dir/datapulse.json}"
 
-if ! command -v datacontract >/dev/null 2>&1; then
-  printf '%s\n' 'datacontract-cli is required; install the pinned CI dependency with: python3 -m pip install "datacontract-cli[duckdb]==0.12.5"' >&2
+venv_cli="$root_dir/.venv/bin/datacontract"
+if [[ -f "$venv_cli" && -x "$venv_cli" ]]; then
+  datacontract_cli="$venv_cli"
+elif ! datacontract_cli="$(command -v datacontract)"; then
+  if [[ -e "$venv_cli" ]]; then
+    printf '%s exists but is not executable.\n' "$venv_cli" >&2
+  fi
+  pinned_dependency="$(grep -m 1 -E '^datacontract-cli(\[[^]]+\])?==' "$root_dir/requirements-dev.txt")"
+  printf 'datacontract CLI is unavailable. Checked %s and PATH (command -v datacontract). Pinned dependency in requirements-dev.txt: %s\n' \
+    "$venv_cli" "$pinned_dependency" >&2
   exit 127
 fi
 
@@ -57,7 +65,7 @@ resolved_contract="$work_dir/datapulse.contract.yaml"
 sed "s|\${DATAPULSE_CONTRACT_DATA_DIR}|$work_dir|g" "$contract" > "$resolved_contract"
 
 printf 'DataPulse contract validation: health=%s manifest=%s\n' "$health_path" "$manifest_path"
-if datacontract test "$resolved_contract" --checks schema,quality; then
+if "$datacontract_cli" test "$resolved_contract" --checks schema,quality; then
   printf '%s\n' 'DataPulse contract validation: OK'
 else
   status=$?

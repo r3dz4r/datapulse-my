@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 import json
 import os
+import shutil
 import subprocess
 import tempfile
 from pathlib import Path
@@ -67,6 +68,12 @@ def test_runner_logs_exclusions_preserves_other_rows_and_propagates_failure() ->
     """Inspect the runner's handoff without requiring datacontract-cli."""
     with tempfile.TemporaryDirectory() as directory:
         work = Path(directory)
+        # Isolate the runner from a developer venv so this exercises the CI PATH fallback.
+        repo = work / "repo"
+        runner = repo / "scripts" / RUNNER.name
+        runner.parent.mkdir(parents=True)
+        shutil.copyfile(RUNNER, runner)
+        (repo / "datacontract").symlink_to(ROOT / "datacontract", target_is_directory=True)
         stub = work / "datacontract"
         stub.write_text(
             "#!/usr/bin/env python3\n"
@@ -103,7 +110,7 @@ def test_runner_logs_exclusions_preserves_other_rows_and_propagates_failure() ->
             health_path.write_text(json.dumps(payload), encoding="utf-8")
             original = health_path.read_bytes()
             result = subprocess.run(
-                ["bash", str(RUNNER)], cwd=ROOT, capture_output=True, text=True, check=False,
+                ["bash", str(runner)], cwd=ROOT, capture_output=True, text=True, check=False,
                 env={**os.environ, "PATH": str(work) + os.pathsep + os.environ["PATH"],
                      "DATAPULSE_HEALTH_PATH": str(health_path), "DATAPULSE_MANIFEST_PATH": str(manifest_path),
                      "CONTRACT_TEST_CAPTURE": str(work), "CONTRACT_TEST_STATUS": str(status)},
