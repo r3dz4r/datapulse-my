@@ -1,0 +1,48 @@
+{
+  "schema": "datapulse/v1/observation-day",
+  "cycle_date": "2026-12-01",
+  "receipts": [
+    {
+      "payload": {
+        "schema": "datapulse/v1/observation-receipt",
+        "observed_at": "2026-12-01T00:37:43Z",
+        "cycle_date": "2026-12-01",
+        "health_artifact_sha256": "16221d940412acba397611bd7d0a4bd5adc2de5c760523f9219eb3131573edb0",
+        "artifact_path": "health/latest.json",
+        "artifact_commit": "fcb309a46cc29859dfd4f33df827850b06ff6087",
+        "normalization": "excluded _trust_summary.pipeline_heartbeat_at before canonical hashing",
+        "dataset_count": 448,
+        "freshness_status_counts": {
+          "fresh": 145,
+          "stale": 102,
+          "unknown-freshness": 8,
+          "unreachable": 4,
+          "aging": 143,
+          "degraded": 1,
+          "discontinued": 2,
+          "reference": 43
+        },
+        "verification_profile_version": "257494e9163a37cf68e0c91dc86c81888d61c43ddd9d603c74d8ae421dd361b0",
+        "policy_version": null,
+        "key_id": "ed25519-e075218fa8086893",
+        "sequence_number": 5092,
+        "previous_receipt_id": "d218e45039ee77f1ebefe9e44fc7773776ba0ea0df867009f039a689cbdcb742",
+        "valid_until": "2026-12-02T02:37:43Z",
+        "limitations": [
+          "operator-produced evidence: the observing host signs its own observation at execution time",
+          "timestamps rely on the host clock and are not independently witnessed",
+          "upstream truth is not asserted; freshness statuses reflect this observation only"
+        ],
+        "observer_attestation": {
+          "key_id": "ed25519-a4ac279ec3354508",
+          "signature_base64": "PKCGlSSJLryOiLmGvzbudDvGVdg48cBWR2AWlyyeH68YFk7jGsRpTMOKjJAAqoTQ1riNKkYKV0q9AUc8yEtPAQ==",
+          "signed_at": "2026-12-01T00:37:43Z",
+          "statement_sha256": "6c342d0794afca29ee1b03474ac4af46891cd6f12accad94d4eb1b0343264684"
+        }
+      },
+      "receipt_id": "44517d9e74c959f58a9c13ee45c97da93b322582d8ae96b7db76de957a889808",
+      "signature_base64": "znMMmoy+EKp2xiCH1xB9MQxiRg39uuicL3D6Fe3Pu+hRbWfE1kMIQH/CHOMzzGSR4+qupPeZ83S5tRo6BqAZBQ=="
+    }
+  ],
+  "updated_at": "2026-12-01T00:37:43Z"
+}
