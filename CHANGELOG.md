@@ -14,6 +14,13 @@ consumers kept resolving a superseded entry. Publishing above `3.4.6` is the onl
 registry provides. All earlier releases remain tagged and published; only the numbering continues
 from this point.
 
+## [3.70.2](https://github.com/r3dz4r/datapulse-my/compare/v3.70.1...v3.70.2) (2026-12-01)
+
+
+### Bug Fixes
+
+* resolve datacontract from the repository virtualenv ([#4619](https://github.com/r3dz4r/datapulse-my/issues/4619)) ([39b8e86](https://github.com/r3dz4r/datapulse-my/commit/39b8e861b124c48cbf7da9be7324327c2f79952f))
+
 ## [3.70.1](https://github.com/r3dz4r/datapulse-my/compare/v3.70.0...v3.70.1) (2026-12-01)
 
 
