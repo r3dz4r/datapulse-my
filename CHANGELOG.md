@@ -14,6 +14,13 @@ consumers kept resolving a superseded entry. Publishing above `3.4.6` is the onl
 registry provides. All earlier releases remain tagged and published; only the numbering continues
 from this point.
 
+## [3.70.1](https://github.com/r3dz4r/datapulse-my/compare/v3.70.0...v3.70.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* default browser verifier to a published receipt ([#4580](https://github.com/r3dz4r/datapulse-my/issues/4580)) ([7a0be49](https://github.com/r3dz4r/datapulse-my/commit/7a0be49da481ae20bd6a490c4c4114b8a9b2f9b2))
+
 ## [3.70.0](https://github.com/r3dz4r/datapulse-my/compare/v3.69.3...v3.70.0) (2026-11-30)
 
 
