@@ -8,11 +8,11 @@ sources:
   - {"id": "jdn","resource": "https://api.data.gov.my/data-catalogue?id=metrics_dataset_cumul","title": "National Digital Department and Ministry of Digital"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-09T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-11-30T19:31:27Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-01T19:46:30Z"}
 status: "stable"
 datapulse:licence: "Open Government Licence (Malaysia)"
 datapulse:attribution: "Jabatan Digital Negara, Ministry of Digital"
-datapulse:real_status: "fresh"
+datapulse:real_status: "aging"
 datapulse:health_report: "/data/metrics_dataset_cumul.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: 281
@@ -22,7 +22,7 @@ datapulse:stale_after_basis: "cadence"
 
 # Summary
 
-Cumulative Views and Downloads by Dataset is published by National Digital Department and Ministry of Digital and tracked by DataPulse. The latest published probe classifies it as `fresh`.
+Cumulative Views and Downloads by Dataset is published by National Digital Department and Ministry of Digital and tracked by DataPulse. The latest published probe classifies it as `aging`.
 
 # Schema
 
