@@ -14,6 +14,13 @@ consumers kept resolving a superseded entry. Publishing above `3.4.6` is the onl
 registry provides. All earlier releases remain tagged and published; only the numbering continues
 from this point.
 
+## [3.70.3](https://github.com/r3dz4r/datapulse-my/compare/v3.70.2...v3.70.3) (2026-12-02)
+
+
+### Bug Fixes
+
+* refuse unusable repository datacontract CLI ([#4662](https://github.com/r3dz4r/datapulse-my/issues/4662)) ([4a892ef](https://github.com/r3dz4r/datapulse-my/commit/4a892ef5f416f4fd8b199551d24dd3f499dccb5c))
+
 ## [3.70.2](https://github.com/r3dz4r/datapulse-my/compare/v3.70.1...v3.70.2) (2026-12-01)
 
 
