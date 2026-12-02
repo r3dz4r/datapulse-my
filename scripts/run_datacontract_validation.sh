@@ -43,10 +43,10 @@ manifest_path="${DATAPULSE_MANIFEST_PATH:-$root_dir/datapulse.json}"
 venv_cli="$root_dir/.venv/bin/datacontract"
 if [[ -f "$venv_cli" && -x "$venv_cli" ]]; then
   datacontract_cli="$venv_cli"
+elif [[ -e "$venv_cli" || -L "$venv_cli" ]]; then
+  printf 'Expected an executable datacontract CLI at %s. See the datacontract-cli pin in requirements-dev.txt.\n' "$venv_cli" >&2
+  exit 126
 elif ! datacontract_cli="$(command -v datacontract)"; then
-  if [[ -e "$venv_cli" ]]; then
-    printf '%s exists but is not executable.\n' "$venv_cli" >&2
-  fi
   pinned_dependency="$(grep -m 1 -E '^datacontract-cli(\[[^]]+\])?==' "$root_dir/requirements-dev.txt")"
   printf 'datacontract CLI is unavailable. Checked %s and PATH (command -v datacontract). Pinned dependency in requirements-dev.txt: %s\n' \
     "$venv_cli" "$pinned_dependency" >&2

@@ -94,6 +94,27 @@ def test_datacontract_validation_reports_both_missing_cli_locations(
     assert pin in result.stderr
 
 
+def test_datacontract_validation_refuses_non_executable_venv_cli(
+    tmp_path: Path, isolated_runner: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    venv_cli = tmp_path / ".venv/bin/datacontract"
+    venv_cli.parent.mkdir(parents=True)
+    venv_cli.touch(mode=0o644)
+    path_cli = tmp_path / "bin/datacontract"
+    path_cli.parent.mkdir()
+    path_cli.write_text("#!/bin/bash\nexit 0\n", encoding="utf-8")
+    path_cli.chmod(0o755)
+    monkeypatch.setenv("PATH", str(path_cli.parent), prepend=os.pathsep)
+
+    result = run_validation(
+        ROOT / "health/latest.json", ROOT / "datapulse.json", runner=isolated_runner
+    )
+
+    assert result.returncode == 126, result.stdout + result.stderr
+    assert str(venv_cli) in result.stderr
+    assert "datacontract-cli pin in requirements-dev.txt" in result.stderr
+
+
 def test_datacontract_validation_rejects_missing_manifest_dataset_id(tmp_path: Path) -> None:
     """Removing a required manifest field is a release-blocking contract drift."""
     health = tmp_path / "health.json"
