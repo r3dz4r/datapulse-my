@@ -8,7 +8,7 @@ sources:
   - {"id": "bnm","resource": "https://api.bnm.gov.my/public/interbank-swap","title": "Bank Negara Malaysia"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-10T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-12-02T09:30:50Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-03T09:35:49Z"}
 status: "stable"
 datapulse:licence: "Open Government Licence (Malaysia)"
 datapulse:attribution: "Source: Bank Negara Malaysia"
@@ -16,7 +16,7 @@ datapulse:real_status: "fresh"
 datapulse:health_report: "/data/bnm_interbank_swap.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: 2
-stale_after: "2026-12-02T00:00:00Z"
+stale_after: "2026-12-03T00:00:00Z"
 datapulse:stale_after_basis: "weekday_cadence"
 ---
 
@@ -26,7 +26,7 @@ Interbank Swap is published by Bank Negara Malaysia and tracked by DataPulse. Th
 
 # Schema
 
-- `first_row_hash`: `shape-v1:0c9ecd651edaa18f9697c4c17415a8618664083a837891035fa3e67d91060119`
+- `first_row_hash`: `shape-v1:2636d44035dd4f138d58efc5b7e6b9758328f89618c0f9e039c37bb7869a52fa`
 - `record_count`: `2`
 
 # Quirks
