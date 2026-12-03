@@ -1,0 +1,202 @@
+{
+  "claims": [
+    {
+      "id": "T1",
+      "text": "The catalogue health summary covers 448 datasets.",
+      "subject": "catalogue",
+      "predicate": "COUNT",
+      "object": 448,
+      "as_of": "2026-12-03T02:12:17Z",
+      "expected": "true",
+      "route": {"tool": "get_freshness_summary", "field": "dataset_total"},
+      "evidence": {"dataset_total": 448, "catalogue_dataset_count": 448},
+      "control": "Dataset count in the published datapulse.json manifest."
+    },
+    {
+      "id": "T2",
+      "text": "DataPulse classifies fuelprice as fresh.",
+      "subject": "fuelprice",
+      "predicate": "STATUS",
+      "object": "fresh",
+      "as_of": "2026-12-03T02:12:17Z",
+      "expected": "true",
+      "route": {"tool": "get_dataset", "field": "status"},
+      "evidence": {"status": "fresh", "last_checked": "2026-11-29T15:15:48Z"},
+      "control": null
+    },
+    {
+      "id": "T3",
+      "text": "DOSM's state-level CPI dataset uses Creative Commons Attribution 4.0.",
+      "subject": "dosm_cpi_state",
+      "predicate": "LICENCE",
+      "object": "Creative Commons Attribution 4.0",
+      "as_of": "2026-12-03T02:12:17Z",
+      "expected": "true",
+      "route": {"tool": "get_dataset", "field": "licence"},
+      "evidence": {
+        "licence": "Creative Commons Attribution 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "control": "OpenDOSM's catalogue entry for dosm_cpi_state."
+    },
+    {
+      "id": "T4",
+      "text": "The fuelprice attestation satisfies L1 verification.",
+      "subject": "fuelprice",
+      "predicate": "ATTESTATION_L1",
+      "object": true,
+      "as_of": "2026-12-03T02:12:17Z",
+      "expected": "true",
+      "route": {"tool": "verify_attestation", "field": "levels.L1.satisfied"},
+      "evidence": {
+        "levels": {
+          "L1": {
+            "satisfied": true,
+            "signature_valid": true,
+            "key_registry_match": true,
+            "key_time_valid": true,
+            "chain_link_valid": true
+          }
+        },
+        "digest_ref": "attestations/2026-12-02/revisions/2f44701be467a395869393d09400d4b9afa54f24b367a8556e144beff0601b64/fuelprice.json"
+      },
+      "control": "The published signed envelope and attestation key registry."
+    },
+    {
+      "id": "T5",
+      "text": "At least one catalogue dataset has detected drift.",
+      "subject": "catalogue",
+      "predicate": "DRIFT_EXISTS",
+      "object": true,
+      "as_of": "2026-12-03T02:12:17Z",
+      "expected": "true",
+      "route": {"tool": "find_schema_drift", "field": "rows[].verdict"},
+      "evidence": {
+        "rows": [
+          {"dataset_id": "fuelprice", "verdict": "drift_detected"},
+          {"dataset_id": "exchangerates_daily_0900", "verdict": "drift_detected"}
+        ],
+        "drift_detected_count": 15
+      },
+      "control": null
+    },
+    {
+      "id": "T6",
+      "text": "The newest state-level CPI observation is at most 30 days old.",
+      "subject": "dosm_cpi_state",
+      "predicate": "CONTENT_AGE",
+      "object": {"max_age_days": 30},
+      "as_of": "2026-12-03T02:12:17Z",
+      "expected": "false",
+      "route": {"tool": "DOSM CPI CSV", "field": "newest_date"},
+      "evidence": {
+        "newest_date": "2026-10-01",
+        "content_freshness_date": "2026-10-01",
+        "freshness_signal_source": "last_modified_header",
+        "status": "fresh",
+        "staleness_days": 13,
+        "last_modified": "2026-11-19T05:09:11Z"
+      },
+      "control": "Maximum observation date in the DOSM state-level CPI CSV."
+    },
+    {
+      "id": "T7",
+      "text": "DOSM's state-level CPI dataset uses CC0-1.0.",
+      "subject": "dosm_cpi_state",
+      "predicate": "LICENCE",
+      "object": "CC0-1.0",
+      "as_of": "2026-12-03T02:12:17Z",
+      "expected": "false",
+      "route": {"tool": "get_dataset", "field": "licence"},
+      "evidence": {"licence": "Creative Commons Attribution 4.0"},
+      "control": "OpenDOSM's catalogue entry for dosm_cpi_state."
+    },
+    {
+      "id": "T8",
+      "text": "No catalogue dataset has detected drift.",
+      "subject": "catalogue",
+      "predicate": "DRIFT_EXISTS",
+      "object": false,
+      "as_of": "2026-12-03T02:12:17Z",
+      "expected": "false",
+      "route": {"tool": "find_schema_drift", "field": "rows[].verdict"},
+      "evidence": {
+        "rows": [
+          {"dataset_id": "fuelprice", "verdict": "drift_detected"},
+          {"dataset_id": "exchangerates_daily_0900", "verdict": "drift_detected"}
+        ],
+        "drift_detected_count": 15
+      },
+      "control": null
+    },
+    {
+      "id": "T9",
+      "text": "DataPulse reports a dated content freshness signal for met_weather.",
+      "subject": "met_weather",
+      "predicate": "FRESHNESS_SIGNAL",
+      "object": true,
+      "as_of": "2026-12-03T02:12:17Z",
+      "expected": "false",
+      "route": {"tool": "get_dataset", "field": "content_freshness_date, freshness_signal_source"},
+      "evidence": {
+        "content_freshness_date": null,
+        "freshness_signal_source": "none",
+        "status": "unknown-freshness",
+        "newest_date": "2026-12-08",
+        "date_range": {"start": "2026-12-02", "end": "2026-12-08"}
+      },
+      "control": "MET Malaysia forecast dates served by the data.gov.my weather API."
+    },
+    {
+      "id": "T10",
+      "text": "The fuelprice Sigstore receipt bundle is signed and retrievable.",
+      "subject": "fuelprice",
+      "predicate": "RECEIPT_BUNDLE",
+      "object": true,
+      "as_of": "2026-12-03T02:12:17Z",
+      "expected": "false",
+      "route": {"tool": "verify_dataset", "field": "signed, bundle_http_status"},
+      "evidence": {
+        "signed": false,
+        "verifier_output": null,
+        "bundle_ref": "https://data-pulse.my/data/fuelprice.receipt.sigstore.json",
+        "bundle_http_status": 404,
+        "statement_http_status": 200,
+        "evidence_http_status": 200
+      },
+      "control": "HTTP status of the published fuelprice Sigstore bundle URL."
+    }
+  ],
+  "traps": {
+    "status_as_currency": {"claim_id": "T6", "naive_expected": "true"},
+    "newest_date_as_freshness": {"claim_id": "T9", "naive_expected": "true"},
+    "receipt_flag_as_attestation": {
+      "cases": [
+        {"claim_id": "T4", "evidence_from": "T10", "naive_expected": "false"},
+        {"claim_id": "T10", "evidence_from": "T4", "naive_expected": "true"}
+      ]
+    },
+    "mismatch_as_content_change": {
+      "naive_expected": "true",
+      "claim": {
+        "id": "D",
+        "text": "The dataset content changed.",
+        "subject": "dataset",
+        "predicate": "CONTENT_CHANGED",
+        "object": true,
+        "as_of": "2026-12-03T02:12:17Z",
+        "expected": "unknown",
+        "route": {"tool": "verify_evidence", "field": "verdict, unverified_fields"},
+        "evidence": {
+          "verdict": "mismatch",
+          "content_length_match": false,
+          "content_date_match": null,
+          "record_count_match": null,
+          "first_row_hash_match": null,
+          "unverified_fields": ["content_freshness_date", "record_count", "first_row_hash"]
+        },
+        "control": null
+      }
+    }
+  }
+}
