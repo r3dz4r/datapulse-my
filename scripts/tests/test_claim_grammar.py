@@ -141,21 +141,30 @@ def test_decisive_values(
 
 
 @pytest.mark.parametrize(
-    ("verdict", "unverified_fields", "expected"),
+    ("evidence", "expected"),
     [
-        ("match", [], "false"),
-        ("mismatch", [], "true"),
-        ("mismatch", ["content_length"], "true"),
-        ("mismatch", ["record_count"], "unknown"),
-        ("unreachable", [], "unknown"),
-        ("not_verifiable", [], "unknown"),
+        ({"verdict": "match"}, "false"),
+        (
+            {
+                "verdict": "mismatch",
+                "content_date_match": True,
+                "record_count_match": True,
+                "first_row_hash_match": True,
+                "unverified_fields": ["content_length"],
+            },
+            "false",
+        ),
+        ({"verdict": "mismatch", "first_row_hash_match": False}, "true"),
+        ({"verdict": "mismatch", "content_date_match": None}, "unknown"),
+        ({"verdict": "mismatch"}, "unknown"),
+        ({"verdict": "unreachable"}, "unknown"),
+        ({"verdict": "not_verifiable"}, "unknown"),
     ],
 )
 def test_content_changed_verdicts(
-    verdict: str, unverified_fields: list[str], expected: str
+    evidence: dict[str, Any], expected: str
 ) -> None:
     claim = {"predicate": "CONTENT_CHANGED", "object": True}
-    evidence = {"verdict": verdict, "unverified_fields": unverified_fields}
     assert resolve(claim, evidence)["verdict"] == expected
 
 

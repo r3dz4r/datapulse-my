@@ -111,14 +111,16 @@ def _content_changed(_claim: _Record, evidence: _Record) -> _Decision:
         return False, "Evidence replay matched."
     if verdict != "mismatch":
         return None, f"Evidence replay did not provide a comparable result ({verdict!r})."
-    unverified = evidence.get("unverified_fields")
-    if not isinstance(unverified, list):
-        return None, "The unverified fields list is missing or invalid."
-    content_fields = ("content_freshness_date", "record_count", "first_row_hash")
-    if any(field in unverified for field in content_fields):
-        return None, "Evidence replay mismatched with content fields still unverified."
-    return True, "Evidence replay mismatched with all decisive content fields verified."
-
+    content_matches = (
+        evidence.get("content_date_match"),
+        evidence.get("record_count_match"),
+        evidence.get("first_row_hash_match"),
+    )
+    if any(match is False for match in content_matches):
+        return True, "Evidence replay found a content field mismatch."
+    if any(match is not True for match in content_matches):
+        return None, "Evidence replay lacks a decisive content match result."
+    return False, "Evidence replay matched all decisive content fields."
 
 PREDICATES: dict[str, Callable[[_Record, _Record], _Decision]] = {
     "COUNT": _count,
