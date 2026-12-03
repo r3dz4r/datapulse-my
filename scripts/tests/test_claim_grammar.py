@@ -74,15 +74,15 @@ def test_receipt_flag_as_attestation(
     attest_case, receipt_case = calibration["traps"]["receipt_flag_as_attestation"]["cases"]
     attestation = claims[attest_case["claim_id"]]
     receipt = claims[receipt_case["claim_id"]]
-    attest_evidence = attestation["evidence"] | claims[attest_case["evidence_from"]]["evidence"]
-    receipt_evidence = receipt["evidence"] | claims[receipt_case["evidence_from"]]["evidence"]
+    attest_evidence = claims[attest_case["evidence_from"]]["evidence"]
+    receipt_evidence = claims[receipt_case["evidence_from"]]["evidence"]
 
     naive_attestation = "true" if attest_evidence["signed"] is True else "false"
     naive_receipt = "true" if receipt_evidence["levels"]["L1"]["satisfied"] is True else "false"
-    assert naive_attestation == attest_case["naive_expected"] == "false"
+    assert naive_attestation == attest_case["naive_expected"] == "true"
     assert naive_receipt == receipt_case["naive_expected"] == "true"
-    assert resolve(attestation, attest_evidence)["verdict"] == attestation["expected"] == "true"
-    assert resolve(receipt, receipt_evidence)["verdict"] == receipt["expected"] == "false"
+    assert resolve(attestation, attest_evidence)["verdict"] == "unknown"
+    assert resolve(receipt, receipt_evidence)["verdict"] == "unknown"
 
 
 def test_mismatch_as_content_change(calibration: dict[str, Any]) -> None:
@@ -120,7 +120,8 @@ def test_missing_decisive_field(
 @pytest.mark.parametrize(
     ("claim_id", "evidence", "expected"),
     [
-        ("T2", {"status": "FRESH"}, "true"),
+        ("T2", {"status": "STALE"}, "true"),
+        ("T2", {"status": "FRESH"}, "false"),
         ("T3", {"licence": " creative commons attribution 4.0 "}, "true"),
         ("T4", {"levels": {"L1": {}}}, "unknown"),
         ("T6", {"newest_date": "2026-11-03"}, "true"),

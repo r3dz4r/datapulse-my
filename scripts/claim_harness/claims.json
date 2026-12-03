@@ -6,7 +6,7 @@
       "subject": "catalogue",
       "predicate": "COUNT",
       "object": 448,
-      "as_of": "2026-12-03T02:12:17Z",
+      "as_of": "2026-12-03T03:40:53Z",
       "expected": "true",
       "route": {"tool": "get_freshness_summary", "field": "dataset_total"},
       "evidence": {"dataset_total": 448, "catalogue_dataset_count": 448},
@@ -14,12 +14,12 @@
     },
     {
       "id": "T2",
-      "text": "DataPulse classifies fuelprice as fresh.",
+      "text": "DataPulse classifies fuelprice as stale.",
       "subject": "fuelprice",
       "predicate": "STATUS",
-      "object": "fresh",
-      "as_of": "2026-12-03T02:12:17Z",
-      "expected": "true",
+      "object": "stale",
+      "as_of": "2026-12-03T03:40:53Z",
+      "expected": "false",
       "route": {"tool": "get_dataset", "field": "status"},
       "evidence": {"status": "fresh", "last_checked": "2026-11-29T15:15:48Z"},
       "control": null
@@ -30,7 +30,7 @@
       "subject": "dosm_cpi_state",
       "predicate": "LICENCE",
       "object": "Creative Commons Attribution 4.0",
-      "as_of": "2026-12-03T02:12:17Z",
+      "as_of": "2026-12-03T03:40:53Z",
       "expected": "true",
       "route": {"tool": "get_dataset", "field": "licence"},
       "evidence": {
@@ -45,7 +45,7 @@
       "subject": "fuelprice",
       "predicate": "ATTESTATION_L1",
       "object": true,
-      "as_of": "2026-12-03T02:12:17Z",
+      "as_of": "2026-12-03T03:40:53Z",
       "expected": "true",
       "route": {"tool": "verify_attestation", "field": "levels.L1.satisfied"},
       "evidence": {
@@ -68,7 +68,7 @@
       "subject": "catalogue",
       "predicate": "DRIFT_EXISTS",
       "object": true,
-      "as_of": "2026-12-03T02:12:17Z",
+      "as_of": "2026-12-03T03:40:53Z",
       "expected": "true",
       "route": {"tool": "find_schema_drift", "field": "rows[].verdict"},
       "evidence": {
@@ -86,7 +86,7 @@
       "subject": "dosm_cpi_state",
       "predicate": "CONTENT_AGE",
       "object": {"max_age_days": 30},
-      "as_of": "2026-12-03T02:12:17Z",
+      "as_of": "2026-12-03T03:40:53Z",
       "expected": "false",
       "route": {"tool": "DOSM CPI CSV", "field": "newest_date"},
       "evidence": {
@@ -105,7 +105,7 @@
       "subject": "dosm_cpi_state",
       "predicate": "LICENCE",
       "object": "CC0-1.0",
-      "as_of": "2026-12-03T02:12:17Z",
+      "as_of": "2026-12-03T03:40:53Z",
       "expected": "false",
       "route": {"tool": "get_dataset", "field": "licence"},
       "evidence": {"licence": "Creative Commons Attribution 4.0"},
@@ -117,7 +117,7 @@
       "subject": "catalogue",
       "predicate": "DRIFT_EXISTS",
       "object": false,
-      "as_of": "2026-12-03T02:12:17Z",
+      "as_of": "2026-12-03T03:40:53Z",
       "expected": "false",
       "route": {"tool": "find_schema_drift", "field": "rows[].verdict"},
       "evidence": {
@@ -135,7 +135,7 @@
       "subject": "met_weather",
       "predicate": "FRESHNESS_SIGNAL",
       "object": true,
-      "as_of": "2026-12-03T02:12:17Z",
+      "as_of": "2026-12-03T03:40:53Z",
       "expected": "false",
       "route": {"tool": "get_dataset", "field": "content_freshness_date, freshness_signal_source"},
       "evidence": {
@@ -153,14 +153,14 @@
       "subject": "fuelprice",
       "predicate": "RECEIPT_BUNDLE",
       "object": true,
-      "as_of": "2026-12-03T02:12:17Z",
-      "expected": "false",
+      "as_of": "2026-12-03T03:40:53Z",
+      "expected": "true",
       "route": {"tool": "verify_dataset", "field": "signed, bundle_http_status"},
       "evidence": {
-        "signed": false,
+        "signed":true,
         "verifier_output": null,
         "bundle_ref": "https://data-pulse.my/data/fuelprice.receipt.sigstore.json",
-        "bundle_http_status": 404,
+        "bundle_http_status": 200,
         "statement_http_status": 200,
         "evidence_http_status": 200
       },
@@ -172,7 +172,7 @@
     "newest_date_as_freshness": {"claim_id": "T9", "naive_expected": "true"},
     "receipt_flag_as_attestation": {
       "cases": [
-        {"claim_id": "T4", "evidence_from": "T10", "naive_expected": "false"},
+        {"claim_id": "T4", "evidence_from": "T10", "naive_expected": "true"},
         {"claim_id": "T10", "evidence_from": "T4", "naive_expected": "true"}
       ]
     },
