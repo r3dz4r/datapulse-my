@@ -14,6 +14,13 @@ consumers kept resolving a superseded entry. Publishing above `3.4.6` is the onl
 registry provides. All earlier releases remain tagged and published; only the numbering continues
 from this point.
 
+## [3.70.4](https://github.com/r3dz4r/datapulse-my/compare/v3.70.3...v3.70.4) (2026-12-03)
+
+
+### Bug Fixes
+
+* retry per-dataset Sigstore signing ([#4734](https://github.com/r3dz4r/datapulse-my/issues/4734)) ([04b329d](https://github.com/r3dz4r/datapulse-my/commit/04b329d4c615a76b4586bceda1ace6b960299442))
+
 ## [3.70.3](https://github.com/r3dz4r/datapulse-my/compare/v3.70.2...v3.70.3) (2026-12-02)
 
 
