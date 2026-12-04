@@ -14,6 +14,14 @@ consumers kept resolving a superseded entry. Publishing above `3.4.6` is the onl
 registry provides. All earlier releases remain tagged and published; only the numbering continues
 from this point.
 
+## [3.70.5](https://github.com/r3dz4r/datapulse-my/compare/v3.70.4...v3.70.5) (2026-12-04)
+
+
+### Bug Fixes
+
+* **pipeline:** retire a landed publication instead of holding every cycle ([9144d9e](https://github.com/r3dz4r/datapulse-my/commit/9144d9e5e06adb978657809218f167b8a4c03240))
+* **pipeline:** retire a landed publication instead of holding every cycle ([591370a](https://github.com/r3dz4r/datapulse-my/commit/591370a1cbc6ad1cdf3a277f6bc0e91d7ce3cf2b))
+
 ## [3.70.4](https://github.com/r3dz4r/datapulse-my/compare/v3.70.3...v3.70.4) (2026-12-03)
 
 
