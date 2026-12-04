@@ -8,7 +8,7 @@ sources:
   - {"id": "ntrc","resource": "https://api.data.gov.my/data-catalogue?id=organ_pledges_state","title": "National Transplant Resource Centre and Ministry of Health Malaysia"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-09T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-12-02T20:21:26Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-03T20:31:55Z"}
 status: "stable"
 datapulse:licence: "Open Government Licence (Malaysia)"
 datapulse:attribution: "National Transplant Resource Centre, Ministry of Health Malaysia"
