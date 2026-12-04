@@ -14,6 +14,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 BASELINE_COMMIT = "eab612515"
 TIME = Path("/usr/bin/time")
+SENTINEL = "<tolerance-dependent>"
+# Leaf paths in the drift output that legitimately differ from the BASELINE_COMMIT golden
+# because RECORD_COUNT_TOLERANCE_RATIO was deliberately changed. Everything else is byte-exact.
+TOLERANCE_DEPENDENT_PATHS = frozenset({"methodology.record_count_tolerance_ratio"})
 
 
 def _write_inputs(directory: Path, rows: int) -> tuple[Path, Path, Path]:
@@ -62,6 +66,35 @@ def _baseline_scripts(directory: Path) -> Path:
     for name in ("artifact_modes.py", "gen_anomaly.py"):
         shutil.copy2(ROOT / "scripts" / name, scripts / name)
     return scripts
+
+
+def _leaves(value: object, prefix: str = "") -> dict[str, object]:
+    """Flatten JSON into {dotted.path[index]: leaf}; empty containers are leaves."""
+    if isinstance(value, dict) and value:
+        items = [(f"{prefix}.{key}" if prefix else str(key), child) for key, child in value.items()]
+    elif isinstance(value, list) and value:
+        items = [(f"{prefix}[{index}]", child) for index, child in enumerate(value)]
+    else:
+        return {prefix: value}
+    flat: dict[str, object] = {}
+    for path, child in items:
+        flat.update(_leaves(child, path))
+    return flat
+
+
+def _normalise(document: object, paths: frozenset[str]) -> bytes:
+    flat = _leaves(document)
+    return json.dumps({path: SENTINEL if path in paths else leaf for path, leaf in flat.items()}, sort_keys=False, separators=(",", ":")).encode()
+
+
+def _assert_drift_matches_golden(current: bytes, golden: bytes) -> None:
+    now, then = _leaves(json.loads(current)), _leaves(json.loads(golden))
+    differing = {path for path in now.keys() | then.keys() if now.get(path, object()) != then.get(path, object())}
+    undeclared = differing - TOLERANCE_DEPENDENT_PATHS
+    assert not undeclared, f"drift output differs from golden at undeclared paths: {sorted(undeclared)[:10]} ({len(undeclared)} total)"
+    stale = TOLERANCE_DEPENDENT_PATHS - differing
+    assert not stale, f"declared tolerance-dependent paths no longer differ (stale exemption): {sorted(stale)}"
+    assert _normalise(json.loads(current), TOLERANCE_DEPENDENT_PATHS) == _normalise(json.loads(golden), TOLERANCE_DEPENDENT_PATHS)
 
 
 def _run(command: list[str], directory: Path) -> tuple[bytes, int]:
@@ -128,7 +161,7 @@ def test_history_readers_are_bounded_and_preserve_baseline(tmp_path: Path) -> No
             _run(_drift_command(baseline / "gen_drift.py", history, manifest, latest, baseline_drift), case)
             golden["drift"] = baseline_drift.read_bytes()
             assert health_output.read_bytes() == golden["health"]
-            assert drift_output.read_bytes() == golden["drift"]
+            _assert_drift_matches_golden(drift_output.read_bytes(), golden["drift"])
 
     print("peak RSS (kB): " + ", ".join(f"{name} 50k={values[0]} 200k={values[1]}" for name, values in measurements.items()))
     for values in measurements.values():

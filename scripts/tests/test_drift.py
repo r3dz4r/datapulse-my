@@ -70,6 +70,11 @@ def test_missing_expectation_is_not_record_count_drift(tmp_path: Path) -> None:
     assert result["record_count_within_tolerance"] is None
 
 
+def test_record_count_tolerance_allows_five_percent_but_not_ten_percent_loss() -> None:
+    assert MODULE.normalized_tolerance(95, 100) is True
+    assert MODULE.normalized_tolerance(90, 100) is False
+
+
 def test_pre_window_baseline_counts_first_in_window_change(tmp_path: Path) -> None:
     manifest = {"datasets": [{"id": "x", "name": "X"}]}
     latest = {"checked_at": "2026-08-31T12:00:00Z", "datasets": [{"dataset_id": "x", "content_shape_changed": False}]}
