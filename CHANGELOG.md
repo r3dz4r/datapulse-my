@@ -14,6 +14,13 @@ consumers kept resolving a superseded entry. Publishing above `3.4.6` is the onl
 registry provides. All earlier releases remain tagged and published; only the numbering continues
 from this point.
 
+## [3.70.6](https://github.com/r3dz4r/datapulse-my/compare/v3.70.5...v3.70.6) (2026-12-04)
+
+
+### Bug Fixes
+
+* **drift:** report record-count shrinkage beyond five percent ([#4816](https://github.com/r3dz4r/datapulse-my/issues/4816)) ([2c77e6f](https://github.com/r3dz4r/datapulse-my/commit/2c77e6fba42d05f4cf5ea6d4f6498de9ce811edb))
+
 ## [3.70.5](https://github.com/r3dz4r/datapulse-my/compare/v3.70.4...v3.70.5) (2026-12-04)
 
 
