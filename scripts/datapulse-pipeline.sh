@@ -523,6 +523,19 @@ publication_state_path() {
   printf '%s\n' "${DATAPULSE_PUBLICATION_STATE:-$repo/var/log/publication-in-flight.sha}"
 }
 
+# A retired publication that had buffered a cycle leaves its journal at
+# "<state>.buffered": admission no longer waits on it, but checkout consumers
+# still treat the managed dirt it buffered as intentional until the next push.
+publication_checkout_state_path() {
+  local state
+
+  state="$(publication_state_path)"
+  if [[ ! -e "$state" && ! -L "$state" && -e "$state.buffered" ]]; then
+    state="$state.buffered"
+  fi
+  printf '%s\n' "$state"
+}
+
 publication_receipt_path() {
   printf '%s\n' "${DATAPULSE_PUBLICATION_RECEIPT:-$repo/var/log/publication-admission.log}"
 }
@@ -611,13 +624,14 @@ publication_state_mark() {
     rm -f -- "$tmp"
     die "publication state could not be written after push: $state"
   fi
+  rm -f -- "$state.buffered" \
+    || die "retired publication buffer could not be removed: $state.buffered"
 }
 
 publication_state_sha() {
-  local state pending
+  local state="${1:-$(publication_state_path)}" pending
   local -a lines=()
 
-  state="$(publication_state_path)"
   [[ -e "$state" || -L "$state" ]] || return 0
   [[ -f "$state" && -r "$state" ]] \
     || die "publication state is unreadable: $state"
@@ -704,37 +718,92 @@ publication_content_landed() {
   return 1
 }
 
+# Sets merged_pr to "<owner>/<repo>#<number>" when GitHub reports a merged
+# automation PR into main for this exact commit. GitHub associates the PR with
+# the pushed head even after a squash replaced its identity or the automation
+# branch advanced past it. Any unknown or unreadable answer returns 1, so the
+# caller keeps holding; the verdict is appended to publication_content_reason.
+publication_merged_pr() {
+  local pending="$1" remote repository response number
+
+  merged_pr=""
+  if ! remote="$(git_repo remote get-url origin 2>/dev/null)" \
+      || [[ ! "$remote" =~ ^(https://github\.com/|git@github\.com:|ssh://git@github\.com/)([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)$ ]]; then
+    publication_content_reason+=" merged_pr=unknown_remote"
+    return 1
+  fi
+  repository="${BASH_REMATCH[2]%.git}"
+  if ! response="$(curl -q --fail --silent --max-time 10 \
+      --header 'Accept: application/vnd.github+json' \
+      "https://api.github.com/repos/$repository/commits/$pending/pulls")"; then
+    publication_content_reason+=" merged_pr=unreadable"
+    return 1
+  fi
+  if ! number="$(jq -er --arg repository "${repository,,}" --arg branch "$PUBLISH_BRANCH" '
+      if type != "array" then error("pulls response is not an array") else
+        (first(.[] | select(
+          .base.ref == "main" and .head.ref == $branch
+          and (.base.repo.full_name // "" | ascii_downcase) == $repository
+          and (.head.repo.full_name // "" | ascii_downcase) == $repository
+          and (.merged_at | type == "string" and length > 0)
+        ) | .number | select(type == "number" and . > 0)) // 0)
+      end
+    ' <<< "$response" 2>/dev/null)"; then
+    publication_content_reason+=" merged_pr=unreadable"
+    return 1
+  fi
+  if [[ "$number" == 0 ]]; then
+    publication_content_reason+=" merged_pr=none"
+    return 1
+  fi
+  merged_pr="$repository#$number"
+}
+
 # A pushed head owns the automation PR until it appears on main. The caller
 # already fetched origin/main; a damaged journal cannot admit another publish.
 publication_admission_guard() {
-  local pending receipt base landed=false publication_content_reason=""
+  local pending state receipt base evidence="" merged_pr="" publication_content_reason=""
 
   publication_waiting=false
   pending="$(publication_state_sha)" \
     || die "publication state validation failed"
-  [[ -n "$pending" ]] || return 0
+  state="$(publication_state_path)"
+  if [[ -z "$pending" ]]; then
+    # A retired publication may have left buffered managed dirt for this cycle.
+    if [[ -e "$state.buffered" ]]; then publication_buffered=true; fi
+    return 0
+  fi
 
   if git_repo merge-base --is-ancestor "$pending" "$fetched_origin"; then
-    landed=true
+    evidence="origin/main:$fetched_origin"
   else
     # Squash merges replace commit identity. Check exact containment of the
     # pending delta without requiring unrelated managed paths to stand still.
     base="$(git_repo merge-base "$pending" "$fetched_origin")" \
       || die "publication commit and origin/main have no common base: $pending"
     if publication_content_landed "$pending" "$base" "$fetched_origin"; then
-      landed=true
+      evidence="managed_content:origin/main:$fetched_origin"
+    elif publication_merged_pr "$pending"; then
+      evidence="merged_pr:$merged_pr"
     fi
   fi
-  if [[ "$landed" == true ]]; then
-    # Before the first deferred cycle the checkout must still be clean. Once
-    # we have buffered a cycle, its managed dirt is intentional and durable.
-    if [[ "$(sed -n '2p' "$(publication_state_path)")" != buffered=1 ]]; then
+  if [[ -n "$evidence" ]]; then
+    # Retire the marker so the next cycle is admitted without re-proving it.
+    # A buffered journal moves aside rather than vanishing: its managed dirt
+    # stays intentional for checkout consumers until the next push replaces it,
+    # so a gate or commit failure later in this cycle cannot strand it.
+    if [[ "$(sed -n '2p' "$state")" == buffered=1 ]]; then
+      mv -f -- "$state" "$state.buffered" \
+        || die "landed publication buffer could not be preserved: $pending"
+    else
+      # Before the first deferred cycle the checkout must still be clean.
       assert_artifacts_clean
+      rm -f -- "$state" \
+        || die "landed publication state could not be removed: $pending"
     fi
-    # Keep the old SHA until the next successful push replaces it. A gate or
-    # commit failure later in this cycle must not strand buffered artifacts.
     publication_buffered=true
     publication_hold_state_clear "$pending" landed
+    log "STALE_PUBLICATION_RETIRED pending=$pending evidence=$evidence state=complete"
     return 0
   fi
 
@@ -1326,7 +1395,7 @@ preflight() {
 
   # The previous PR must finish before preflight retries a local receipt
   # commit. During the hold, managed artifacts in the checkout are intentional.
-  publication_pending="$(publication_state_sha)"
+  publication_pending="$(publication_state_sha "$(publication_checkout_state_path)")"
   if [[ -n "$publication_pending" ]]; then
     if [[ "$head" == "$fetched_origin" ]] \
         || git_repo merge-base --is-ancestor "$head" "$fetched_origin"; then
@@ -1722,7 +1791,7 @@ stage_artifacts() {
 seed_buffered_artifacts() {
   local target
 
-  [[ "$(sed -n '2p' "$(publication_state_path)" 2>/dev/null)" == buffered=1 ]] \
+  [[ "$(sed -n '2p' "$(publication_checkout_state_path)" 2>/dev/null)" == buffered=1 ]] \
     || return 0
   for target in "${MANAGED_ARTIFACT_PATHS[@]}"; do
     [[ "$target" != docs/okf ]] || continue
