@@ -459,8 +459,10 @@ extract_json_metrics() {
     # with "PAR1"). They are binary — the CSV fallback below would
     # misinterpret random \n and comma bytes inside the compressed data
     # as row/column counts (pricecatcher reported garbage 2491 rows /
-    # 4 cols from a binary file). Return null metrics so the caller's
-    # estimate_parquet_rows path handles it instead.
+    # 4 cols from a binary file). Return null metrics so the caller reads
+    # the real shape from the parquet footer via parquet_shape.py
+    # (extract_parquet_shape); only when that reader cannot run does it fall
+    # back to the labelled estimate_parquet_rows byte-length guess.
     if head -c 4 "$body_path" 2>/dev/null | grep -q '^PAR1'; then
       jq -c -n \
         '{
@@ -635,6 +637,26 @@ extract_npra_guidance_metrics() {
     }'
 }
 
+# Exact parquet shape from the file footer (num_rows, leaf columns, date
+# statistics). Prints the helper's JSON object, or nothing when pyarrow is
+# missing or the footer is unreadable; the caller then falls back to
+# estimate_parquet_rows and the probe outcome is unchanged.
+extract_parquet_shape() {
+  local body_path="$1"
+  local shape=""
+
+  shape="$("${DATAPULSE_PYTHON_BIN:-python3}" "$script_dir/parquet_shape.py" "$body_path" 2>/dev/null)" || shape=""
+  if [[ -n "$shape" ]] \
+    && jq -e 'type == "object" and .shape_basis == "parquet-metadata"
+      and (.record_count | type) == "number" and (.column_count | type) == "number"' \
+      >/dev/null 2>&1 <<< "$shape"; then
+    printf '%s' "$shape"
+  fi
+}
+
+# Labelled fallback only: a compressed-bytes/120 guess used when
+# extract_parquet_shape cannot read the footer. Records built from it are
+# marked record_count_estimated=true and incomplete=true.
 estimate_parquet_rows() {
   local content_length="$1"
 
@@ -1010,7 +1032,7 @@ check_direct_dataset() {
   local content_freshness_date content_request_url date_field extraction_mode content_format
   local date_source metadata_page_url html_row_attribute html_date_cell_index html_date_pattern
   local metrics record_count column_count first_row_hash first_row body_format shape_basis facts
-  local estimated_record_count record_count_estimated incomplete
+  local estimated_record_count record_count_estimated incomplete parquet_shape
   local probe_status probe_message registration_metrics
   local registration_format_compatible legacy_registration_count
   local transition_registration_count invalid_registration_count special_validator
@@ -1100,7 +1122,14 @@ check_direct_dataset() {
   legacy_registration_count="null"
   transition_registration_count="null"
   invalid_registration_count="null"
-  if [[ "$record_count" == "null" && "${request_url%%\?*}" == *.parquet ]]; then
+  parquet_shape=""
+  if [[ "$body_format" == "parquet" ]]; then
+    parquet_shape="$(extract_parquet_shape "$body_file")"
+  fi
+  if [[ -n "$parquet_shape" ]]; then
+    record_count="$(jq '.record_count' <<< "$parquet_shape")"
+    column_count="$(jq '.column_count' <<< "$parquet_shape")"
+  elif [[ "$record_count" == "null" && "${request_url%%\?*}" == *.parquet ]]; then
     estimated_record_count="$(estimate_parquet_rows "$content_length")"
     if [[ "$estimated_record_count" != "null" ]]; then
       record_count="$estimated_record_count"
@@ -1108,7 +1137,10 @@ check_direct_dataset() {
       incomplete="true"
     fi
   fi
-  if [[ "$first_row" != "null" ]]; then
+  if [[ -n "$parquet_shape" ]]; then
+    first_row_hash=""
+    shape_basis="parquet-metadata"
+  elif [[ "$first_row" != "null" ]]; then
     first_row_hash="$(printf '%s' "$first_row" | python3 "$script_dir/shape_fingerprint.py" --json)"
     shape_basis="json-array"
   elif [[ "$body_format" == "csv" ]]; then
@@ -1127,6 +1159,12 @@ check_direct_dataset() {
     facts="$(extract_probe_facts "$body_file" --csv)"
   elif [[ "$body_format" == "json" ]]; then
     facts="$(extract_probe_facts "$body_file" --json)"
+  elif [[ -n "$parquet_shape" ]]; then
+    # Footer-derived date facts; the probe-facts null shape supplies the keys
+    # the footer cannot (dimension_cardinality).
+    facts="$(jq -c --argjson null_facts "$probe_facts_null" \
+      '$null_facts + {newest_date, oldest_date, distinct_dates, rows_per_date,
+        largest_gap_days, date_range}' <<< "$parquet_shape")"
   else
     facts="$probe_facts_null"
   fi
