@@ -14,6 +14,13 @@ consumers kept resolving a superseded entry. Publishing above `3.4.6` is the onl
 registry provides. All earlier releases remain tagged and published; only the numbering continues
 from this point.
 
+## [3.70.7](https://github.com/r3dz4r/datapulse-my/compare/v3.70.6...v3.70.7) (2026-12-04)
+
+
+### Bug Fixes
+
+* **probe:** read parquet shape from the footer instead of a byte guess ([#4823](https://github.com/r3dz4r/datapulse-my/issues/4823)) ([b0cfc22](https://github.com/r3dz4r/datapulse-my/commit/b0cfc224eb3efff76751897fefea625fcbd0f506))
+
 ## [3.70.6](https://github.com/r3dz4r/datapulse-my/compare/v3.70.5...v3.70.6) (2026-12-04)
 
 
