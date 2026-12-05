@@ -8,7 +8,7 @@ sources:
   - {"id": "aadk","resource": "https://api.data.gov.my/data-catalogue?id=drug_addicts_occupation","title": "National Anti-Drugs Agency and Ministry of Home Affairs"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-09T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-11-05T03:33:57Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-05T03:54:27Z"}
 status: "stable"
 datapulse:licence: "Open Government Licence (Malaysia)"
 datapulse:attribution: "National Anti-Drugs Agency, Ministry of Home Affairs"
@@ -25,8 +25,8 @@ Drug Addicts by State & Occupation is published by National Anti-Drugs Agency an
 # Schema
 
 - `column_count`: `4`
-- `first_row_hash`: `shape-v1:b16164be23d7eb4c4bfaf008e74ed234785559cb0dc7f48d4ed3910b85e11fe7`
-- `record_count`: `1148`
+- `first_row_hash`: `shape-v1:2a748bcf10aa2b27b904c9f77ebd932115c84ac40bea00fbbbe41dec293b5303`
+- `record_count`: `510`
 
 # Quirks
 

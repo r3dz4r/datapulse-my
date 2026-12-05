@@ -8,7 +8,7 @@ sources:
   - {"id": "prisons","resource": "https://api.data.gov.my/data-catalogue?id=prisoners_prison","title": "Prisons Department of Malaysia"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-09T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-11-05T03:33:57Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-05T03:54:27Z"}
 status: "stable"
 datapulse:licence: "Open Government Licence (Malaysia)"
 datapulse:attribution: "Prison Department"
@@ -32,7 +32,7 @@ Prisoners by Prison Centre and Sex is published by Prisons Department of Malaysi
 
 # Quirks
 
-No probe quirks were recorded.
+publisher-likely-retired
 
 # Health
 

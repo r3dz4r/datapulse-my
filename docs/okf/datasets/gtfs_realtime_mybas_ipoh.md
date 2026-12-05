@@ -8,7 +8,7 @@ sources:
   - {"id": "apad","resource": "https://api.data.gov.my/gtfs-realtime/vehicle-position/mybas-ipoh","title": "Agensi Pengangkutan Awam Darat (APAD)"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-04T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-12-04T10:46:08Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-05T11:06:01Z"}
 status: "stable"
 datapulse:licence: "Creative Commons Attribution 4.0"
 datapulse:attribution: "BAS.MY"
@@ -16,7 +16,7 @@ datapulse:real_status: "aging"
 datapulse:health_report: "/data/gtfs_realtime_mybas_ipoh.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: null
-stale_after: "2026-12-04T10:56:08Z"
+stale_after: "2026-12-05T11:16:01Z"
 datapulse:stale_after_basis: "realtime"
 ---
 
@@ -26,7 +26,7 @@ GTFS Realtime — BAS.MY Ipoh Vehicle Positions is published by Agensi Pengangku
 
 # Schema
 
-- `record_count`: `19`
+- `record_count`: `25`
 
 # Quirks
 

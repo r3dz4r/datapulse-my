@@ -8,7 +8,7 @@ sources:
   - {"id": "span","resource": "https://storage.data.gov.my/water/water_access.csv","title": "National Water Services Commission"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-04T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-11-05T03:33:57Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-05T03:54:27Z"}
 status: "stable"
 datapulse:licence: "Creative Commons Attribution 4.0"
 datapulse:attribution: "The National Water Services Commission, Ministry of Natural Resources & Environmental Sustainability"
@@ -32,7 +32,7 @@ data.gov.my Access to Treated Water by State & Strata is published by National W
 
 # Quirks
 
-No probe quirks were recorded.
+publisher-likely-retired
 
 # Health
 

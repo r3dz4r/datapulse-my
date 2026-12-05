@@ -8,11 +8,11 @@ sources:
   - {"id": "energy_commission","resource": "https://myenergystats.st.gov.my/documents/d/guest/csv-senarai-lesen-cogen","title": "Suruhanjaya Tenaga (Malaysia Energy Commission)"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-09-05T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-11-05T03:33:57Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-05T03:54:27Z"}
 status: "stable"
 datapulse:licence: "Publisher licence not stated; portal disclaimer applies"
 datapulse:attribution: "Suruhanjaya Tenaga (Malaysia Energy Commission) via MyEnergyStats"
-datapulse:real_status: "aging"
+datapulse:real_status: "fresh"
 datapulse:health_report: "/data/st_current_cogen_licensees.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: null
@@ -20,13 +20,13 @@ datapulse:expected_record_count: null
 
 # Summary
 
-Current Co-Generation Licensees — Malaysia is published by Suruhanjaya Tenaga (Malaysia Energy Commission) and tracked by DataPulse. The latest published probe classifies it as `aging`.
+Current Co-Generation Licensees — Malaysia is published by Suruhanjaya Tenaga (Malaysia Energy Commission) and tracked by DataPulse. The latest published probe classifies it as `fresh`.
 
 # Schema
 
 - `column_count`: `7`
 - `first_row_hash`: `shape-v1:bda7e9a51c675c97a04165334c135a1fdbbd8606542b787a016b6e550dc23501`
-- `record_count`: `45`
+- `record_count`: `55`
 
 # Quirks
 

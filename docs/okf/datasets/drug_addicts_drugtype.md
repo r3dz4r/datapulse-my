@@ -8,31 +8,29 @@ sources:
   - {"id": "aadk","resource": "https://api.data.gov.my/data-catalogue?id=drug_addicts_drugtype","title": "National Anti-Drugs Agency and Ministry of Home Affairs"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-09T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-11-05T08:19:42Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-05T08:26:17Z"}
 status: "stable"
 datapulse:licence: "Open Government Licence (Malaysia)"
 datapulse:attribution: "National Anti-Drugs Agency, Ministry of Home Affairs"
-datapulse:real_status: "aging"
+datapulse:real_status: "unknown-freshness"
 datapulse:health_report: "/data/drug_addicts_drugtype.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: 93
-stale_after: "2026-07-02T12:00:00Z"
-datapulse:stale_after_basis: "cadence"
 ---
 
 # Summary
 
-Drug Addicts by State & Drug Type is published by National Anti-Drugs Agency and Ministry of Home Affairs and tracked by DataPulse. The latest published probe classifies it as `aging`.
+Drug Addicts by State & Drug Type is published by National Anti-Drugs Agency and Ministry of Home Affairs and tracked by DataPulse. The latest published probe classifies it as `unknown-freshness`.
 
 # Schema
 
 - `column_count`: `4`
-- `first_row_hash`: `shape-v1:1b3ed081146bc37fd615c7617d86ac8c7b3e8144190f72842ea726ca3eb2f9d7`
-- `record_count`: `709`
+- `first_row_hash`: `shape-v1:99c422ca9f2722af74fbf7e23fe4bf85deba1146ec03d26ac002dd3dcc2aad7c`
+- `record_count`: `306`
 
 # Quirks
 
-publisher-likely-retired
+No probe quirks were recorded.
 
 # Health
 
