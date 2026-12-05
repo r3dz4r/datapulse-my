@@ -14,6 +14,13 @@ consumers kept resolving a superseded entry. Publishing above `3.4.6` is the onl
 registry provides. All earlier releases remain tagged and published; only the numbering continues
 from this point.
 
+## [3.70.8](https://github.com/r3dz4r/datapulse-my/compare/v3.70.7...v3.70.8) (2026-12-05)
+
+
+### Bug Fixes
+
+* align health shape basis schema with producers ([#4839](https://github.com/r3dz4r/datapulse-my/issues/4839)) ([53c4ae4](https://github.com/r3dz4r/datapulse-my/commit/53c4ae49af1a1c0f29435bc01d54282ed555ba0d))
+
 ## [3.70.7](https://github.com/r3dz4r/datapulse-my/compare/v3.70.6...v3.70.7) (2026-12-04)
 
 
