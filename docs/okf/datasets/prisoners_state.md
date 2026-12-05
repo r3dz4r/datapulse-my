@@ -8,7 +8,7 @@ sources:
   - {"id": "prisons","resource": "https://storage.data.gov.my/publicsafety/prisoners_state.csv","title": "Malaysian Prison Department"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-04T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-11-05T03:33:57Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-05T03:54:27Z"}
 status: "stable"
 datapulse:licence: "Creative Commons Attribution 4.0"
 datapulse:attribution: "Prison Department"
@@ -32,7 +32,7 @@ data.gov.my Prisoners by State and Sex is published by Malaysian Prison Departme
 
 # Quirks
 
-No probe quirks were recorded.
+publisher-likely-retired
 
 # Health
 

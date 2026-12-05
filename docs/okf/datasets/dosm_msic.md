@@ -8,7 +8,7 @@ sources:
   - {"id": "dosm","resource": "https://api.data.gov.my/data-catalogue?id=msic","title": "Department of Statistics Malaysia"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-09T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-11-05T03:33:57Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-05T03:54:27Z"}
 status: "stable"
 datapulse:licence: "Creative Commons Attribution 4.0"
 datapulse:attribution: "Data source: Department of Statistics Malaysia"
@@ -24,9 +24,9 @@ MSIC is published by Department of Statistics Malaysia and tracked by DataPulse.
 
 # Schema
 
-- `column_count`: `12`
-- `first_row_hash`: `shape-v1:623420b5cca47963a32eb884497c833c2ad1dce7139ef9ddd5f95fc7c421cc80`
-- `record_count`: `1943`
+- `column_count`: `13`
+- `first_row_hash`: `shape-v1:5591cf4b8474aad3b23c0bb6f3a31c1545f1bdb39a2b957f2b3c64875ba38c00`
+- `record_count`: `2009`
 
 # Quirks
 
