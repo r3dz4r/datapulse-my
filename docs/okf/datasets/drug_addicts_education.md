@@ -8,27 +8,25 @@ sources:
   - {"id": "aadk","resource": "https://api.data.gov.my/data-catalogue?id=drug_addicts_education","title": "National Anti-Drugs Agency and Ministry of Home Affairs"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-09T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-11-05T03:33:57Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-05T03:54:27Z"}
 status: "stable"
 datapulse:licence: "Open Government Licence (Malaysia)"
 datapulse:attribution: "National Anti-Drugs Agency, Ministry of Home Affairs"
-datapulse:real_status: "aging"
+datapulse:real_status: "unknown-freshness"
 datapulse:health_report: "/data/drug_addicts_education.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: 792
-stale_after: "2026-07-02T12:00:00Z"
-datapulse:stale_after_basis: "cadence"
 ---
 
 # Summary
 
-Drug Addicts by Highest Education Level is published by National Anti-Drugs Agency and Ministry of Home Affairs and tracked by DataPulse. The latest published probe classifies it as `aging`.
+Drug Addicts by Highest Education Level is published by National Anti-Drugs Agency and Ministry of Home Affairs and tracked by DataPulse. The latest published probe classifies it as `unknown-freshness`.
 
 # Schema
 
 - `column_count`: `4`
-- `first_row_hash`: `shape-v1:11a2237c61e8ee13ccd34162de019cc7259f1054cdf93b977ff803e0b99e5d98`
-- `record_count`: `1091`
+- `first_row_hash`: `shape-v1:7319790c25e02ea03e22a609b1974f402359e3b603180d7e4a2b1ff6d20ccebf`
+- `record_count`: `459`
 
 # Quirks
 

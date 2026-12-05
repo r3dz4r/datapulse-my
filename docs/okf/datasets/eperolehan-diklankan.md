@@ -8,7 +8,7 @@ sources:
   - {"id": "mof","resource": "https://www.eperolehan.gov.my/quotation-tender-notice","title": "Ministry of Finance Malaysia"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-04T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-12-04T10:46:08Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-05T11:06:01Z"}
 status: "stable"
 datapulse:licence: "Open Government Licence (Malaysia)"
 datapulse:attribution: "MOF ePerolehan"
@@ -16,7 +16,7 @@ datapulse:real_status: "fresh"
 datapulse:health_report: "/data/eperolehan-diklankan.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: null
-stale_after: "2026-12-05T12:00:00Z"
+stale_after: "2026-12-06T12:00:00Z"
 datapulse:stale_after_basis: "cadence"
 ---
 

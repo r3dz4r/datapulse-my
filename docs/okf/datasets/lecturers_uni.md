@@ -8,7 +8,7 @@ sources:
   - {"id": "mohe","resource": "https://api.data.gov.my/data-catalogue?id=lecturers_uni","title": "Ministry of Higher Education Malaysia"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-09T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-11-05T03:33:57Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-05T03:54:27Z"}
 status: "stable"
 datapulse:licence: "Open Government Licence (Malaysia)"
 datapulse:attribution: "Ministry of Higher Education"
@@ -32,7 +32,7 @@ Lecturers in Public Universities by Citizenship & Sex is published by Ministry o
 
 # Quirks
 
-No probe quirks were recorded.
+publisher-likely-retired
 
 # Health
 
