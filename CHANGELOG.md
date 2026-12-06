@@ -14,6 +14,13 @@ consumers kept resolving a superseded entry. Publishing above `3.4.6` is the onl
 registry provides. All earlier releases remain tagged and published; only the numbering continues
 from this point.
 
+## [3.70.9](https://github.com/r3dz4r/datapulse-my/compare/v3.70.8...v3.70.9) (2026-12-06)
+
+
+### Bug Fixes
+
+* accept monthly dynamic URL rollover in accepted-health selection ([#4912](https://github.com/r3dz4r/datapulse-my/issues/4912)) ([e645d88](https://github.com/r3dz4r/datapulse-my/commit/e645d88288d9f392b369fbbc93f34801fc992716))
+
 ## [3.70.8](https://github.com/r3dz4r/datapulse-my/compare/v3.70.7...v3.70.8) (2026-12-05)
 
 
