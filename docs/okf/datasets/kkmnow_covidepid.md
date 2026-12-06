@@ -8,7 +8,7 @@ sources:
   - {"id": "kkm","resource": "https://raw.githubusercontent.com/MoH-Malaysia/kkmnow-data/main/covidepid_01_util.parquet","title": "Ministry of Health Malaysia"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-09-04T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-11-29T05:41:26Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-06T11:31:58Z"}
 status: "stable"
 datapulse:licence: "MIT License"
 datapulse:attribution: "Source: Ministry of Health Malaysia (Kementerian Kesihatan Malaysia)"
@@ -24,7 +24,8 @@ KKMNOW Weekly COVID-19 Epidemiological Surveillance is published by Ministry of 
 
 # Schema
 
-- `record_count`: `47`
+- `column_count`: `7`
+- `record_count`: `16`
 
 # Quirks
 
