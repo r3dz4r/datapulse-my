@@ -57,8 +57,19 @@ def write_snapshot_receipt(root: Path, payload_overrides: dict | None = None) ->
     return path
 
 
-def pinned_snapshot(tmp_path: Path) -> tuple[Path, str, Path]:
+def pinned_snapshot(tmp_path: Path, *, dynamic_url: bool = False) -> tuple[Path, str, Path]:
     root, key = fixture_root(tmp_path / 'repo')
+    if dynamic_url:
+        manifest = load(root / 'datapulse.json')
+        manifest['datasets'][0]['url'] = 'https://example.test/data-2026-11.parquet'
+        dump(root / 'datapulse.json', manifest)
+        health = load(root / 'health/latest.json')
+        health['datasets'][0]['request_url'] = manifest['datasets'][0]['url']
+        dump(root / 'health/latest.json', health)
+        (root / 'scripts').mkdir()
+        dump(root / 'scripts/probe-policy.json', {'datasets': {'sample': {
+            'dynamic-url': {'template': 'https://example.test/data-{YYYY-MM}.parquet'},
+        }}})
     ga.generate(root, key, NOW)
     health = load(root / 'health/latest.json')
     health['checked_at'] = '2026-08-15T02:00:00Z'
@@ -150,6 +161,45 @@ def test_receipt_preference_preserves_accepted_preconditions(
     with caplog.at_level(logging.INFO), pytest.raises(SelectionError, match=diagnostic):
         select_report(root, git(root, 'rev-parse', 'HEAD'), tmp_path / 'publication', now)
     assert not any(message.startswith('Health selection source:') for message in caplog.messages)
+
+
+@pytest.mark.parametrize('manifest_url', [
+    'https://example.test/data-2026-12.parquet',
+    'https://other.test/data-2026-12.parquet',
+    'https://example.test/other-2026-12.parquet',
+    'https://example.test/data-2026-12.csv',
+])
+def test_manifest_url_must_match_accepted_dynamic_template(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, manifest_url: str,
+) -> None:
+    root, _, _ = pinned_snapshot(tmp_path, dynamic_url=True)
+    manifest = load(root / 'datapulse.json')
+    manifest['datasets'][0]['url'] = manifest_url
+    dump(root / 'datapulse.json', manifest)
+    git(root, 'add', '-A')
+    git(root, 'commit', '-m', 'dynamic manifest URL comparison')
+    out = tmp_path / 'publication'
+    if manifest_url == 'https://example.test/data-2026-12.parquet':
+        with caplog.at_level(logging.INFO):
+            select_report(root, git(root, 'rev-parse', 'HEAD'), out, NOW + timedelta(hours=2))
+        assert any('Accepted dynamic URL rollover for sample' in message
+                   and manifest_url in message
+                   and 'https://example.test/data-2026-11.parquet' in message
+                   for message in caplog.messages)
+    else:
+        with pytest.raises(SelectionError, match='pinned manifest source URL differs for sample'):
+            select_report(root, git(root, 'rev-parse', 'HEAD'), out, NOW + timedelta(hours=2))
+
+
+def test_non_template_manifest_url_divergence_still_refuses(tmp_path: Path) -> None:
+    root, _, _ = pinned_snapshot(tmp_path)
+    manifest = load(root / 'datapulse.json')
+    manifest['datasets'][0]['url'] = 'https://example.test/changed'
+    dump(root / 'datapulse.json', manifest)
+    git(root, 'add', '-A')
+    git(root, 'commit', '-m', 'non-template manifest URL comparison')
+    with pytest.raises(SelectionError, match='pinned manifest source URL differs for sample'):
+        select_report(root, git(root, 'rev-parse', 'HEAD'), tmp_path / 'publication', NOW + timedelta(hours=2))
 
 
 def test_receipt_does_not_relax_report_measurement_count_type(tmp_path: Path) -> None:

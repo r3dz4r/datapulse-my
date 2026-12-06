@@ -275,6 +275,7 @@ def prefer_receipt_covered_snapshot(root: Path, revision: str, out: Path, now: d
 def select_report(root: Path, revision: str, out: Path, now: datetime) -> dict[str, Any]:
     """Resolve the accepted spine from Git and recover its signed health bytes."""
     from scripts.attestation_sets import FILES, set_directory, snapshot_content, verify_set
+    from scripts.gen_dynamic_manifest_urls import _matches_template
     from scripts.verify_attestation_append import accepted_discovery
     from scripts.verify_attestation_binding import verify_contract
 
@@ -304,10 +305,25 @@ def select_report(root: Path, revision: str, out: Path, now: datetime) -> dict[s
     ids = [row['id'] for row in manifest['datasets']]
     if len(ids) != len(set(ids)) or set(ids) != set(index['attestations']):
         raise SelectionError("pinned manifest membership differs from accepted report")
+    policy_datasets = None
     for row in manifest['datasets']:
         envelope = json.loads((out / index['attestations'][row['id']]).read_bytes())
-        if row['url'] != envelope['payload']['source_url']:
-            raise SelectionError(f"pinned manifest source URL differs for {row['id']}")
+        accepted_url = envelope['payload']['source_url']
+        if row['url'] != accepted_url:
+            if policy_datasets is None:
+                policy_path = root / 'scripts/probe-policy.json'
+                policy = json.loads(policy_path.read_bytes()) if policy_path.is_file() else {}
+                policy_datasets = policy.get('datasets', {})
+            settings = policy_datasets.get(row['id'], {}) if isinstance(policy_datasets, dict) else {}
+            dynamic_url = settings.get('dynamic-url', {}) if isinstance(settings, dict) else {}
+            template = dynamic_url.get('template') if isinstance(dynamic_url, dict) else None
+            if (not isinstance(template, str) or not isinstance(row['url'], str)
+                    or not isinstance(accepted_url, str)
+                    or not _matches_template(template, row['url'])
+                    or not _matches_template(template, accepted_url)):
+                raise SelectionError(f"pinned manifest source URL differs for {row['id']}")
+            LOGGER.info('Accepted dynamic URL rollover for %s: manifest=%s accepted=%s',
+                        row['id'], row['url'], accepted_url)
     # These are projections of the accepted immutable set, never new envelopes.
     for name in FILES:
         atomic_write(out / 'attestations/latest' / name, (out / directory / name).read_bytes())
