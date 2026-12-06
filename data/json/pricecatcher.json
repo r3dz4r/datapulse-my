@@ -2,12 +2,15 @@
   "schema": "datapulse/v0.1/dataset-health",
   "id": "pricecatcher",
   "status": "fresh",
-  "last_checked": "2026-11-15T04:46:27Z",
-  "freshness_days": 2,
+  "last_checked": "2026-12-06T11:31:58Z",
+  "freshness_days": 1,
   "next_expected_update": null,
   "refresh_frequency": "monthly",
-  "record_count": 8448,
-  "date_range": null,
+  "record_count": 117977,
+  "date_range": {
+    "start": "2026-12-01",
+    "end": "2026-12-05"
+  },
   "fields": [],
   "checks": [
     {
@@ -18,7 +21,7 @@
     {
       "name": "row_count",
       "status": "pass",
-      "method": "Probe measured 8448 record(s)"
+      "method": "Probe measured 117977 record(s)"
     },
     {
       "name": "freshness",
@@ -27,8 +30,8 @@
     },
     {
       "name": "schema_stable",
-      "status": "warn",
-      "method": "The underlying probe has not produced this measurement."
+      "status": "pass",
+      "method": "Probe observed 4 column(s) with no content-shape change"
     }
   ],
   "known_quirks": [
@@ -40,7 +43,7 @@
   ],
   "breaking_changes": [],
   "reproducibility": {
-    "url": "https://storage.data.gov.my/pricecatcher/pricecatcher_2026-11.parquet",
+    "url": "https://storage.data.gov.my/pricecatcher/pricecatcher_2026-12.parquet",
     "access_method": "curl"
   },
   "licence": "Open Government Licence (Malaysia)",
