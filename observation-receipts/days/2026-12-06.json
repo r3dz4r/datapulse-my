@@ -698,7 +698,48 @@
       },
       "receipt_id": "1081bafc8006b076f7e93c63a8f09d72d074e5dc40cc35dfe6612d5963eca4a7",
       "signature_base64": "e6phZRNbIJoYcKcnbmmCvkdzCCFcyo1viCsdyNqNqBp5lGuJLAQXVpIUvW7S7iAJiTzdIoJrUGTKC1C8RqbmDQ=="
+    },
+    {
+      "payload": {
+        "schema": "datapulse/v1/observation-receipt",
+        "observed_at": "2026-12-06T15:45:59Z",
+        "cycle_date": "2026-12-06",
+        "health_artifact_sha256": "265ad838eed17f1effb992fb7f07cf510ca7e2467944434c4ba23b9c6bb5195f",
+        "artifact_path": "health/latest.json",
+        "artifact_commit": "307d8e6cbf12bf36516546a480125bab13b2af73",
+        "normalization": "excluded _trust_summary.pipeline_heartbeat_at before canonical hashing",
+        "dataset_count": 448,
+        "freshness_status_counts": {
+          "fresh": 141,
+          "aging": 147,
+          "stale": 102,
+          "unknown-freshness": 9,
+          "degraded": 1,
+          "discontinued": 2,
+          "reference": 43,
+          "unreachable": 3
+        },
+        "verification_profile_version": "257494e9163a37cf68e0c91dc86c81888d61c43ddd9d603c74d8ae421dd361b0",
+        "policy_version": null,
+        "key_id": "ed25519-e075218fa8086893",
+        "sequence_number": 5381,
+        "previous_receipt_id": "1081bafc8006b076f7e93c63a8f09d72d074e5dc40cc35dfe6612d5963eca4a7",
+        "valid_until": "2026-12-07T17:45:59Z",
+        "limitations": [
+          "operator-produced evidence: the observing host signs its own observation at execution time",
+          "timestamps rely on the host clock and are not independently witnessed",
+          "upstream truth is not asserted; freshness statuses reflect this observation only"
+        ],
+        "observer_attestation": {
+          "key_id": "ed25519-a4ac279ec3354508",
+          "signature_base64": "bSTwx5hz5vzr70xb3aYCV3/ezkuTLT6sPwW6ITm/8YtPAqXIAICZVIp9BbR0Bjy/Gjim0Vrlx9ifQGXvSDSLDg==",
+          "signed_at": "2026-12-06T15:45:59Z",
+          "statement_sha256": "35930a7891857df919381433a32677cc5d5ab216df6238c851f664be3cce4993"
+        }
+      },
+      "receipt_id": "f090dee2475083d248174c5018ab4a294e7d1c71ecd1160021e832819913695f",
+      "signature_base64": "dT0ZPuRibaNyxHc6mGzb6f/0LR6MCpRpcLQ1qdhlZ70UpALnQMbuW3ON28ycYz3MpCwV9gGyJHSI/ais3FSWDA=="
     }
   ],
-  "updated_at": "2026-12-06T15:08:06Z"
+  "updated_at": "2026-12-06T15:45:59Z"
 }
