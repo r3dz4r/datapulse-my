@@ -8,7 +8,7 @@ sources:
   - {"id": "dof","resource": "https://storage.data.gov.my/agriculture/fish_landings.csv","title": "Department of Fisheries Malaysia"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-04T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-11-29T05:41:26Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-06T11:31:58Z"}
 status: "stable"
 datapulse:licence: "Creative Commons Attribution 4.0"
 datapulse:attribution: "Department of Fisheries"
@@ -32,7 +32,7 @@ data.gov.my Monthly Landings of Marine Fish by State is published by Department 
 
 # Quirks
 
-No probe quirks were recorded.
+publisher-likely-retired
 
 # Health
 
