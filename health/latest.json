@@ -1,15 +1,15 @@
 {
   "schema": "datapulse/v0.4/dataset-health",
-  "checked_at": "2026-12-06T05:31:15Z",
+  "checked_at": "2026-12-06T05:51:43Z",
   "_trust_summary": {
-    "checked_at": "2026-12-06T05:31:15Z",
+    "checked_at": "2026-12-06T05:51:43Z",
     "datasets_total": 448,
     "by_status": {
-      "fresh": 138,
-      "aging": 152,
-      "stale": 99,
+      "fresh": 141,
+      "aging": 144,
+      "stale": 105,
       "discontinued": 2,
-      "degraded": 2,
+      "degraded": 1,
       "browser_dependent": 0,
       "unreachable": 3,
       "unknown": 0,
@@ -415,15 +415,39 @@
         "days_since_modified": 4
       },
       {
-        "dataset_id": "gtfs_realtime_mybas_kangar",
+        "dataset_id": "gtfs_realtime_mybas_ipoh",
+        "days_since_modified": 0.0012731481481481483
+      },
+      {
+        "dataset_id": "gtfs_realtime_mybas_melaka",
+        "days_since_modified": 0.001261574074074074
+      },
+      {
+        "dataset_id": "gtfs_realtime_mybas_johor",
+        "days_since_modified": 0.00125
+      },
+      {
+        "dataset_id": "gtfs_realtime_mybas_seremban_a",
         "days_since_modified": 0.0012037037037037038
       },
       {
+        "dataset_id": "gtfs_realtime_mybas_kangar",
+        "days_since_modified": 0.0011458333333333333
+      },
+      {
+        "dataset_id": "gtfs_realtime_mybas_seremban_b",
+        "days_since_modified": 0.0011226851851851851
+      },
+      {
         "dataset_id": "gtfs_realtime_mybas_alor_setar",
-        "days_since_modified": 0.0011921296296296296
+        "days_since_modified": 0.0010879629629629629
+      },
+      {
+        "dataset_id": "gtfs_realtime_mybas_kuala_terengganu",
+        "days_since_modified": 0.0010532407407407407
       }
     ],
-    "pipeline_heartbeat_at": "2026-12-06T05:44:02Z"
+    "pipeline_heartbeat_at": "2026-12-06T06:04:53Z"
   },
   "datasets": [
     {
@@ -1256,7 +1280,7 @@
     },
     {
       "dataset_id": "eperolehan-diklankan",
-      "last_checked": "2026-12-06T05:31:15Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "other",
       "url": "https://www.eperolehan.gov.my/quotation-tender-notice",
       "status": "fresh",
@@ -1265,7 +1289,7 @@
       "request_url": "https://www.eperolehan.gov.my/quotation-tender-notice",
       "access_method": "direct curl GET",
       "http_status": 200,
-      "content_length": 164107,
+      "content_length": 164216,
       "last_modified": null,
       "content_freshness_date": "2026-12-06",
       "first_record_timestamp": null,
@@ -2078,18 +2102,18 @@
     },
     {
       "dataset_id": "pricecatcher",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "other",
-      "url": "https://storage.data.gov.my/pricecatcher/pricecatcher_2026-11.parquet",
+      "url": "https://storage.data.gov.my/pricecatcher/pricecatcher_2026-12.parquet",
       "status": "fresh",
       "status_reason": null,
       "message": "HTTP 200",
-      "request_url": "https://storage.data.gov.my/pricecatcher/pricecatcher_2026-11.parquet",
+      "request_url": "https://storage.data.gov.my/pricecatcher/pricecatcher_2026-12.parquet",
       "access_method": "direct curl GET",
       "http_status": 200,
-      "content_length": 2144751,
-      "last_modified": "2026-11-28T12:00:34Z",
-      "content_freshness_date": "2026-11-28",
+      "content_length": 156813,
+      "last_modified": "2026-12-05T12:00:21Z",
+      "content_freshness_date": "2026-12-05",
       "first_record_timestamp": null,
       "registration_format_compatible": null,
       "legacy_registration_count": null,
@@ -2101,22 +2125,25 @@
       "stations": null,
       "timestamp": null,
       "snapshot_chars": null,
-      "record_count": 17873,
-      "estimated_record_count": 17873,
-      "record_count_estimated": true,
-      "incomplete": true,
-      "column_count": null,
+      "record_count": 117977,
+      "estimated_record_count": null,
+      "record_count_estimated": false,
+      "incomplete": false,
+      "column_count": 4,
       "first_row_hash": null,
-      "shape_basis": "untyped",
+      "shape_basis": "parquet-metadata",
       "schema_fingerprint": null,
       "sample_rows": null,
       "active_rows": null,
       "content_shape_changed": false,
       "locations": null,
-      "date_range": null,
-      "newest_date": null,
-      "oldest_date": null,
-      "distinct_dates": 0,
+      "date_range": {
+        "end": "2026-12-05",
+        "start": "2026-12-01"
+      },
+      "newest_date": "2026-12-05",
+      "oldest_date": "2026-12-01",
+      "distinct_dates": null,
       "rows_per_date": null,
       "largest_gap_days": null,
       "dimension_cardinality": {},
@@ -2131,7 +2158,7 @@
       "newest_vehicle_timestamp": null,
       "expected_record_count": null,
       "record_count_within_tolerance": null,
-      "staleness_days": 8,
+      "staleness_days": 1,
       "staleness_status": "fresh",
       "access_dependency": "direct",
       "freshness_signal": "last-modified-header",
@@ -2144,7 +2171,7 @@
         "mean_days": null,
         "stdev_days": null,
         "threshold_days": 90,
-        "latest_days": 8.0,
+        "latest_days": 1.0,
         "mode": "cadence_fallback"
       },
       "quality_profile": {
@@ -2152,7 +2179,7 @@
         "policy_id": "datapulse-quality-readiness/v1",
         "dimensions": {
           "fair": {
-            "state": "unknown",
+            "state": "pass",
             "checks": [
               {
                 "check_id": "fair.catalogue_metadata",
@@ -2200,9 +2227,9 @@
               },
               {
                 "check_id": "fair.shape_metadata",
-                "state": "unknown",
+                "state": "pass",
                 "reason_codes": [
-                  "shape_metadata_missing"
+                  "shape_metadata_observed"
                 ],
                 "evidence_refs": [
                   {
@@ -2245,16 +2272,16 @@
             ],
             "coverage": {
               "applicable": 4,
-              "evaluated": 3,
-              "passed": 3,
+              "evaluated": 4,
+              "passed": 4,
               "failed": 0,
-              "unknown": 1,
+              "unknown": 0,
               "not_applicable": 0
             },
             "reason_codes": [
               "catalogue_metadata_declared",
               "observed_access_signal_present",
-              "shape_metadata_missing",
+              "shape_metadata_observed",
               "reuse_metadata_declared"
             ],
             "evidence_refs": [
@@ -2597,13 +2624,13 @@
             "policy_basis": "datapulse-quality-readiness/v1"
           },
           "reproducibility": {
-            "state": "unknown",
+            "state": "pass",
             "checks": [
               {
                 "check_id": "reproducibility.shape_fingerprint",
-                "state": "unknown",
+                "state": "pass",
                 "reason_codes": [
-                  "shape_fingerprint_missing"
+                  "shape_fingerprint_observed"
                 ],
                 "evidence_refs": [
                   {
@@ -2643,7 +2670,7 @@
                 "check_id": "reproducibility.record_count",
                 "state": "pass",
                 "reason_codes": [
-                  "record_count_estimated"
+                  "record_count_observed"
                 ],
                 "evidence_refs": [
                   {
@@ -2682,16 +2709,16 @@
             ],
             "coverage": {
               "applicable": 4,
-              "evaluated": 3,
-              "passed": 3,
+              "evaluated": 4,
+              "passed": 4,
               "failed": 0,
-              "unknown": 1,
+              "unknown": 0,
               "not_applicable": 0
             },
             "reason_codes": [
-              "shape_fingerprint_missing",
+              "shape_fingerprint_observed",
               "last_checked_declared",
-              "record_count_estimated",
+              "record_count_observed",
               "attestation_ref_declared"
             ],
             "evidence_refs": [
@@ -2892,7 +2919,7 @@
             "policy_basis": "datapulse-quality-readiness/v1"
           }
         },
-        "overall": "indeterminate",
+        "overall": "ready",
         "limitations": [
           "This is an evidence/readiness profile, not a universal quality score, semantic truth claim, certification, or admission decision."
         ]
@@ -2900,7 +2927,7 @@
     },
     {
       "dataset_id": "exchangerates_daily_0900",
-      "last_checked": "2026-12-06T05:31:15Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "other",
       "url": "https://api.data.gov.my/data-catalogue?id=exchangerates_daily_0900",
       "status": "aging",
@@ -3728,7 +3755,7 @@
     },
     {
       "dataset_id": "exchangerates_daily_1130",
-      "last_checked": "2026-12-06T05:31:15Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "other",
       "url": "https://api.data.gov.my/data-catalogue?id=exchangerates_daily_1130",
       "status": "aging",
@@ -4556,7 +4583,7 @@
     },
     {
       "dataset_id": "exchangerates_daily_1200",
-      "last_checked": "2026-12-06T05:31:15Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "other",
       "url": "https://api.data.gov.my/data-catalogue?id=exchangerates_daily_1200",
       "status": "aging",
@@ -5384,7 +5411,7 @@
     },
     {
       "dataset_id": "exchangerates_daily_1700",
-      "last_checked": "2026-12-06T05:31:15Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "other",
       "url": "https://api.data.gov.my/data-catalogue?id=exchangerates_daily_1700",
       "status": "stale",
@@ -6212,7 +6239,7 @@
     },
     {
       "dataset_id": "met_weather",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "weather",
       "url": "https://api.data.gov.my/weather/forecast",
       "status": "fresh",
@@ -7047,7 +7074,7 @@
     },
     {
       "dataset_id": "mbpp_weather_stations",
-      "last_checked": "2026-12-06T05:31:15Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "weather",
       "url": "https://vip.mbpp.gov.my/vipserver/rest/services/Weather_Station/FeatureServer/50",
       "status": "fresh",
@@ -7058,7 +7085,7 @@
       "http_status": 200,
       "content_length": null,
       "last_modified": null,
-      "content_freshness_date": "2026-12-06T05:29:25Z",
+      "content_freshness_date": "2026-12-06T05:48:26Z",
       "first_record_timestamp": null,
       "registration_format_compatible": null,
       "legacy_registration_count": null,
@@ -7873,7 +7900,7 @@
     },
     {
       "dataset_id": "doe_apims",
-      "last_checked": "2026-12-06T05:31:15Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "environment",
       "url": "https://eqms.doe.gov.my/APIMS/main",
       "status": "fresh",
@@ -8695,7 +8722,7 @@
     },
     {
       "dataset_id": "doe_rqims",
-      "last_checked": "2026-12-06T05:31:15Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "environment",
       "url": "https://eqms.doe.gov.my/RQIMS/conti_river",
       "status": "fresh",
@@ -8717,7 +8744,7 @@
       "wait_seconds": 30,
       "stations": 6,
       "timestamp": "06/12/2026, 10:00",
-      "snapshot_chars": 41656,
+      "snapshot_chars": 41661,
       "record_count": null,
       "estimated_record_count": null,
       "record_count_estimated": false,
@@ -9517,7 +9544,7 @@
     },
     {
       "dataset_id": "doe_mqims",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "environment",
       "url": "https://eqms.doe.gov.my/MQIMS/main",
       "status": "unknown-freshness",
@@ -10339,7 +10366,7 @@
     },
     {
       "dataset_id": "kkm_idengue",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "healthcare",
       "url": "https://idengue.mysa.gov.my/",
       "status": "unknown-freshness",
@@ -10361,7 +10388,7 @@
       "wait_seconds": 30,
       "stations": 0,
       "timestamp": null,
-      "snapshot_chars": 6243,
+      "snapshot_chars": 6237,
       "record_count": null,
       "estimated_record_count": null,
       "record_count_estimated": false,
@@ -11992,7 +12019,7 @@
     },
     {
       "dataset_id": "dosm_cpi_state",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.dosm.gov.my/cpi/cpi_2d_state.csv",
       "status": "fresh",
@@ -13651,7 +13678,7 @@
     },
     {
       "dataset_id": "dosm_gdp_qtr_real",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.dosm.gov.my/gdp/gdp_qtr_real.csv",
       "status": "fresh",
@@ -15310,7 +15337,7 @@
     },
     {
       "dataset_id": "dosm_trade_headline",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.dosm.gov.my/trade/trade_headline.csv",
       "status": "fresh",
@@ -16138,7 +16165,7 @@
     },
     {
       "dataset_id": "dosm_cpi_inflation",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.dosm.gov.my/cpi/cpi_2d_inflation.csv",
       "status": "fresh",
@@ -16967,7 +16994,7 @@
     },
     {
       "dataset_id": "dosm_trade_enduse_bec",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.dosm.gov.my/trade/trade_enduse_bec.csv",
       "status": "fresh",
@@ -17797,7 +17824,7 @@
     },
     {
       "dataset_id": "dosm_lfs_qtr",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.dosm.gov.my/labour/lfs_qtr.csv",
       "status": "aging",
@@ -18631,7 +18658,7 @@
     },
     {
       "dataset_id": "dosm_lfs_qtr_state",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.dosm.gov.my/labour/lfs_qtr_state.csv",
       "status": "aging",
@@ -21952,7 +21979,7 @@
     },
     {
       "dataset_id": "dosm_gdp_qtr_nominal",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.dosm.gov.my/gdp/gdp_qtr_nominal.csv",
       "status": "fresh",
@@ -22781,7 +22808,7 @@
     },
     {
       "dataset_id": "dosm_gdp_qtr_real_sa",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.dosm.gov.my/gdp/gdp_qtr_real_sa.csv",
       "status": "fresh",
@@ -24442,7 +24469,7 @@
     },
     {
       "dataset_id": "dosm_cpi_core_inflation",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.dosm.gov.my/cpi/cpi_2d_core_inflation.csv",
       "status": "fresh",
@@ -25272,7 +25299,7 @@
     },
     {
       "dataset_id": "dosm_cpi_state_inflation",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.dosm.gov.my/cpi/cpi_2d_state_inflation.csv",
       "status": "fresh",
@@ -26101,7 +26128,7 @@
     },
     {
       "dataset_id": "dosm_ppi",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.dosm.gov.my/ppi/ppi.csv",
       "status": "fresh",
@@ -27764,7 +27791,7 @@
     },
     {
       "dataset_id": "dosm_lfs_month",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.dosm.gov.my/labour/lfs_month.csv",
       "status": "fresh",
@@ -28596,7 +28623,7 @@
     },
     {
       "dataset_id": "dosm_trade_sitc_1d",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.dosm.gov.my/trade/trade_sitc_1d.csv",
       "status": "fresh",
@@ -29424,7 +29451,7 @@
     },
     {
       "dataset_id": "dosm_ipi_export",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.dosm.gov.my/ipi/ipi_export.csv",
       "status": "fresh",
@@ -30253,7 +30280,7 @@
     },
     {
       "dataset_id": "dosm_ipi_domestic",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.dosm.gov.my/ipi/ipi_domestic.csv",
       "status": "fresh",
@@ -31082,7 +31109,7 @@
     },
     {
       "dataset_id": "dgm_interest_rates",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "government_open_data",
       "url": "https://storage.data.gov.my/finsector/interest_rates.csv",
       "status": "stale",
@@ -31911,7 +31938,7 @@
     },
     {
       "dataset_id": "federal_finance_qtr_revenue",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "government_open_data",
       "url": "https://storage.data.gov.my/publicadmin/federal_finance_qtr_revenue.csv",
       "status": "aging",
@@ -32740,7 +32767,7 @@
     },
     {
       "dataset_id": "federal_finance_qtr_oe",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "government_open_data",
       "url": "https://storage.data.gov.my/publicadmin/federal_finance_qtr_oe.csv",
       "status": "aging",
@@ -33568,7 +33595,7 @@
     },
     {
       "dataset_id": "dgm_money_aggregates",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "government_open_data",
       "url": "https://storage.data.gov.my/finsector/money_aggregates.csv",
       "status": "stale",
@@ -34396,7 +34423,7 @@
     },
     {
       "dataset_id": "dgm_payments_systems",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "government_open_data",
       "url": "https://storage.data.gov.my/finsector/payments/systems.csv",
       "status": "stale",
@@ -35224,7 +35251,7 @@
     },
     {
       "dataset_id": "dgm_payments_instruments",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "government_open_data",
       "url": "https://storage.data.gov.my/finsector/payments/instruments.csv",
       "status": "stale",
@@ -36052,7 +36079,7 @@
     },
     {
       "dataset_id": "dgm_payments_channels",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "government_open_data",
       "url": "https://storage.data.gov.my/finsector/payments/channels.csv",
       "status": "stale",
@@ -38538,7 +38565,7 @@
     },
     {
       "dataset_id": "dgm_vehicle_registrations_type_fuel",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "government_open_data",
       "url": "https://storage.data.gov.my/transportation/registrations_type_fuel.csv",
       "status": "fresh",
@@ -39367,7 +39394,7 @@
     },
     {
       "dataset_id": "dgm_payments_transactions_fpx",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "government_open_data",
       "url": "https://storage.data.gov.my/finsector/payments/trnsc_daily_fpx.csv",
       "status": "fresh",
@@ -44341,7 +44368,7 @@
     },
     {
       "dataset_id": "blood_donations_state",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "government_open_data",
       "url": "https://storage.data.gov.my/healthcare/blood_donations_state.csv",
       "status": "fresh",
@@ -46828,7 +46855,7 @@
     },
     {
       "dataset_id": "pekab40_screenings_state",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "government_open_data",
       "url": "https://storage.data.gov.my/healthcare/pekab40_screenings_state.csv",
       "status": "fresh",
@@ -48486,7 +48513,7 @@
     },
     {
       "dataset_id": "electricity_supply",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "government_open_data",
       "url": "https://storage.data.gov.my/energy/electricity_supply.csv",
       "status": "stale",
@@ -50972,7 +50999,7 @@
     },
     {
       "dataset_id": "dgm_ktmb_ridership_monthly",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "government_open_data",
       "url": "https://storage.data.gov.my/transportation/ktmb/ridership_ktmb_monthly.csv",
       "status": "fresh",
@@ -50981,8 +51008,8 @@
       "request_url": "https://storage.data.gov.my/transportation/ktmb/ridership_ktmb_monthly.csv",
       "access_method": "direct curl GET",
       "http_status": 200,
-      "content_length": 8558,
-      "last_modified": "2026-11-28T19:31:57Z",
+      "content_length": 8698,
+      "last_modified": "2026-12-05T19:31:43Z",
       "content_freshness_date": null,
       "first_record_timestamp": null,
       "registration_format_compatible": null,
@@ -50995,7 +51022,7 @@
       "stations": null,
       "timestamp": null,
       "snapshot_chars": null,
-      "record_count": 305,
+      "record_count": 310,
       "estimated_record_count": null,
       "record_count_estimated": false,
       "incomplete": false,
@@ -51008,12 +51035,12 @@
       "content_shape_changed": false,
       "locations": null,
       "date_range": null,
-      "newest_date": "2026-10-01",
+      "newest_date": "2026-11-01",
       "oldest_date": "2020-11-01",
-      "distinct_dates": 72,
+      "distinct_dates": 73,
       "rows_per_date": {
         "max": 5,
-        "mean": 4.236111111111111,
+        "mean": 4.2465753424657535,
         "min": 3
       },
       "largest_gap_days": 31,
@@ -51031,7 +51058,7 @@
       "newest_vehicle_timestamp": null,
       "expected_record_count": null,
       "record_count_within_tolerance": null,
-      "staleness_days": 7,
+      "staleness_days": 0,
       "staleness_status": "fresh",
       "access_dependency": "direct",
       "freshness_signal": "last-modified-header",
@@ -51044,7 +51071,7 @@
         "mean_days": null,
         "stdev_days": null,
         "threshold_days": 90,
-        "latest_days": 7.0,
+        "latest_days": 0.0,
         "mode": "cadence_fallback"
       },
       "quality_profile": {
@@ -55948,11 +55975,11 @@
     },
     {
       "dataset_id": "fish_landings",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "government_open_data",
       "url": "https://storage.data.gov.my/agriculture/fish_landings.csv",
       "status": "stale",
-      "status_reason": null,
+      "status_reason": "publisher-likely-retired",
       "message": "HTTP 200",
       "request_url": "https://storage.data.gov.my/agriculture/fish_landings.csv",
       "access_method": "direct curl GET",
@@ -72534,7 +72561,7 @@
     },
     {
       "dataset_id": "gtfs_static_ktmb",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "transport",
       "url": "https://api.data.gov.my/gtfs-static/ktmb",
       "status": "fresh",
@@ -73359,7 +73386,7 @@
     },
     {
       "dataset_id": "gtfs_static_prasarana_rail_kl",
-      "last_checked": "2026-12-06T02:26:09Z",
+      "last_checked": "2026-12-06T02:51:22Z",
       "namespace": "transport",
       "url": "https://api.data.gov.my/gtfs-static/prasarana?category=rapid-rail-kl",
       "status": "degraded",
@@ -85728,7 +85755,7 @@
     },
     {
       "dataset_id": "gtfs_realtime_ktmb",
-      "last_checked": "2026-12-06T05:31:15Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "transport",
       "url": "https://api.data.gov.my/gtfs-realtime/vehicle-position/ktmb",
       "status": "aging",
@@ -85777,11 +85804,11 @@
       "stop_times": null,
       "calendar": null,
       "vehicle_count": 0,
-      "header_timestamp": 1796535035,
+      "header_timestamp": 1796536237,
       "newest_vehicle_timestamp": null,
       "expected_record_count": null,
       "record_count_within_tolerance": null,
-      "staleness_days": 0.000462962962962963,
+      "staleness_days": 0.0007638888888888889,
       "staleness_status": "aging",
       "access_dependency": "direct",
       "freshness_signal": "content-date-parse",
@@ -85794,7 +85821,7 @@
         "mean_days": null,
         "stdev_days": null,
         "threshold_days": 0.0010416666666666667,
-        "latest_days": 0.000462962962962963,
+        "latest_days": 0.0007638888888888889,
         "mode": "cadence_fallback"
       },
       "quality_profile": {
@@ -86550,7 +86577,7 @@
     },
     {
       "dataset_id": "gtfs_realtime_prasarana_bus_kl",
-      "last_checked": "2026-12-06T05:31:15Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "transport",
       "url": "https://api.data.gov.my/gtfs-realtime/vehicle-position/prasarana?category=rapid-bus-kl",
       "status": "aging",
@@ -86559,7 +86586,7 @@
       "request_url": "https://api.data.gov.my/gtfs-realtime/vehicle-position/prasarana?category=rapid-bus-kl",
       "access_method": "direct curl",
       "http_status": 200,
-      "content_length": 6925,
+      "content_length": 6931,
       "last_modified": null,
       "content_freshness_date": "2026-12-06",
       "first_record_timestamp": null,
@@ -86574,7 +86601,7 @@
       "timestamp": null,
       "snapshot_chars": null,
       "record_count": 63,
-      "estimated_record_count": 57.708333333333336,
+      "estimated_record_count": 57.75833333333333,
       "record_count_estimated": false,
       "incomplete": false,
       "column_count": null,
@@ -86599,11 +86626,11 @@
       "stop_times": null,
       "calendar": null,
       "vehicle_count": 63,
-      "header_timestamp": 1796535035,
-      "newest_vehicle_timestamp": 1796535032,
+      "header_timestamp": 1796536236,
+      "newest_vehicle_timestamp": 1796536230,
       "expected_record_count": null,
       "record_count_within_tolerance": null,
-      "staleness_days": 0.0004976851851851852,
+      "staleness_days": 0.0008449074074074074,
       "staleness_status": "aging",
       "access_dependency": "direct",
       "freshness_signal": "content-date-parse",
@@ -86616,7 +86643,7 @@
         "mean_days": null,
         "stdev_days": null,
         "threshold_days": 0.0010416666666666667,
-        "latest_days": 0.0004976851851851852,
+        "latest_days": 0.0008449074074074074,
         "mode": "cadence_fallback"
       },
       "quality_profile": {
@@ -87372,16 +87399,16 @@
     },
     {
       "dataset_id": "gtfs_realtime_prasarana_bus_penang",
-      "last_checked": "2026-12-06T05:31:15Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "transport",
       "url": "https://api.data.gov.my/gtfs-realtime/vehicle-position/prasarana?category=rapid-bus-penang",
       "status": "aging",
       "status_reason": null,
-      "message": "HTTP 200; valid GTFS realtime protobuf (157 vehicles)",
+      "message": "HTTP 200; valid GTFS realtime protobuf (156 vehicles)",
       "request_url": "https://api.data.gov.my/gtfs-realtime/vehicle-position/prasarana?category=rapid-bus-penang",
       "access_method": "direct curl",
       "http_status": 200,
-      "content_length": 12659,
+      "content_length": 12578,
       "last_modified": null,
       "content_freshness_date": "2026-12-06",
       "first_record_timestamp": null,
@@ -87395,8 +87422,8 @@
       "stations": null,
       "timestamp": null,
       "snapshot_chars": null,
-      "record_count": 157,
-      "estimated_record_count": 105.49166666666666,
+      "record_count": 156,
+      "estimated_record_count": 104.81666666666666,
       "record_count_estimated": false,
       "incomplete": false,
       "column_count": null,
@@ -87420,12 +87447,12 @@
       "trips": null,
       "stop_times": null,
       "calendar": null,
-      "vehicle_count": 157,
-      "header_timestamp": 1796535035,
-      "newest_vehicle_timestamp": 1796535025,
+      "vehicle_count": 156,
+      "header_timestamp": 1796536237,
+      "newest_vehicle_timestamp": 1796536227,
       "expected_record_count": null,
       "record_count_within_tolerance": null,
-      "staleness_days": 0.0005787037037037037,
+      "staleness_days": 0.0008796296296296296,
       "staleness_status": "aging",
       "access_dependency": "direct",
       "freshness_signal": "content-date-parse",
@@ -87438,7 +87465,7 @@
         "mean_days": null,
         "stdev_days": null,
         "threshold_days": 0.0010416666666666667,
-        "latest_days": 0.0005787037037037037,
+        "latest_days": 0.0008796296296296296,
         "mode": "cadence_fallback"
       },
       "quality_profile": {
@@ -88194,16 +88221,16 @@
     },
     {
       "dataset_id": "gtfs_realtime_prasarana_bus_mrtfeeder",
-      "last_checked": "2026-12-06T05:31:15Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "transport",
       "url": "https://api.data.gov.my/gtfs-realtime/vehicle-position/prasarana?category=rapid-bus-mrtfeeder",
       "status": "fresh",
       "status_reason": null,
-      "message": "HTTP 200; valid GTFS realtime protobuf (108 vehicles)",
+      "message": "HTTP 200; valid GTFS realtime protobuf (90 vehicles)",
       "request_url": "https://api.data.gov.my/gtfs-realtime/vehicle-position/prasarana?category=rapid-bus-mrtfeeder",
       "access_method": "direct curl",
       "http_status": 200,
-      "content_length": 8581,
+      "content_length": 7154,
       "last_modified": null,
       "content_freshness_date": "2026-12-06",
       "first_record_timestamp": null,
@@ -88217,8 +88244,8 @@
       "stations": null,
       "timestamp": null,
       "snapshot_chars": null,
-      "record_count": 108,
-      "estimated_record_count": 71.50833333333334,
+      "record_count": 90,
+      "estimated_record_count": 59.61666666666667,
       "record_count_estimated": false,
       "incomplete": false,
       "column_count": null,
@@ -88242,8 +88269,8 @@
       "trips": null,
       "stop_times": null,
       "calendar": null,
-      "vehicle_count": 108,
-      "header_timestamp": 1796535035,
+      "vehicle_count": 90,
+      "header_timestamp": 1796536237,
       "newest_vehicle_timestamp": 1886017556,
       "expected_record_count": null,
       "record_count_within_tolerance": null,
@@ -89016,7 +89043,7 @@
     },
     {
       "dataset_id": "gtfs_realtime_mybas_kangar",
-      "last_checked": "2026-12-06T05:31:15Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "transport",
       "url": "https://api.data.gov.my/gtfs-realtime/vehicle-position/mybas-kangar",
       "status": "stale",
@@ -89065,11 +89092,11 @@
       "stop_times": null,
       "calendar": null,
       "vehicle_count": 24,
-      "header_timestamp": 1796534973,
-      "newest_vehicle_timestamp": 1796534971,
+      "header_timestamp": 1796536209,
+      "newest_vehicle_timestamp": 1796536204,
       "expected_record_count": null,
       "record_count_within_tolerance": null,
-      "staleness_days": 0.0012037037037037038,
+      "staleness_days": 0.0011458333333333333,
       "staleness_status": "stale",
       "access_dependency": "direct",
       "freshness_signal": "content-date-parse",
@@ -89082,7 +89109,7 @@
         "mean_days": null,
         "stdev_days": null,
         "threshold_days": 0.0010416666666666667,
-        "latest_days": 0.0012037037037037038,
+        "latest_days": 0.0011458333333333333,
         "mode": "cadence_fallback"
       },
       "quality_profile": {
@@ -89838,7 +89865,7 @@
     },
     {
       "dataset_id": "gtfs_realtime_mybas_alor_setar",
-      "last_checked": "2026-12-06T05:31:15Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "transport",
       "url": "https://api.data.gov.my/gtfs-realtime/vehicle-position/mybas-alor-setar",
       "status": "stale",
@@ -89887,11 +89914,11 @@
       "stop_times": null,
       "calendar": null,
       "vehicle_count": 43,
-      "header_timestamp": 1796534974,
-      "newest_vehicle_timestamp": 1796534972,
+      "header_timestamp": 1796536213,
+      "newest_vehicle_timestamp": 1796536209,
       "expected_record_count": null,
       "record_count_within_tolerance": null,
-      "staleness_days": 0.0011921296296296296,
+      "staleness_days": 0.0010879629629629629,
       "staleness_status": "stale",
       "access_dependency": "direct",
       "freshness_signal": "content-date-parse",
@@ -89904,7 +89931,7 @@
         "mean_days": null,
         "stdev_days": null,
         "threshold_days": 0.0010416666666666667,
-        "latest_days": 0.0011921296296296296,
+        "latest_days": 0.0010879629629629629,
         "mode": "cadence_fallback"
       },
       "quality_profile": {
@@ -90660,16 +90687,16 @@
     },
     {
       "dataset_id": "gtfs_realtime_mybas_kota_bharu",
-      "last_checked": "2026-12-06T05:31:15Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "transport",
       "url": "https://api.data.gov.my/gtfs-realtime/vehicle-position/mybas-kota-bharu",
       "status": "aging",
       "status_reason": null,
-      "message": "HTTP 200; valid GTFS realtime protobuf (61 vehicles)",
+      "message": "HTTP 200; valid GTFS realtime protobuf (60 vehicles)",
       "request_url": "https://api.data.gov.my/gtfs-realtime/vehicle-position/mybas-kota-bharu",
       "access_method": "direct curl",
       "http_status": 200,
-      "content_length": 4786,
+      "content_length": 4707,
       "last_modified": null,
       "content_freshness_date": "2026-12-06",
       "first_record_timestamp": null,
@@ -90683,8 +90710,8 @@
       "stations": null,
       "timestamp": null,
       "snapshot_chars": null,
-      "record_count": 61,
-      "estimated_record_count": 39.88333333333333,
+      "record_count": 60,
+      "estimated_record_count": 39.225,
       "record_count_estimated": false,
       "incomplete": false,
       "column_count": null,
@@ -90708,12 +90735,12 @@
       "trips": null,
       "stop_times": null,
       "calendar": null,
-      "vehicle_count": 61,
-      "header_timestamp": 1796535011,
-      "newest_vehicle_timestamp": 1796535006,
+      "vehicle_count": 60,
+      "header_timestamp": 1796536233,
+      "newest_vehicle_timestamp": 1796536231,
       "expected_record_count": null,
       "record_count_within_tolerance": null,
-      "staleness_days": 0.0007986111111111112,
+      "staleness_days": 0.0008333333333333334,
       "staleness_status": "aging",
       "access_dependency": "direct",
       "freshness_signal": "content-date-parse",
@@ -90726,7 +90753,7 @@
         "mean_days": null,
         "stdev_days": null,
         "threshold_days": 0.0010416666666666667,
-        "latest_days": 0.0007986111111111112,
+        "latest_days": 0.0008333333333333334,
         "mode": "cadence_fallback"
       },
       "quality_profile": {
@@ -91482,16 +91509,16 @@
     },
     {
       "dataset_id": "gtfs_realtime_mybas_kuala_terengganu",
-      "last_checked": "2026-12-06T05:31:15Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "transport",
       "url": "https://api.data.gov.my/gtfs-realtime/vehicle-position/mybas-kuala-terengganu",
-      "status": "aging",
+      "status": "stale",
       "status_reason": null,
-      "message": "HTTP 200; valid GTFS realtime protobuf (27 vehicles)",
+      "message": "HTTP 200; valid GTFS realtime protobuf (26 vehicles)",
       "request_url": "https://api.data.gov.my/gtfs-realtime/vehicle-position/mybas-kuala-terengganu",
       "access_method": "direct curl",
       "http_status": 200,
-      "content_length": 2327,
+      "content_length": 2236,
       "last_modified": null,
       "content_freshness_date": "2026-12-06",
       "first_record_timestamp": null,
@@ -91505,8 +91532,8 @@
       "stations": null,
       "timestamp": null,
       "snapshot_chars": null,
-      "record_count": 27,
-      "estimated_record_count": 19.391666666666666,
+      "record_count": 26,
+      "estimated_record_count": 18.633333333333333,
       "record_count_estimated": false,
       "incomplete": false,
       "column_count": null,
@@ -91530,17 +91557,17 @@
       "trips": null,
       "stop_times": null,
       "calendar": null,
-      "vehicle_count": 27,
-      "header_timestamp": 1796535019,
-      "newest_vehicle_timestamp": 1796535016,
+      "vehicle_count": 26,
+      "header_timestamp": 1796536215,
+      "newest_vehicle_timestamp": 1796536212,
       "expected_record_count": null,
       "record_count_within_tolerance": null,
-      "staleness_days": 0.0006828703703703704,
-      "staleness_status": "aging",
+      "staleness_days": 0.0010532407407407407,
+      "staleness_status": "stale",
       "access_dependency": "direct",
       "freshness_signal": "content-date-parse",
       "freshness_signal_source": "content_date_parse",
-      "anomaly_detected": false,
+      "anomaly_detected": true,
       "anomaly_detection": {
         "metric": "freshness_delta_days",
         "window_days": 14,
@@ -91548,7 +91575,7 @@
         "mean_days": null,
         "stdev_days": null,
         "threshold_days": 0.0010416666666666667,
-        "latest_days": 0.0006828703703703704,
+        "latest_days": 0.0010532407407407407,
         "mode": "cadence_fallback"
       },
       "quality_profile": {
@@ -92304,16 +92331,16 @@
     },
     {
       "dataset_id": "gtfs_realtime_mybas_ipoh",
-      "last_checked": "2026-12-06T05:31:15Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "transport",
       "url": "https://api.data.gov.my/gtfs-realtime/vehicle-position/mybas-ipoh",
-      "status": "aging",
+      "status": "stale",
       "status_reason": null,
-      "message": "HTTP 200; valid GTFS realtime protobuf (15 vehicles)",
+      "message": "HTTP 200; valid GTFS realtime protobuf (20 vehicles)",
       "request_url": "https://api.data.gov.my/gtfs-realtime/vehicle-position/mybas-ipoh",
       "access_method": "direct curl",
       "http_status": 200,
-      "content_length": 2068,
+      "content_length": 2739,
       "last_modified": null,
       "content_freshness_date": "2026-12-06",
       "first_record_timestamp": null,
@@ -92327,8 +92354,8 @@
       "stations": null,
       "timestamp": null,
       "snapshot_chars": null,
-      "record_count": 15,
-      "estimated_record_count": 17.233333333333334,
+      "record_count": 20,
+      "estimated_record_count": 22.825,
       "record_count_estimated": false,
       "incomplete": false,
       "column_count": null,
@@ -92352,17 +92379,17 @@
       "trips": null,
       "stop_times": null,
       "calendar": null,
-      "vehicle_count": 15,
-      "header_timestamp": 1796535004,
-      "newest_vehicle_timestamp": 1796534998,
+      "vehicle_count": 20,
+      "header_timestamp": 1796536207,
+      "newest_vehicle_timestamp": 1796536193,
       "expected_record_count": null,
       "record_count_within_tolerance": null,
-      "staleness_days": 0.0008912037037037037,
-      "staleness_status": "aging",
+      "staleness_days": 0.0012731481481481483,
+      "staleness_status": "stale",
       "access_dependency": "direct",
       "freshness_signal": "content-date-parse",
       "freshness_signal_source": "content_date_parse",
-      "anomaly_detected": false,
+      "anomaly_detected": true,
       "anomaly_detection": {
         "metric": "freshness_delta_days",
         "window_days": 14,
@@ -92370,7 +92397,7 @@
         "mean_days": null,
         "stdev_days": null,
         "threshold_days": 0.0010416666666666667,
-        "latest_days": 0.0008912037037037037,
+        "latest_days": 0.0012731481481481483,
         "mode": "cadence_fallback"
       },
       "quality_profile": {
@@ -93126,16 +93153,16 @@
     },
     {
       "dataset_id": "gtfs_realtime_mybas_seremban_a",
-      "last_checked": "2026-12-06T05:31:15Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "transport",
       "url": "https://api.data.gov.my/gtfs-realtime/vehicle-position/mybas-seremban-a",
-      "status": "aging",
+      "status": "stale",
       "status_reason": null,
-      "message": "HTTP 200; valid GTFS realtime protobuf (2 vehicles)",
+      "message": "HTTP 200; valid GTFS realtime protobuf (4 vehicles)",
       "request_url": "https://api.data.gov.my/gtfs-realtime/vehicle-position/mybas-seremban-a",
       "access_method": "direct curl",
       "http_status": 200,
-      "content_length": 295,
+      "content_length": 583,
       "last_modified": null,
       "content_freshness_date": "2026-12-06",
       "first_record_timestamp": null,
@@ -93149,8 +93176,8 @@
       "stations": null,
       "timestamp": null,
       "snapshot_chars": null,
-      "record_count": 2,
-      "estimated_record_count": 2.4583333333333335,
+      "record_count": 4,
+      "estimated_record_count": 4.858333333333333,
       "record_count_estimated": false,
       "incomplete": false,
       "column_count": null,
@@ -93174,17 +93201,17 @@
       "trips": null,
       "stop_times": null,
       "calendar": null,
-      "vehicle_count": 2,
-      "header_timestamp": 1796535011,
-      "newest_vehicle_timestamp": 1796535008,
+      "vehicle_count": 4,
+      "header_timestamp": 1796536210,
+      "newest_vehicle_timestamp": 1796536199,
       "expected_record_count": null,
       "record_count_within_tolerance": null,
-      "staleness_days": 0.0007754629629629629,
-      "staleness_status": "aging",
+      "staleness_days": 0.0012037037037037038,
+      "staleness_status": "stale",
       "access_dependency": "direct",
       "freshness_signal": "content-date-parse",
       "freshness_signal_source": "content_date_parse",
-      "anomaly_detected": false,
+      "anomaly_detected": true,
       "anomaly_detection": {
         "metric": "freshness_delta_days",
         "window_days": 14,
@@ -93192,7 +93219,7 @@
         "mean_days": null,
         "stdev_days": null,
         "threshold_days": 0.0010416666666666667,
-        "latest_days": 0.0007754629629629629,
+        "latest_days": 0.0012037037037037038,
         "mode": "cadence_fallback"
       },
       "quality_profile": {
@@ -93948,16 +93975,16 @@
     },
     {
       "dataset_id": "gtfs_realtime_mybas_seremban_b",
-      "last_checked": "2026-12-06T05:31:15Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "transport",
       "url": "https://api.data.gov.my/gtfs-realtime/vehicle-position/mybas-seremban-b",
-      "status": "aging",
+      "status": "stale",
       "status_reason": null,
-      "message": "HTTP 200; valid GTFS realtime protobuf (9 vehicles)",
+      "message": "HTTP 200; valid GTFS realtime protobuf (7 vehicles)",
       "request_url": "https://api.data.gov.my/gtfs-realtime/vehicle-position/mybas-seremban-b",
       "access_method": "direct curl",
       "http_status": 200,
-      "content_length": 1260,
+      "content_length": 989,
       "last_modified": null,
       "content_freshness_date": "2026-12-06",
       "first_record_timestamp": null,
@@ -93971,8 +93998,8 @@
       "stations": null,
       "timestamp": null,
       "snapshot_chars": null,
-      "record_count": 9,
-      "estimated_record_count": 10.5,
+      "record_count": 7,
+      "estimated_record_count": 8.241666666666667,
       "record_count_estimated": false,
       "incomplete": false,
       "column_count": null,
@@ -93996,17 +94023,17 @@
       "trips": null,
       "stop_times": null,
       "calendar": null,
-      "vehicle_count": 9,
-      "header_timestamp": 1796535011,
-      "newest_vehicle_timestamp": 1796535009,
+      "vehicle_count": 7,
+      "header_timestamp": 1796536214,
+      "newest_vehicle_timestamp": 1796536206,
       "expected_record_count": null,
       "record_count_within_tolerance": null,
-      "staleness_days": 0.0007638888888888889,
-      "staleness_status": "aging",
+      "staleness_days": 0.0011226851851851851,
+      "staleness_status": "stale",
       "access_dependency": "direct",
       "freshness_signal": "content-date-parse",
       "freshness_signal_source": "content_date_parse",
-      "anomaly_detected": false,
+      "anomaly_detected": true,
       "anomaly_detection": {
         "metric": "freshness_delta_days",
         "window_days": 14,
@@ -94014,7 +94041,7 @@
         "mean_days": null,
         "stdev_days": null,
         "threshold_days": 0.0010416666666666667,
-        "latest_days": 0.0007638888888888889,
+        "latest_days": 0.0011226851851851851,
         "mode": "cadence_fallback"
       },
       "quality_profile": {
@@ -94770,16 +94797,16 @@
     },
     {
       "dataset_id": "gtfs_realtime_mybas_melaka",
-      "last_checked": "2026-12-06T05:31:15Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "transport",
       "url": "https://api.data.gov.my/gtfs-realtime/vehicle-position/mybas-melaka",
-      "status": "aging",
+      "status": "stale",
       "status_reason": null,
-      "message": "HTTP 200; valid GTFS realtime protobuf (35 vehicles)",
+      "message": "HTTP 200; valid GTFS realtime protobuf (28 vehicles)",
       "request_url": "https://api.data.gov.my/gtfs-realtime/vehicle-position/mybas-melaka",
       "access_method": "direct curl",
       "http_status": 200,
-      "content_length": 5450,
+      "content_length": 4365,
       "last_modified": null,
       "content_freshness_date": "2026-12-06",
       "first_record_timestamp": null,
@@ -94793,8 +94820,8 @@
       "stations": null,
       "timestamp": null,
       "snapshot_chars": null,
-      "record_count": 35,
-      "estimated_record_count": 45.416666666666664,
+      "record_count": 28,
+      "estimated_record_count": 36.375,
       "record_count_estimated": false,
       "incomplete": false,
       "column_count": null,
@@ -94818,17 +94845,17 @@
       "trips": null,
       "stop_times": null,
       "calendar": null,
-      "vehicle_count": 35,
-      "header_timestamp": 1796535027,
-      "newest_vehicle_timestamp": 1796535026,
+      "vehicle_count": 28,
+      "header_timestamp": 1796536195,
+      "newest_vehicle_timestamp": 1796536194,
       "expected_record_count": null,
       "record_count_within_tolerance": null,
-      "staleness_days": 0.0005671296296296297,
-      "staleness_status": "aging",
+      "staleness_days": 0.001261574074074074,
+      "staleness_status": "stale",
       "access_dependency": "direct",
       "freshness_signal": "content-date-parse",
       "freshness_signal_source": "content_date_parse",
-      "anomaly_detected": false,
+      "anomaly_detected": true,
       "anomaly_detection": {
         "metric": "freshness_delta_days",
         "window_days": 14,
@@ -94836,7 +94863,7 @@
         "mean_days": null,
         "stdev_days": null,
         "threshold_days": 0.0010416666666666667,
-        "latest_days": 0.0005671296296296297,
+        "latest_days": 0.001261574074074074,
         "mode": "cadence_fallback"
       },
       "quality_profile": {
@@ -95592,16 +95619,16 @@
     },
     {
       "dataset_id": "gtfs_realtime_mybas_johor",
-      "last_checked": "2026-12-06T05:31:15Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "transport",
       "url": "https://api.data.gov.my/gtfs-realtime/vehicle-position/mybas-johor",
-      "status": "aging",
+      "status": "stale",
       "status_reason": null,
-      "message": "HTTP 200; valid GTFS realtime protobuf (82 vehicles)",
+      "message": "HTTP 200; valid GTFS realtime protobuf (84 vehicles)",
       "request_url": "https://api.data.gov.my/gtfs-realtime/vehicle-position/mybas-johor",
       "access_method": "direct curl",
       "http_status": 200,
-      "content_length": 12888,
+      "content_length": 13197,
       "last_modified": null,
       "content_freshness_date": "2026-12-06",
       "first_record_timestamp": null,
@@ -95615,8 +95642,8 @@
       "stations": null,
       "timestamp": null,
       "snapshot_chars": null,
-      "record_count": 82,
-      "estimated_record_count": 107.4,
+      "record_count": 84,
+      "estimated_record_count": 109.975,
       "record_count_estimated": false,
       "incomplete": false,
       "column_count": null,
@@ -95640,17 +95667,17 @@
       "trips": null,
       "stop_times": null,
       "calendar": null,
-      "vehicle_count": 82,
-      "header_timestamp": 1796535029,
-      "newest_vehicle_timestamp": 1796535028,
+      "vehicle_count": 84,
+      "header_timestamp": 1796536196,
+      "newest_vehicle_timestamp": 1796536195,
       "expected_record_count": null,
       "record_count_within_tolerance": null,
-      "staleness_days": 0.0005439814814814814,
-      "staleness_status": "aging",
+      "staleness_days": 0.00125,
+      "staleness_status": "stale",
       "access_dependency": "direct",
       "freshness_signal": "content-date-parse",
       "freshness_signal_source": "content_date_parse",
-      "anomaly_detected": false,
+      "anomaly_detected": true,
       "anomaly_detection": {
         "metric": "freshness_delta_days",
         "window_days": 14,
@@ -95658,7 +95685,7 @@
         "mean_days": null,
         "stdev_days": null,
         "threshold_days": 0.0010416666666666667,
-        "latest_days": 0.0005439814814814814,
+        "latest_days": 0.00125,
         "mode": "cadence_fallback"
       },
       "quality_profile": {
@@ -96414,16 +96441,16 @@
     },
     {
       "dataset_id": "gtfs_realtime_mybas_kuching",
-      "last_checked": "2026-12-06T05:31:15Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "transport",
       "url": "https://api.data.gov.my/gtfs-realtime/vehicle-position/mybas-kuching",
       "status": "aging",
       "status_reason": null,
-      "message": "HTTP 200; valid GTFS realtime protobuf (45 vehicles)",
+      "message": "HTTP 200; valid GTFS realtime protobuf (44 vehicles)",
       "request_url": "https://api.data.gov.my/gtfs-realtime/vehicle-position/mybas-kuching",
       "access_method": "direct curl",
       "http_status": 200,
-      "content_length": 4082,
+      "content_length": 4005,
       "last_modified": null,
       "content_freshness_date": "2026-12-06",
       "first_record_timestamp": null,
@@ -96437,8 +96464,8 @@
       "stations": null,
       "timestamp": null,
       "snapshot_chars": null,
-      "record_count": 45,
-      "estimated_record_count": 34.016666666666666,
+      "record_count": 44,
+      "estimated_record_count": 33.375,
       "record_count_estimated": false,
       "incomplete": false,
       "column_count": null,
@@ -96462,12 +96489,12 @@
       "trips": null,
       "stop_times": null,
       "calendar": null,
-      "vehicle_count": 45,
-      "header_timestamp": 1796535007,
-      "newest_vehicle_timestamp": 1796534999,
+      "vehicle_count": 44,
+      "header_timestamp": 1796536232,
+      "newest_vehicle_timestamp": 1796536229,
       "expected_record_count": null,
       "record_count_within_tolerance": null,
-      "staleness_days": 0.0008796296296296296,
+      "staleness_days": 0.0008564814814814815,
       "staleness_status": "aging",
       "access_dependency": "direct",
       "freshness_signal": "content-date-parse",
@@ -96480,7 +96507,7 @@
         "mean_days": null,
         "stdev_days": null,
         "threshold_days": 0.0010416666666666667,
-        "latest_days": 0.0008796296296296296,
+        "latest_days": 0.0008564814814814815,
         "mode": "cadence_fallback"
       },
       "quality_profile": {
@@ -97236,7 +97263,7 @@
     },
     {
       "dataset_id": "bop_balance",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.dosm.gov.my/bop/bop_balance.csv",
       "status": "fresh",
@@ -98064,7 +98091,7 @@
     },
     {
       "dataset_id": "fdi_flows",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.dosm.gov.my/bop/fdi_flows.csv",
       "status": "aging",
@@ -98894,7 +98921,7 @@
     },
     {
       "dataset_id": "interestrates",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.data.gov.my/finsector/interest_rates.csv",
       "status": "stale",
@@ -99723,7 +99750,7 @@
     },
     {
       "dataset_id": "monetary_aggregates",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.data.gov.my/finsector/money_aggregates.csv",
       "status": "stale",
@@ -100551,18 +100578,18 @@
     },
     {
       "dataset_id": "exchangerates",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.data.gov.my/finsector/exr/monthly.csv",
-      "status": "aging",
+      "status": "fresh",
       "status_reason": null,
       "message": "HTTP 200",
       "request_url": "https://storage.data.gov.my/finsector/exr/monthly.csv",
       "access_method": "direct curl GET",
       "http_status": 200,
-      "content_length": 347365,
-      "last_modified": "2026-10-31T18:30:06Z",
-      "content_freshness_date": "2026-10-01",
+      "content_length": 348490,
+      "last_modified": "2026-11-30T18:30:06Z",
+      "content_freshness_date": "2026-11-01",
       "first_record_timestamp": null,
       "registration_format_compatible": null,
       "legacy_registration_count": null,
@@ -100574,7 +100601,7 @@
       "stations": null,
       "timestamp": null,
       "snapshot_chars": null,
-      "record_count": 1790,
+      "record_count": 1795,
       "estimated_record_count": null,
       "record_count_estimated": false,
       "incomplete": false,
@@ -100587,9 +100614,9 @@
       "content_shape_changed": false,
       "locations": null,
       "date_range": null,
-      "newest_date": "2026-10-01",
+      "newest_date": "2026-11-01",
       "oldest_date": "1997-01-01",
-      "distinct_dates": 358,
+      "distinct_dates": 359,
       "rows_per_date": {
         "max": 5,
         "mean": 5.0,
@@ -100611,8 +100638,8 @@
       "newest_vehicle_timestamp": null,
       "expected_record_count": 1755,
       "record_count_within_tolerance": true,
-      "staleness_days": 66,
-      "staleness_status": "aging",
+      "staleness_days": 35,
+      "staleness_status": "fresh",
       "access_dependency": "direct",
       "freshness_signal": "last-modified-header",
       "freshness_signal_source": "last_modified_header",
@@ -100624,7 +100651,7 @@
         "mean_days": null,
         "stdev_days": null,
         "threshold_days": 90,
-        "latest_days": 66.0,
+        "latest_days": 35.0,
         "mode": "cadence_fallback"
       },
       "quality_profile": {
@@ -101380,7 +101407,7 @@
     },
     {
       "dataset_id": "federal_finance_qtr_de",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.data.gov.my/publicadmin/federal_finance_qtr_de.csv",
       "status": "aging",
@@ -103866,7 +103893,7 @@
     },
     {
       "dataset_id": "cpi_core",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.dosm.gov.my/cpi/cpi_2d_core.csv",
       "status": "fresh",
@@ -104694,7 +104721,7 @@
     },
     {
       "dataset_id": "cpi_core_inflation",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.dosm.gov.my/cpi/cpi_2d_core_inflation.csv",
       "status": "fresh",
@@ -106354,7 +106381,7 @@
     },
     {
       "dataset_id": "air_pollution",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "environment",
       "url": "https://storage.data.gov.my/environment/air_pollution.csv",
       "status": "stale",
@@ -107182,7 +107209,7 @@
     },
     {
       "dataset_id": "payment_channels",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.data.gov.my/finsector/payments/channels.csv",
       "status": "stale",
@@ -108010,7 +108037,7 @@
     },
     {
       "dataset_id": "payment_instruments",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.data.gov.my/finsector/payments/instruments.csv",
       "status": "stale",
@@ -108838,7 +108865,7 @@
     },
     {
       "dataset_id": "payment_systems",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.data.gov.my/finsector/payments/systems.csv",
       "status": "stale",
@@ -109666,7 +109693,7 @@
     },
     {
       "dataset_id": "ridership_ktmb_daily",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "transport",
       "url": "https://storage.data.gov.my/transportation/ktmb/ridership_ktmb_daily.csv",
       "status": "fresh",
@@ -110494,18 +110521,18 @@
     },
     {
       "dataset_id": "ridership_ktmb_monthly",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "transport",
       "url": "https://storage.data.gov.my/transportation/ktmb/ridership_ktmb_monthly.csv",
-      "status": "aging",
+      "status": "fresh",
       "status_reason": null,
       "message": "HTTP 200",
       "request_url": "https://storage.data.gov.my/transportation/ktmb/ridership_ktmb_monthly.csv",
       "access_method": "direct curl GET",
       "http_status": 200,
-      "content_length": 8558,
-      "last_modified": "2026-11-28T19:31:57Z",
-      "content_freshness_date": "2026-10-01",
+      "content_length": 8698,
+      "last_modified": "2026-12-05T19:31:43Z",
+      "content_freshness_date": "2026-11-01",
       "first_record_timestamp": null,
       "registration_format_compatible": null,
       "legacy_registration_count": null,
@@ -110517,7 +110544,7 @@
       "stations": null,
       "timestamp": null,
       "snapshot_chars": null,
-      "record_count": 305,
+      "record_count": 310,
       "estimated_record_count": null,
       "record_count_estimated": false,
       "incomplete": false,
@@ -110530,12 +110557,12 @@
       "content_shape_changed": false,
       "locations": null,
       "date_range": null,
-      "newest_date": "2026-10-01",
+      "newest_date": "2026-11-01",
       "oldest_date": "2020-11-01",
-      "distinct_dates": 72,
+      "distinct_dates": 73,
       "rows_per_date": {
         "max": 5,
-        "mean": 4.236111111111111,
+        "mean": 4.2465753424657535,
         "min": 3
       },
       "largest_gap_days": 31,
@@ -110553,8 +110580,8 @@
       "newest_vehicle_timestamp": null,
       "expected_record_count": 290,
       "record_count_within_tolerance": true,
-      "staleness_days": 66,
-      "staleness_status": "aging",
+      "staleness_days": 35,
+      "staleness_status": "fresh",
       "access_dependency": "direct",
       "freshness_signal": "last-modified-header",
       "freshness_signal_source": "last_modified_header",
@@ -110566,7 +110593,7 @@
         "mean_days": null,
         "stdev_days": null,
         "threshold_days": 90,
-        "latest_days": 66.0,
+        "latest_days": 35.0,
         "mode": "cadence_fallback"
       },
       "quality_profile": {
@@ -111322,7 +111349,7 @@
     },
     {
       "dataset_id": "cpi_3d",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.dosm.gov.my/cpi/cpi_3d.csv",
       "status": "fresh",
@@ -112150,7 +112177,7 @@
     },
     {
       "dataset_id": "cpi_4d",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.dosm.gov.my/cpi/cpi_4d.csv",
       "status": "fresh",
@@ -112978,7 +113005,7 @@
     },
     {
       "dataset_id": "cpi_5d",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.dosm.gov.my/cpi/cpi_5d.csv",
       "status": "fresh",
@@ -113806,7 +113833,7 @@
     },
     {
       "dataset_id": "ipi_2d",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.dosm.gov.my/ipi/ipi_2d.csv",
       "status": "fresh",
@@ -114635,7 +114662,7 @@
     },
     {
       "dataset_id": "ipi_3d",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.dosm.gov.my/ipi/ipi_3d.csv",
       "status": "fresh",
@@ -115464,7 +115491,7 @@
     },
     {
       "dataset_id": "ipi_5d",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.dosm.gov.my/ipi/ipi_5d.csv",
       "status": "fresh",
@@ -116293,7 +116320,7 @@
     },
     {
       "dataset_id": "ipi_domestic",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.dosm.gov.my/ipi/ipi_domestic.csv",
       "status": "fresh",
@@ -117122,7 +117149,7 @@
     },
     {
       "dataset_id": "ipi_export",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.dosm.gov.my/ipi/ipi_export.csv",
       "status": "fresh",
@@ -117951,7 +117978,7 @@
     },
     {
       "dataset_id": "ppi_2d",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.dosm.gov.my/ppi/ppi_2d.csv",
       "status": "fresh",
@@ -118780,7 +118807,7 @@
     },
     {
       "dataset_id": "ppi_3d",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.dosm.gov.my/ppi/ppi_3d.csv",
       "status": "fresh",
@@ -119609,7 +119636,7 @@
     },
     {
       "dataset_id": "sppi_3d",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.dosm.gov.my/ppi/sppi_3d.csv",
       "status": "stale",
@@ -120438,7 +120465,7 @@
     },
     {
       "dataset_id": "pharmaceutical_products",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "healthcare",
       "url": "https://storage.data.gov.my/healthcare/pharmaceutical_products.csv",
       "status": "fresh",
@@ -120447,8 +120474,8 @@
       "request_url": "https://storage.data.gov.my/healthcare/pharmaceutical_products.csv",
       "access_method": "direct curl GET",
       "http_status": 200,
-      "content_length": 10655116,
-      "last_modified": "2026-11-28T19:00:35Z",
+      "content_length": 10639555,
+      "last_modified": "2026-12-03T19:00:39Z",
       "content_freshness_date": null,
       "first_record_timestamp": null,
       "registration_format_compatible": null,
@@ -120461,7 +120488,7 @@
       "stations": null,
       "timestamp": null,
       "snapshot_chars": null,
-      "record_count": 28313,
+      "record_count": 28267,
       "estimated_record_count": null,
       "record_count_estimated": false,
       "incomplete": false,
@@ -120476,10 +120503,10 @@
       "date_range": null,
       "newest_date": "2032-04-09",
       "oldest_date": "2021-06-25",
-      "distinct_dates": 1592,
+      "distinct_dates": 1587,
       "rows_per_date": {
         "max": 347,
-        "mean": 35.56909547738694,
+        "mean": 35.6231884057971,
         "min": 1
       },
       "largest_gap_days": 90,
@@ -120498,7 +120525,7 @@
       "newest_vehicle_timestamp": null,
       "expected_record_count": 28024,
       "record_count_within_tolerance": true,
-      "staleness_days": 7,
+      "staleness_days": 2,
       "staleness_status": "fresh",
       "access_dependency": "direct",
       "freshness_signal": "last-modified-header",
@@ -120511,7 +120538,7 @@
         "mean_days": null,
         "stdev_days": null,
         "threshold_days": 90,
-        "latest_days": 7.0,
+        "latest_days": 2.0,
         "mode": "cadence_fallback"
       },
       "quality_profile": {
@@ -121267,7 +121294,7 @@
     },
     {
       "dataset_id": "pharmaceutical_importers",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "healthcare",
       "url": "https://storage.data.gov.my/healthcare/pharmaceutical_importers.csv",
       "status": "fresh",
@@ -121276,8 +121303,8 @@
       "request_url": "https://storage.data.gov.my/healthcare/pharmaceutical_importers.csv",
       "access_method": "direct curl GET",
       "http_status": 200,
-      "content_length": 76318,
-      "last_modified": "2026-11-28T19:00:33Z",
+      "content_length": 132226,
+      "last_modified": "2026-12-03T19:00:36Z",
       "content_freshness_date": null,
       "first_record_timestamp": null,
       "registration_format_compatible": null,
@@ -121290,7 +121317,7 @@
       "stations": null,
       "timestamp": null,
       "snapshot_chars": null,
-      "record_count": 482,
+      "record_count": 834,
       "estimated_record_count": null,
       "record_count_estimated": false,
       "incomplete": false,
@@ -121309,7 +121336,7 @@
       "rows_per_date": null,
       "largest_gap_days": null,
       "dimension_cardinality": {
-        "license_year": 1,
+        "license_year": 2,
         "postcode": 132,
         "state": 10
       },
@@ -121324,7 +121351,7 @@
       "newest_vehicle_timestamp": null,
       "expected_record_count": 464,
       "record_count_within_tolerance": true,
-      "staleness_days": 7,
+      "staleness_days": 2,
       "staleness_status": "fresh",
       "access_dependency": "direct",
       "freshness_signal": "last-modified-header",
@@ -121337,7 +121364,7 @@
         "mean_days": null,
         "stdev_days": null,
         "threshold_days": 90,
-        "latest_days": 7.0,
+        "latest_days": 2.0,
         "mode": "cadence_fallback"
       },
       "quality_profile": {
@@ -122093,7 +122120,7 @@
     },
     {
       "dataset_id": "pharmaceutical_manufacturers",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "healthcare",
       "url": "https://storage.data.gov.my/healthcare/pharmaceutical_manufacturers.csv",
       "status": "fresh",
@@ -122102,8 +122129,8 @@
       "request_url": "https://storage.data.gov.my/healthcare/pharmaceutical_manufacturers.csv",
       "access_method": "direct curl GET",
       "http_status": 200,
-      "content_length": 45111,
-      "last_modified": "2026-11-28T19:00:25Z",
+      "content_length": 79551,
+      "last_modified": "2026-12-03T19:00:29Z",
       "content_freshness_date": null,
       "first_record_timestamp": null,
       "registration_format_compatible": null,
@@ -122116,7 +122143,7 @@
       "stations": null,
       "timestamp": null,
       "snapshot_chars": null,
-      "record_count": 289,
+      "record_count": 510,
       "estimated_record_count": null,
       "record_count_estimated": false,
       "incomplete": false,
@@ -122135,7 +122162,7 @@
       "rows_per_date": null,
       "largest_gap_days": null,
       "dimension_cardinality": {
-        "license_year": 1,
+        "license_year": 2,
         "postcode": 117,
         "state": 14
       },
@@ -122150,7 +122177,7 @@
       "newest_vehicle_timestamp": null,
       "expected_record_count": 287,
       "record_count_within_tolerance": true,
-      "staleness_days": 7,
+      "staleness_days": 2,
       "staleness_status": "fresh",
       "access_dependency": "direct",
       "freshness_signal": "last-modified-header",
@@ -122163,7 +122190,7 @@
         "mean_days": null,
         "stdev_days": null,
         "threshold_days": 90,
-        "latest_days": 7.0,
+        "latest_days": 2.0,
         "mode": "cadence_fallback"
       },
       "quality_profile": {
@@ -122919,7 +122946,7 @@
     },
     {
       "dataset_id": "pharmaceutical_wholesalers",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "healthcare",
       "url": "https://storage.data.gov.my/healthcare/pharmaceutical_wholesalers.csv",
       "status": "fresh",
@@ -122928,8 +122955,8 @@
       "request_url": "https://storage.data.gov.my/healthcare/pharmaceutical_wholesalers.csv",
       "access_method": "direct curl GET",
       "http_status": 200,
-      "content_length": 113190,
-      "last_modified": "2026-11-28T19:00:30Z",
+      "content_length": 113404,
+      "last_modified": "2026-12-03T19:00:34Z",
       "content_freshness_date": null,
       "first_record_timestamp": null,
       "registration_format_compatible": null,
@@ -122942,7 +122969,7 @@
       "stations": null,
       "timestamp": null,
       "snapshot_chars": null,
-      "record_count": 1030,
+      "record_count": 1032,
       "estimated_record_count": null,
       "record_count_estimated": false,
       "incomplete": false,
@@ -122980,7 +123007,7 @@
       "newest_vehicle_timestamp": null,
       "expected_record_count": 989,
       "record_count_within_tolerance": true,
-      "staleness_days": 7,
+      "staleness_days": 2,
       "staleness_status": "fresh",
       "access_dependency": "direct",
       "freshness_signal": "last-modified-header",
@@ -122993,7 +123020,7 @@
         "mean_days": null,
         "stdev_days": null,
         "threshold_days": 90,
-        "latest_days": 7.0,
+        "latest_days": 2.0,
         "mode": "cadence_fallback"
       },
       "quality_profile": {
@@ -123749,7 +123776,7 @@
     },
     {
       "dataset_id": "pharmaceutical_products_cancelled",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "healthcare",
       "url": "https://storage.data.gov.my/healthcare/pharmaceutical_products_cancelled.csv",
       "status": "fresh",
@@ -123759,8 +123786,8 @@
       "access_method": "direct curl GET",
       "http_status": 200,
       "content_length": 223753,
-      "last_modified": "2026-11-28T19:00:38Z",
-      "content_freshness_date": null,
+      "last_modified": "2026-12-03T19:00:42Z",
+      "content_freshness_date": "2026-12-02",
       "first_record_timestamp": null,
       "registration_format_compatible": null,
       "legacy_registration_count": null,
@@ -123808,7 +123835,7 @@
       "newest_vehicle_timestamp": null,
       "expected_record_count": 1594,
       "record_count_within_tolerance": true,
-      "staleness_days": 7,
+      "staleness_days": 4,
       "staleness_status": "fresh",
       "access_dependency": "direct",
       "freshness_signal": "last-modified-header",
@@ -123821,7 +123848,7 @@
         "mean_days": null,
         "stdev_days": null,
         "threshold_days": 90,
-        "latest_days": 7.0,
+        "latest_days": 4.0,
         "mode": "cadence_fallback"
       },
       "quality_profile": {
@@ -124577,7 +124604,7 @@
     },
     {
       "dataset_id": "cosmetic_notifications",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "healthcare",
       "url": "https://storage.data.gov.my/healthcare/cosmetic_notifications.csv",
       "status": "fresh",
@@ -124586,8 +124613,8 @@
       "request_url": "https://storage.data.gov.my/healthcare/cosmetic_notifications.csv",
       "access_method": "direct curl GET",
       "http_status": 200,
-      "content_length": 23934284,
-      "last_modified": "2026-11-28T19:00:41Z",
+      "content_length": 23982680,
+      "last_modified": "2026-12-03T19:00:44Z",
       "content_freshness_date": null,
       "first_record_timestamp": null,
       "registration_format_compatible": null,
@@ -124600,7 +124627,7 @@
       "stations": null,
       "timestamp": null,
       "snapshot_chars": null,
-      "record_count": 244693,
+      "record_count": 245231,
       "estimated_record_count": null,
       "record_count_estimated": false,
       "incomplete": false,
@@ -124614,11 +124641,11 @@
       "locations": null,
       "date_range": null,
       "newest_date": "2036-10-07",
-      "oldest_date": "2024-11-29",
-      "distinct_dates": 836,
+      "oldest_date": "2024-12-04",
+      "distinct_dates": 837,
       "rows_per_date": {
         "max": 938,
-        "mean": 292.6937799043062,
+        "mean": 292.9868578255675,
         "min": 1
       },
       "largest_gap_days": 1971,
@@ -124634,7 +124661,7 @@
       "newest_vehicle_timestamp": null,
       "expected_record_count": 241538,
       "record_count_within_tolerance": true,
-      "staleness_days": 7,
+      "staleness_days": 2,
       "staleness_status": "fresh",
       "access_dependency": "direct",
       "freshness_signal": "last-modified-header",
@@ -124647,7 +124674,7 @@
         "mean_days": null,
         "stdev_days": null,
         "threshold_days": 90,
-        "latest_days": 7.0,
+        "latest_days": 2.0,
         "mode": "cadence_fallback"
       },
       "quality_profile": {
@@ -125403,7 +125430,7 @@
     },
     {
       "dataset_id": "cosmetic_notifications_cancelled",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "healthcare",
       "url": "https://storage.data.gov.my/healthcare/cosmetic_notifications_cancelled.csv",
       "status": "fresh",
@@ -125413,7 +125440,7 @@
       "access_method": "direct curl GET",
       "http_status": 200,
       "content_length": 14282,
-      "last_modified": "2026-11-28T19:00:44Z",
+      "last_modified": "2026-12-03T19:00:47Z",
       "content_freshness_date": null,
       "first_record_timestamp": null,
       "registration_format_compatible": null,
@@ -125462,7 +125489,7 @@
       "newest_vehicle_timestamp": null,
       "expected_record_count": 123,
       "record_count_within_tolerance": true,
-      "staleness_days": 7,
+      "staleness_days": 2,
       "staleness_status": "fresh",
       "access_dependency": "direct",
       "freshness_signal": "last-modified-header",
@@ -125475,7 +125502,7 @@
         "mean_days": null,
         "stdev_days": null,
         "threshold_days": 90,
-        "latest_days": 7.0,
+        "latest_days": 2.0,
         "mode": "cadence_fallback"
       },
       "quality_profile": {
@@ -126231,7 +126258,7 @@
     },
     {
       "dataset_id": "ridership_od_komuter",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "transport",
       "url": "https://storage.data.gov.my/transportation/ktmb/komuter_2026.csv",
       "status": "fresh",
@@ -127061,7 +127088,7 @@
     },
     {
       "dataset_id": "ridership_od_ets",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "transport",
       "url": "https://storage.data.gov.my/transportation/ktmb/ets_2026.csv",
       "status": "fresh",
@@ -127891,7 +127918,7 @@
     },
     {
       "dataset_id": "ridership_od_intercity",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "transport",
       "url": "https://storage.data.gov.my/transportation/ktmb/intercity_2026.csv",
       "status": "fresh",
@@ -128721,7 +128748,7 @@
     },
     {
       "dataset_id": "ridership_od_komuter_utara",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "transport",
       "url": "https://storage.data.gov.my/transportation/ktmb/komuter_utara_2026.csv",
       "status": "fresh",
@@ -129552,7 +129579,7 @@
     },
     {
       "dataset_id": "ridership_od_shuttle_tebrau",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "transport",
       "url": "https://storage.data.gov.my/transportation/ktmb/shuttle_tebrau_2026.csv",
       "status": "fresh",
@@ -130382,7 +130409,7 @@
     },
     {
       "dataset_id": "covid_deaths_linelist",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "healthcare",
       "url": "https://storage.data.gov.my/healthcare/covid_deaths_linelist.csv",
       "status": "stale",
@@ -133709,7 +133736,7 @@
     },
     {
       "dataset_id": "dosm_iowrt_3d",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "transport",
       "url": "https://storage.dosm.gov.my/iowrt/iowrt_3d.csv",
       "status": "fresh",
@@ -134538,7 +134565,7 @@
     },
     {
       "dataset_id": "ridership_od_rapidrail_daily",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "transport",
       "url": "https://storage.data.gov.my/transportation/rail/rapidrail_2026_daily.csv",
       "status": "fresh",
@@ -135367,7 +135394,7 @@
     },
     {
       "dataset_id": "dosm_gdp_qtr_real_demand_granular",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.dosm.gov.my/gdp/gdp_qtr_real_demand_sub.csv",
       "status": "fresh",
@@ -136196,7 +136223,7 @@
     },
     {
       "dataset_id": "arrivals",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "other",
       "url": "https://api.data.gov.my/data-catalogue?id=arrivals",
       "status": "stale",
@@ -137022,7 +137049,7 @@
     },
     {
       "dataset_id": "arrivals_soe",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "other",
       "url": "https://storage.data.gov.my/demography/arrivals_soe.csv",
       "status": "fresh",
@@ -141993,7 +142020,7 @@
     },
     {
       "dataset_id": "blood_donations",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "healthcare",
       "url": "https://api.data.gov.my/data-catalogue?id=blood_donations",
       "status": "fresh",
@@ -143651,7 +143678,7 @@
     },
     {
       "dataset_id": "covid_cases",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "healthcare",
       "url": "https://api.data.gov.my/data-catalogue?id=covid_cases",
       "status": "stale",
@@ -144479,7 +144506,7 @@
     },
     {
       "dataset_id": "covid_cases_age",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "healthcare",
       "url": "https://api.data.gov.my/data-catalogue?id=covid_cases_age",
       "status": "stale",
@@ -145307,7 +145334,7 @@
     },
     {
       "dataset_id": "covid_cases_vaxstatus",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "healthcare",
       "url": "https://api.data.gov.my/data-catalogue?id=covid_cases_vaxstatus",
       "status": "stale",
@@ -147791,7 +147818,7 @@
     },
     {
       "dataset_id": "dosm_cpi_headline_inflation",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://api.data.gov.my/data-catalogue?id=cpi_headline_inflation",
       "status": "aging",
@@ -148619,7 +148646,7 @@
     },
     {
       "dataset_id": "dosm_cpi_lowincome",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://api.data.gov.my/data-catalogue?id=cpi_lowincome",
       "status": "aging",
@@ -149447,7 +149474,7 @@
     },
     {
       "dataset_id": "dosm_cpi_strata",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://api.data.gov.my/data-catalogue?id=cpi_strata",
       "status": "aging",
@@ -166031,7 +166058,7 @@
     },
     {
       "dataset_id": "federal_finance_year_de",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "government_open_data",
       "url": "https://api.data.gov.my/data-catalogue?id=federal_finance_year_de",
       "status": "stale",
@@ -176804,7 +176831,7 @@
     },
     {
       "dataset_id": "dosm_gdp_qtr_nominal_demand",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://api.data.gov.my/data-catalogue?id=gdp_qtr_nominal_demand",
       "status": "aging",
@@ -177633,7 +177660,7 @@
     },
     {
       "dataset_id": "dosm_gdp_qtr_nominal_supply",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://api.data.gov.my/data-catalogue?id=gdp_qtr_nominal_supply",
       "status": "aging",
@@ -178462,7 +178489,7 @@
     },
     {
       "dataset_id": "dosm_gdp_qtr_real_demand",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://api.data.gov.my/data-catalogue?id=gdp_qtr_real_demand",
       "status": "aging",
@@ -179291,7 +179318,7 @@
     },
     {
       "dataset_id": "dosm_gdp_qtr_real_sa_demand",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://api.data.gov.my/data-catalogue?id=gdp_qtr_real_sa_demand",
       "status": "aging",
@@ -180120,7 +180147,7 @@
     },
     {
       "dataset_id": "dosm_gdp_qtr_real_sa_supply",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://api.data.gov.my/data-catalogue?id=gdp_qtr_real_sa_supply",
       "status": "aging",
@@ -180949,7 +180976,7 @@
     },
     {
       "dataset_id": "dosm_gdp_qtr_real_supply",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://api.data.gov.my/data-catalogue?id=gdp_qtr_real_supply",
       "status": "aging",
@@ -181778,7 +181805,7 @@
     },
     {
       "dataset_id": "government_apps_active",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "government_open_data",
       "url": "https://api.data.gov.my/data-catalogue?id=government_apps_active",
       "status": "fresh",
@@ -181787,9 +181814,9 @@
       "request_url": "https://api.data.gov.my/data-catalogue?id=government_apps_active",
       "access_method": "direct curl GET",
       "http_status": 200,
-      "content_length": 10061,
+      "content_length": 10131,
       "last_modified": null,
-      "content_freshness_date": "2026-11-01",
+      "content_freshness_date": "2026-12-01",
       "first_record_timestamp": "2014-12-01",
       "registration_format_compatible": null,
       "legacy_registration_count": null,
@@ -181801,7 +181828,7 @@
       "stations": null,
       "timestamp": null,
       "snapshot_chars": null,
-      "record_count": 144,
+      "record_count": 145,
       "estimated_record_count": null,
       "record_count_estimated": false,
       "incomplete": false,
@@ -181814,9 +181841,9 @@
       "content_shape_changed": false,
       "locations": null,
       "date_range": null,
-      "newest_date": "2026-11-01",
+      "newest_date": "2026-12-01",
       "oldest_date": "2014-12-01",
-      "distinct_dates": 144,
+      "distinct_dates": 145,
       "rows_per_date": {
         "max": 1,
         "mean": 1.0,
@@ -181835,7 +181862,7 @@
       "newest_vehicle_timestamp": null,
       "expected_record_count": 137,
       "record_count_within_tolerance": true,
-      "staleness_days": 35,
+      "staleness_days": 5,
       "staleness_status": "fresh",
       "access_dependency": "direct",
       "freshness_signal": "content-date-parse",
@@ -181848,7 +181875,7 @@
         "mean_days": null,
         "stdev_days": null,
         "threshold_days": 90,
-        "latest_days": 35.0,
+        "latest_days": 5.0,
         "mode": "cadence_fallback"
       },
       "quality_profile": {
@@ -194198,7 +194225,7 @@
     },
     {
       "dataset_id": "dosm_iowrt",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "transport",
       "url": "https://api.data.gov.my/data-catalogue?id=iowrt",
       "status": "stale",
@@ -195026,7 +195053,7 @@
     },
     {
       "dataset_id": "dosm_iowrt_2d",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "transport",
       "url": "https://api.data.gov.my/data-catalogue?id=iowrt_2d",
       "status": "stale",
@@ -195855,7 +195882,7 @@
     },
     {
       "dataset_id": "dosm_ipi",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://api.data.gov.my/data-catalogue?id=ipi",
       "status": "stale",
@@ -196683,7 +196710,7 @@
     },
     {
       "dataset_id": "dosm_ipi_1d",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://api.data.gov.my/data-catalogue?id=ipi_1d",
       "status": "stale",
@@ -198343,7 +198370,7 @@
     },
     {
       "dataset_id": "legal_advisory_branch",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "government_open_data",
       "url": "https://api.data.gov.my/data-catalogue?id=legal_advisory_branch",
       "status": "stale",
@@ -199172,7 +199199,7 @@
     },
     {
       "dataset_id": "legal_advisory_case_type",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "government_open_data",
       "url": "https://api.data.gov.my/data-catalogue?id=legal_advisory_case_type",
       "status": "stale",
@@ -200004,7 +200031,7 @@
     },
     {
       "dataset_id": "legal_advisory_category",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "government_open_data",
       "url": "https://api.data.gov.my/data-catalogue?id=legal_advisory_category",
       "status": "stale",
@@ -200834,7 +200861,7 @@
     },
     {
       "dataset_id": "legal_advisory_subcategory",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "government_open_data",
       "url": "https://api.data.gov.my/data-catalogue?id=legal_advisory_subcategory",
       "status": "stale",
@@ -203322,7 +203349,7 @@
     },
     {
       "dataset_id": "dosm_lfs_month_duration",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://api.data.gov.my/data-catalogue?id=lfs_month_duration",
       "status": "stale",
@@ -204148,7 +204175,7 @@
     },
     {
       "dataset_id": "dosm_lfs_month_sa",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://api.data.gov.my/data-catalogue?id=lfs_month_sa",
       "status": "stale",
@@ -204974,7 +205001,7 @@
     },
     {
       "dataset_id": "dosm_lfs_month_status",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://api.data.gov.my/data-catalogue?id=lfs_month_status",
       "status": "stale",
@@ -205802,7 +205829,7 @@
     },
     {
       "dataset_id": "dosm_lfs_month_youth",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://api.data.gov.my/data-catalogue?id=lfs_month_youth",
       "status": "stale",
@@ -207456,7 +207483,7 @@
     },
     {
       "dataset_id": "dosm_lfs_qtr_sru_age",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://api.data.gov.my/data-catalogue?id=lfs_qtr_sru_age",
       "status": "aging",
@@ -208285,7 +208312,7 @@
     },
     {
       "dataset_id": "dosm_lfs_qtr_sru_sex",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://api.data.gov.my/data-catalogue?id=lfs_qtr_sru_sex",
       "status": "aging",
@@ -209114,7 +209141,7 @@
     },
     {
       "dataset_id": "dosm_lfs_qtr_tru_age",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://api.data.gov.my/data-catalogue?id=lfs_qtr_tru_age",
       "status": "aging",
@@ -209943,7 +209970,7 @@
     },
     {
       "dataset_id": "dosm_lfs_qtr_tru_sex",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://api.data.gov.my/data-catalogue?id=lfs_qtr_tru_sex",
       "status": "aging",
@@ -214086,7 +214113,7 @@
     },
     {
       "dataset_id": "dosm_mineral_extraction",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "environment",
       "url": "https://api.data.gov.my/data-catalogue?id=mineral_extraction",
       "status": "stale",
@@ -217404,7 +217431,7 @@
     },
     {
       "dataset_id": "organ_pledges",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "healthcare",
       "url": "https://api.data.gov.my/data-catalogue?id=organ_pledges",
       "status": "stale",
@@ -218230,7 +218257,7 @@
     },
     {
       "dataset_id": "organ_pledges_state",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "healthcare",
       "url": "https://api.data.gov.my/data-catalogue?id=organ_pledges_state",
       "status": "stale",
@@ -219058,7 +219085,7 @@
     },
     {
       "dataset_id": "passports",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "government_open_data",
       "url": "https://api.data.gov.my/data-catalogue?id=passports",
       "status": "stale",
@@ -219887,7 +219914,7 @@
     },
     {
       "dataset_id": "pekab40_screenings",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "healthcare",
       "url": "https://api.data.gov.my/data-catalogue?id=pekab40_screenings",
       "status": "fresh",
@@ -220713,7 +220740,7 @@
     },
     {
       "dataset_id": "dosm_ppi_1d",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://api.data.gov.my/data-catalogue?id=ppi_1d",
       "status": "aging",
@@ -221542,7 +221569,7 @@
     },
     {
       "dataset_id": "dosm_ppi_sitc",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://api.data.gov.my/data-catalogue?id=ppi_sitc",
       "status": "aging",
@@ -224859,7 +224886,7 @@
     },
     {
       "dataset_id": "dosm_productivity_qtr",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://api.data.gov.my/data-catalogue?id=productivity_qtr",
       "status": "stale",
@@ -226516,7 +226543,7 @@
     },
     {
       "dataset_id": "dosm_sppi",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://api.data.gov.my/data-catalogue?id=sppi",
       "status": "aging",
@@ -227344,7 +227371,7 @@
     },
     {
       "dataset_id": "dosm_sppi_1d",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://api.data.gov.my/data-catalogue?id=sppi_1d",
       "status": "aging",
@@ -228173,7 +228200,7 @@
     },
     {
       "dataset_id": "dosm_sppi_2d",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://api.data.gov.my/data-catalogue?id=sppi_2d",
       "status": "aging",
@@ -233145,7 +233172,7 @@
     },
     {
       "dataset_id": "trnsc_daily_directdebit",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "transport",
       "url": "https://api.data.gov.my/data-catalogue?id=trnsc_daily_directdebit",
       "status": "stale",
@@ -233971,7 +233998,7 @@
     },
     {
       "dataset_id": "trnsc_daily_fpx",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "transport",
       "url": "https://api.data.gov.my/data-catalogue?id=trnsc_daily_fpx",
       "status": "stale",
@@ -234799,7 +234826,7 @@
     },
     {
       "dataset_id": "trnsc_daily_jompay",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "transport",
       "url": "https://api.data.gov.my/data-catalogue?id=trnsc_daily_jompay",
       "status": "stale",
@@ -235625,7 +235652,7 @@
     },
     {
       "dataset_id": "trnsc_daily_san",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "transport",
       "url": "https://api.data.gov.my/data-catalogue?id=trnsc_daily_san",
       "status": "stale",
@@ -236453,7 +236480,7 @@
     },
     {
       "dataset_id": "vaxreg_covid",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "healthcare",
       "url": "https://api.data.gov.my/data-catalogue?id=vaxreg_covid",
       "status": "stale",
@@ -238110,7 +238137,7 @@
     },
     {
       "dataset_id": "almanak_astronomi",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "government_open_data",
       "url": "https://api.data.gov.my/data-catalogue?id=almanak_astronomi",
       "status": "stale",
@@ -238938,7 +238965,7 @@
     },
     {
       "dataset_id": "dosm_arc_dosm",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "government_open_data",
       "url": "https://api.data.gov.my/data-catalogue?id=arc_dosm",
       "status": "aging",
@@ -240600,7 +240627,7 @@
     },
     {
       "dataset_id": "cosmetics_manufacturers",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "healthcare",
       "url": "https://storage.data.gov.my/healthcare/cosmetic_manufacturers.csv",
       "status": "aging",
@@ -242251,7 +242278,7 @@
     },
     {
       "dataset_id": "datasets",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "government_open_data",
       "url": "https://api.data.gov.my/data-catalogue?id=datasets",
       "status": "fresh",
@@ -242260,7 +242287,7 @@
       "request_url": "https://api.data.gov.my/data-catalogue?id=datasets",
       "access_method": "direct curl GET",
       "http_status": 200,
-      "content_length": 163087,
+      "content_length": 163231,
       "last_modified": null,
       "content_freshness_date": "2026-11-13",
       "first_record_timestamp": null,
@@ -243086,7 +243113,7 @@
     },
     {
       "dataset_id": "domains",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "government_open_data",
       "url": "https://api.data.gov.my/data-catalogue?id=domains",
       "status": "stale",
@@ -243915,7 +243942,7 @@
     },
     {
       "dataset_id": "domains_dnssec",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "government_open_data",
       "url": "https://api.data.gov.my/data-catalogue?id=domains_dnssec",
       "status": "stale",
@@ -244744,7 +244771,7 @@
     },
     {
       "dataset_id": "domains_idn",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "government_open_data",
       "url": "https://api.data.gov.my/data-catalogue?id=domains_idn",
       "status": "stale",
@@ -245573,7 +245600,7 @@
     },
     {
       "dataset_id": "domains_ipv6",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "government_open_data",
       "url": "https://api.data.gov.my/data-catalogue?id=domains_ipv6",
       "status": "stale",
@@ -248058,7 +248085,7 @@
     },
     {
       "dataset_id": "dosm_gdp_qtr_nominal_demand_granular",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.dosm.gov.my/gdp/gdp_qtr_nominal_demand_sub.csv",
       "status": "fresh",
@@ -248887,7 +248914,7 @@
     },
     {
       "dataset_id": "dosm_gdp_qtr_nominal_supply_granular",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.dosm.gov.my/gdp/gdp_qtr_nominal_supply_sub.csv",
       "status": "fresh",
@@ -249716,7 +249743,7 @@
     },
     {
       "dataset_id": "dosm_gdp_qtr_real_supply_granular",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.dosm.gov.my/gdp/gdp_qtr_real_supply_sub.csv",
       "status": "fresh",
@@ -250545,7 +250572,7 @@
     },
     {
       "dataset_id": "government_apps",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "government_open_data",
       "url": "https://api.data.gov.my/data-catalogue?id=government_apps",
       "status": "fresh",
@@ -250556,7 +250583,7 @@
       "http_status": 200,
       "content_length": 313208,
       "last_modified": null,
-      "content_freshness_date": "2026-11-26",
+      "content_freshness_date": "2026-12-04",
       "first_record_timestamp": null,
       "registration_format_compatible": null,
       "legacy_registration_count": null,
@@ -250581,12 +250608,12 @@
       "content_shape_changed": false,
       "locations": null,
       "date_range": null,
-      "newest_date": "2026-11-26",
+      "newest_date": "2026-12-04",
       "oldest_date": "2014-12-22",
-      "distinct_dates": 386,
+      "distinct_dates": 389,
       "rows_per_date": {
         "max": 21,
-        "mean": 3.437823834196891,
+        "mean": 3.4138817480719794,
         "min": 1
       },
       "largest_gap_days": 114,
@@ -250606,7 +250633,7 @@
       "newest_vehicle_timestamp": null,
       "expected_record_count": 1360,
       "record_count_within_tolerance": true,
-      "staleness_days": 10,
+      "staleness_days": 2,
       "staleness_status": "fresh",
       "access_dependency": "direct",
       "freshness_signal": "content-date-parse",
@@ -250619,7 +250646,7 @@
         "mean_days": null,
         "stdev_days": null,
         "threshold_days": 90,
-        "latest_days": 10.0,
+        "latest_days": 2.0,
         "mode": "cadence_fallback"
       },
       "quality_profile": {
@@ -251375,7 +251402,7 @@
     },
     {
       "dataset_id": "government_apps_downloads",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "government_open_data",
       "url": "https://api.data.gov.my/data-catalogue?id=government_apps_downloads",
       "status": "fresh",
@@ -251384,9 +251411,9 @@
       "request_url": "https://api.data.gov.my/data-catalogue?id=government_apps_downloads",
       "access_method": "direct curl GET",
       "http_status": 200,
-      "content_length": 32584,
+      "content_length": 32683,
       "last_modified": null,
-      "content_freshness_date": "2026-11-28",
+      "content_freshness_date": "2026-12-05",
       "first_record_timestamp": null,
       "registration_format_compatible": null,
       "legacy_registration_count": null,
@@ -251398,7 +251425,7 @@
       "stations": null,
       "timestamp": null,
       "snapshot_chars": null,
-      "record_count": 324,
+      "record_count": 325,
       "estimated_record_count": null,
       "record_count_estimated": false,
       "incomplete": true,
@@ -251428,7 +251455,7 @@
       "newest_vehicle_timestamp": null,
       "expected_record_count": 573,
       "record_count_within_tolerance": true,
-      "staleness_days": 8,
+      "staleness_days": 1,
       "staleness_status": "fresh",
       "access_dependency": "direct",
       "freshness_signal": "content-date-parse",
@@ -251441,7 +251468,7 @@
         "mean_days": null,
         "stdev_days": null,
         "threshold_days": 90,
-        "latest_days": 8.0,
+        "latest_days": 1.0,
         "mode": "cadence_fallback"
       },
       "quality_profile": {
@@ -252197,7 +252224,7 @@
     },
     {
       "dataset_id": "government_apps_reviews",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "government_open_data",
       "url": "https://api.data.gov.my/data-catalogue?id=government_apps_reviews",
       "status": "fresh",
@@ -252206,9 +252233,9 @@
       "request_url": "https://api.data.gov.my/data-catalogue?id=government_apps_reviews",
       "access_method": "direct curl GET",
       "http_status": 200,
-      "content_length": 212183,
+      "content_length": 212164,
       "last_modified": null,
-      "content_freshness_date": "2026-11-20",
+      "content_freshness_date": "2026-12-01",
       "first_record_timestamp": null,
       "registration_format_compatible": null,
       "legacy_registration_count": null,
@@ -252233,7 +252260,7 @@
       "content_shape_changed": false,
       "locations": null,
       "date_range": null,
-      "newest_date": "2026-11-20",
+      "newest_date": "2026-12-01",
       "oldest_date": "2014-12-19",
       "distinct_dates": 546,
       "rows_per_date": {
@@ -252256,7 +252283,7 @@
       "newest_vehicle_timestamp": null,
       "expected_record_count": 1006,
       "record_count_within_tolerance": true,
-      "staleness_days": 16,
+      "staleness_days": 5,
       "staleness_status": "fresh",
       "access_dependency": "direct",
       "freshness_signal": "content-date-parse",
@@ -252269,7 +252296,7 @@
         "mean_days": null,
         "stdev_days": null,
         "threshold_days": 90,
-        "latest_days": 16.0,
+        "latest_days": 5.0,
         "mode": "cadence_fallback"
       },
       "quality_profile": {
@@ -255504,7 +255531,7 @@
     },
     {
       "dataset_id": "metrics_content",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "government_open_data",
       "url": "https://api.data.gov.my/data-catalogue?id=metrics_content",
       "status": "fresh",
@@ -255513,10 +255540,10 @@
       "request_url": "https://api.data.gov.my/data-catalogue?id=metrics_content",
       "access_method": "direct curl GET",
       "http_status": 200,
-      "content_length": 2422,
+      "content_length": 2484,
       "last_modified": null,
-      "content_freshness_date": "2026-11-01",
-      "first_record_timestamp": "2025-05-01",
+      "content_freshness_date": "2026-12-01",
+      "first_record_timestamp": "2023-09-01",
       "registration_format_compatible": null,
       "legacy_registration_count": null,
       "transition_registration_count": null,
@@ -255527,7 +255554,7 @@
       "stations": null,
       "timestamp": null,
       "snapshot_chars": null,
-      "record_count": 39,
+      "record_count": 40,
       "estimated_record_count": null,
       "record_count_estimated": false,
       "incomplete": false,
@@ -255540,9 +255567,9 @@
       "content_shape_changed": false,
       "locations": null,
       "date_range": null,
-      "newest_date": "2026-11-01",
+      "newest_date": "2026-12-01",
       "oldest_date": "2023-09-01",
-      "distinct_dates": 39,
+      "distinct_dates": 40,
       "rows_per_date": {
         "max": 1,
         "mean": 1.0,
@@ -255561,7 +255588,7 @@
       "newest_vehicle_timestamp": null,
       "expected_record_count": 36,
       "record_count_within_tolerance": true,
-      "staleness_days": 35,
+      "staleness_days": 5,
       "staleness_status": "fresh",
       "access_dependency": "direct",
       "freshness_signal": "content-date-parse",
@@ -255574,7 +255601,7 @@
         "mean_days": null,
         "stdev_days": null,
         "threshold_days": 90,
-        "latest_days": 35.0,
+        "latest_days": 5.0,
         "mode": "cadence_fallback"
       },
       "quality_profile": {
@@ -256330,7 +256357,7 @@
     },
     {
       "dataset_id": "metrics_dataset_cumul",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "government_open_data",
       "url": "https://api.data.gov.my/data-catalogue?id=metrics_dataset_cumul",
       "status": "fresh",
@@ -259628,7 +259655,7 @@
     },
     {
       "dataset_id": "registration_transactions_all",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "other",
       "url": "https://storage.data.gov.my/transportation/vehicles_2026.csv",
       "status": "stale",
@@ -260460,7 +260487,7 @@
     },
     {
       "dataset_id": "registration_transactions_car",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "other",
       "url": "https://storage.data.gov.my/transportation/cars_2026.csv",
       "status": "stale",
@@ -261292,7 +261319,7 @@
     },
     {
       "dataset_id": "registration_transactions_motorcycle",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "other",
       "url": "https://storage.data.gov.my/transportation/motorcycles_2026.csv",
       "status": "stale",
@@ -262124,7 +262151,7 @@
     },
     {
       "dataset_id": "ridership_od_brt_daily",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "transport",
       "url": "https://storage.data.gov.my/transportation/bus/brt_2026_daily.csv",
       "status": "fresh",
@@ -264605,7 +264632,7 @@
     },
     {
       "dataset_id": "usage_metrics",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "government_open_data",
       "url": "https://api.data.gov.my/data-catalogue?id=usage_metrics",
       "status": "fresh",
@@ -265431,7 +265458,7 @@
     },
     {
       "dataset_id": "usage_metrics_openapi",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "government_open_data",
       "url": "https://api.data.gov.my/data-catalogue?id=usage_metrics_openapi",
       "status": "fresh",
@@ -266259,7 +266286,7 @@
     },
     {
       "dataset_id": "usage_metrics_openapi_cumul",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "government_open_data",
       "url": "https://api.data.gov.my/data-catalogue?id=usage_metrics_openapi_cumul",
       "status": "fresh",
@@ -269576,7 +269603,7 @@
     },
     {
       "dataset_id": "gdp_qtr_nominal",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.dosm.gov.my/gdp/gdp_qtr_nominal.csv",
       "status": "fresh",
@@ -270405,7 +270432,7 @@
     },
     {
       "dataset_id": "gdp_qtr_real",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.dosm.gov.my/gdp/gdp_qtr_real.csv",
       "status": "fresh",
@@ -271234,7 +271261,7 @@
     },
     {
       "dataset_id": "lfs_month",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.dosm.gov.my/labour/lfs_month.csv",
       "status": "fresh",
@@ -272066,7 +272093,7 @@
     },
     {
       "dataset_id": "cpi_headline",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://api.data.gov.my/data-catalogue?id=cpi_headline",
       "status": "aging",
@@ -272894,7 +272921,7 @@
     },
     {
       "dataset_id": "trade_headline",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.dosm.gov.my/trade/trade_headline.csv",
       "status": "fresh",
@@ -273722,7 +273749,7 @@
     },
     {
       "dataset_id": "registrations_type_fuel",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "transport",
       "url": "https://api.data.gov.my/data-catalogue?id=registrations_type_fuel",
       "status": "aging",
@@ -274551,7 +274578,7 @@
     },
     {
       "dataset_id": "ridership_headline",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "government_open_data",
       "url": "https://storage.data.gov.my/transportation/ridership_headline.csv",
       "status": "stale",
@@ -275379,7 +275406,7 @@
     },
     {
       "dataset_id": "currency_in_circulation",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "government_open_data",
       "url": "https://api.data.gov.my/data-catalogue?id=currency_in_circulation",
       "status": "stale",
@@ -276207,7 +276234,7 @@
     },
     {
       "dataset_id": "births",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "other",
       "url": "https://api.data.gov.my/data-catalogue?id=births",
       "status": "stale",
@@ -280347,7 +280374,7 @@
     },
     {
       "dataset_id": "federal_finance_qtr",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "government_open_data",
       "url": "https://api.data.gov.my/data-catalogue?id=federal_finance_qtr",
       "status": "aging",
@@ -283661,7 +283688,7 @@
     },
     {
       "dataset_id": "electricity_consumption",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "environment",
       "url": "https://api.data.gov.my/data-catalogue?id=electricity_consumption",
       "status": "stale",
@@ -285318,7 +285345,7 @@
     },
     {
       "dataset_id": "economic_indicators",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://api.data.gov.my/data-catalogue?id=economic_indicators",
       "status": "stale",
@@ -291113,7 +291140,7 @@
     },
     {
       "dataset_id": "bnm_opr",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "government_open_data",
       "url": "https://api.bnm.gov.my/public/opr",
       "status": "reference",
@@ -291935,7 +291962,7 @@
     },
     {
       "dataset_id": "bnm_base_rate",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "government_open_data",
       "url": "https://api.bnm.gov.my/public/base-rate",
       "status": "discontinued",
@@ -292757,7 +292784,7 @@
     },
     {
       "dataset_id": "bnm_kl_usd_myr",
-      "last_checked": "2026-12-06T05:31:15Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "government_open_data",
       "url": "https://api.bnm.gov.my/public/kl-usd-reference-rate",
       "status": "aging",
@@ -295235,7 +295262,7 @@
     },
     {
       "dataset_id": "bnm_interbank_swap",
-      "last_checked": "2026-12-06T05:31:15Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "government_open_data",
       "url": "https://api.bnm.gov.my/public/interbank-swap",
       "status": "aging",
@@ -296057,7 +296084,7 @@
     },
     {
       "dataset_id": "bnm_kijang_emas",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "government_open_data",
       "url": "https://api.bnm.gov.my/public/kijang-emas",
       "status": "aging",
@@ -300178,7 +300205,7 @@
     },
     {
       "dataset_id": "cpi_state",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://api.data.gov.my/data-catalogue?id=cpi_state",
       "status": "aging",
@@ -301007,7 +301034,7 @@
     },
     {
       "dataset_id": "cpi_state_inflation",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://api.data.gov.my/data-catalogue?id=cpi_state_inflation",
       "status": "aging",
@@ -305979,7 +306006,7 @@
     },
     {
       "dataset_id": "gdp_qtr_real_sa",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://api.data.gov.my/data-catalogue?id=gdp_qtr_real_sa",
       "status": "aging",
@@ -316742,7 +316769,7 @@
     },
     {
       "dataset_id": "lfs_qtr",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://api.data.gov.my/data-catalogue?id=lfs_qtr",
       "status": "aging",
@@ -317568,7 +317595,7 @@
     },
     {
       "dataset_id": "lfs_qtr_state",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://api.data.gov.my/data-catalogue?id=lfs_qtr_state",
       "status": "aging",
@@ -320881,7 +320908,7 @@
     },
     {
       "dataset_id": "ppi",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://api.data.gov.my/data-catalogue?id=ppi",
       "status": "aging",
@@ -321709,7 +321736,7 @@
     },
     {
       "dataset_id": "ppi_sop",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://storage.dosm.gov.my/ppi/ppi_sop.csv",
       "status": "fresh",
@@ -322538,7 +322565,7 @@
     },
     {
       "dataset_id": "trade_sitc_1d",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "economy",
       "url": "https://api.data.gov.my/data-catalogue?id=trade_sitc_1d",
       "status": "aging",
@@ -323366,7 +323393,7 @@
     },
     {
       "dataset_id": "kkmnow_blood",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "healthcare",
       "url": "https://raw.githubusercontent.com/MoH-Malaysia/kkmnow-data/main/blood_01_stock_timeseries.parquet",
       "status": "stale",
@@ -324191,7 +324218,7 @@
     },
     {
       "dataset_id": "kkmnow_organ",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "healthcare",
       "url": "https://raw.githubusercontent.com/MoH-Malaysia/kkmnow-data/main/organ_01_timeseries.parquet",
       "status": "stale",
@@ -325016,7 +325043,7 @@
     },
     {
       "dataset_id": "kkmnow_covidnow",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "healthcare",
       "url": "https://raw.githubusercontent.com/MoH-Malaysia/kkmnow-data/main/covidnow_01_timeseries.parquet",
       "status": "stale",
@@ -325841,7 +325868,7 @@
     },
     {
       "dataset_id": "kkmnow_covidepid",
-      "last_checked": "2026-11-29T05:41:26Z",
+      "last_checked": "2026-12-06T05:51:43Z",
       "namespace": "healthcare",
       "url": "https://raw.githubusercontent.com/MoH-Malaysia/kkmnow-data/main/covidepid_01_util.parquet",
       "status": "unknown-freshness",
@@ -325864,13 +325891,13 @@
       "stations": null,
       "timestamp": null,
       "snapshot_chars": null,
-      "record_count": 47,
-      "estimated_record_count": 47,
-      "record_count_estimated": true,
-      "incomplete": true,
-      "column_count": null,
+      "record_count": 16,
+      "estimated_record_count": null,
+      "record_count_estimated": false,
+      "incomplete": false,
+      "column_count": 7,
       "first_row_hash": null,
-      "shape_basis": "untyped",
+      "shape_basis": "parquet-metadata",
       "schema_fingerprint": null,
       "sample_rows": null,
       "active_rows": null,
@@ -325915,7 +325942,7 @@
         "policy_id": "datapulse-quality-readiness/v1",
         "dimensions": {
           "fair": {
-            "state": "unknown",
+            "state": "pass",
             "checks": [
               {
                 "check_id": "fair.catalogue_metadata",
@@ -325963,9 +325990,9 @@
               },
               {
                 "check_id": "fair.shape_metadata",
-                "state": "unknown",
+                "state": "pass",
                 "reason_codes": [
-                  "shape_metadata_missing"
+                  "shape_metadata_observed"
                 ],
                 "evidence_refs": [
                   {
@@ -326008,16 +326035,16 @@
             ],
             "coverage": {
               "applicable": 4,
-              "evaluated": 3,
-              "passed": 3,
+              "evaluated": 4,
+              "passed": 4,
               "failed": 0,
-              "unknown": 1,
+              "unknown": 0,
               "not_applicable": 0
             },
             "reason_codes": [
               "catalogue_metadata_declared",
               "observed_access_signal_present",
-              "shape_metadata_missing",
+              "shape_metadata_observed",
               "reuse_metadata_declared"
             ],
             "evidence_refs": [
@@ -326360,13 +326387,13 @@
             "policy_basis": "datapulse-quality-readiness/v1"
           },
           "reproducibility": {
-            "state": "unknown",
+            "state": "pass",
             "checks": [
               {
                 "check_id": "reproducibility.shape_fingerprint",
-                "state": "unknown",
+                "state": "pass",
                 "reason_codes": [
-                  "shape_fingerprint_missing"
+                  "shape_fingerprint_observed"
                 ],
                 "evidence_refs": [
                   {
@@ -326406,7 +326433,7 @@
                 "check_id": "reproducibility.record_count",
                 "state": "pass",
                 "reason_codes": [
-                  "record_count_estimated"
+                  "record_count_observed"
                 ],
                 "evidence_refs": [
                   {
@@ -326445,16 +326472,16 @@
             ],
             "coverage": {
               "applicable": 4,
-              "evaluated": 3,
-              "passed": 3,
+              "evaluated": 4,
+              "passed": 4,
               "failed": 0,
-              "unknown": 1,
+              "unknown": 0,
               "not_applicable": 0
             },
             "reason_codes": [
-              "shape_fingerprint_missing",
+              "shape_fingerprint_observed",
               "last_checked_declared",
-              "record_count_estimated",
+              "record_count_observed",
               "attestation_ref_declared"
             ],
             "evidence_refs": [
@@ -326655,7 +326682,7 @@
             "policy_basis": "datapulse-quality-readiness/v1"
           }
         },
-        "overall": "indeterminate",
+        "overall": "ready",
         "limitations": [
           "This is an evidence/readiness profile, not a universal quality score, semantic truth claim, certification, or admission decision."
         ]
@@ -326663,7 +326690,7 @@
     },
     {
       "dataset_id": "kkmnow_covidvax",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "healthcare",
       "url": "https://raw.githubusercontent.com/MoH-Malaysia/kkmnow-data/main/covidvax_01_waffle.parquet",
       "status": "unknown-freshness",
@@ -327485,7 +327512,7 @@
     },
     {
       "dataset_id": "kkmnow_pekab40",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "healthcare",
       "url": "https://raw.githubusercontent.com/MoH-Malaysia/kkmnow-data/main/pekab40_01_timeseries.parquet",
       "status": "stale",
@@ -328310,7 +328337,7 @@
     },
     {
       "dataset_id": "kkmnow_bedutil",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "healthcare",
       "url": "https://raw.githubusercontent.com/MoH-Malaysia/kkmnow-data/main/bedutil_01_table_facility.parquet",
       "status": "unknown-freshness",
@@ -344776,7 +344803,7 @@
     },
     {
       "dataset_id": "sg_datagov_taxi_availability",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "transport",
       "url": "https://api.data.gov.sg/v1/transport/taxi-availability",
       "status": "fresh",
@@ -344785,9 +344812,9 @@
       "request_url": "https://api.data.gov.sg/v1/transport/taxi-availability",
       "access_method": "direct curl GET",
       "http_status": 200,
-      "content_length": 79176,
+      "content_length": 81080,
       "last_modified": null,
-      "content_freshness_date": "2026-12-06T03:55:26Z",
+      "content_freshness_date": "2026-12-06T04:20:28Z",
       "first_record_timestamp": null,
       "registration_format_compatible": null,
       "legacy_registration_count": null,
@@ -345598,19 +345625,19 @@
     },
     {
       "dataset_id": "sg_datagov_weather_readings",
-      "last_checked": "2026-12-06T03:58:54Z",
+      "last_checked": "2026-12-06T04:24:05Z",
       "namespace": "weather",
       "url": "https://api.data.gov.sg/v1/environment/air-temperature",
-      "status": "degraded",
+      "status": "fresh",
       "status_reason": null,
       "message": "HTTP 200",
       "request_url": "https://api.data.gov.sg/v1/environment/air-temperature",
       "access_method": "direct curl GET",
       "http_status": 200,
-      "content_length": 1978,
+      "content_length": 1102,
       "last_modified": null,
-      "content_freshness_date": "2026-12-06T03:49:00Z",
-      "first_record_timestamp": "2026-12-06T11:49:00+08:00",
+      "content_freshness_date": "2026-12-06T04:15:00Z",
+      "first_record_timestamp": "2026-12-06T12:15:00+08:00",
       "registration_format_compatible": null,
       "legacy_registration_count": null,
       "transition_registration_count": null,
@@ -345626,12 +345653,12 @@
       "record_count_estimated": false,
       "incomplete": false,
       "column_count": 2,
-      "first_row_hash": "shape-v1:f0a5d8e8806c818fa057d025c7f656d4e159e9607a8128856c444455f5dba781",
+      "first_row_hash": "shape-v1:ff460652b5269c9d7dc04f0703c8babd6d9021aa520bc059edd2f2a356923c9c",
       "shape_basis": "json-array",
       "schema_fingerprint": null,
       "sample_rows": null,
       "active_rows": null,
-      "content_shape_changed": true,
+      "content_shape_changed": false,
       "locations": null,
       "date_range": null,
       "newest_date": "2026-12-06",
