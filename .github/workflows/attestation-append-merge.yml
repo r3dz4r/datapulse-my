@@ -218,13 +218,25 @@ jobs:
           # Auto-merge being armed is not proof that the merge landed. Wait for
           # GitHub to report MERGED before closing any sibling evidence branch.
           for attempt in {1..40}; do
-            state="$(gh pr view "$merged_number" --json state --jq '.state')"
+            pull_request="$(gh pr view "$merged_number" --json state,mergeable,mergeStateStatus,statusCheckRollup)"
+            state="$(jq -r '.state' <<<"$pull_request")"
+            mergeable="$(jq -r '.mergeable // "UNKNOWN"' <<<"$pull_request")"
+            merge_state="$(jq -r '.mergeStateStatus // "UNKNOWN"' <<<"$pull_request")"
             if [[ "$state" == "MERGED" ]]; then
               break
             fi
+            if [[ "$mergeable" == "CONFLICTING" || "$merge_state" == "DIRTY" ]]; then
+              echo "::error title=Append merge blocked by conflict::PR #$merged_number is $state; GitHub reports mergeable=$mergeable, mergeStateStatus=$merge_state."
+              exit 1
+            fi
             if (( attempt == 40 )); then
-              echo "::warning title=Append merge pending::PR #$merged_number has not merged; leaving sibling PRs open."
-              exit 0
+              if jq -e 'any(.statusCheckRollup[]?; .status == "IN_PROGRESS" or .status == "QUEUED" or .conclusion == null)' <<<"$pull_request" >/dev/null; then
+                checks="running"
+              else
+                checks="finished"
+              fi
+              echo "::error title=Append merge did not land::PR #$merged_number state=$state mergeable=$mergeable mergeStateStatus=$merge_state requiredChecks=$checks."
+              exit 1
             fi
             sleep 30
           done
