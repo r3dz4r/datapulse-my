@@ -1,0 +1,48 @@
+{
+  "schema": "datapulse/v1/observation-day",
+  "cycle_date": "2026-12-08",
+  "receipts": [
+    {
+      "payload": {
+        "schema": "datapulse/v1/observation-receipt",
+        "observed_at": "2026-12-08T00:50:46Z",
+        "cycle_date": "2026-12-08",
+        "health_artifact_sha256": "92b3a496b75fc13b8baed859379b250e5527549eca865e938aa656722cbe916d",
+        "artifact_path": "health/latest.json",
+        "artifact_commit": "ab168af5d30590d474047018a34f07902e6038ad",
+        "normalization": "excluded _trust_summary.pipeline_heartbeat_at before canonical hashing",
+        "dataset_count": 448,
+        "freshness_status_counts": {
+          "fresh": 137,
+          "stale": 95,
+          "unknown-freshness": 9,
+          "aging": 157,
+          "degraded": 2,
+          "discontinued": 2,
+          "reference": 43,
+          "unreachable": 3
+        },
+        "verification_profile_version": "257494e9163a37cf68e0c91dc86c81888d61c43ddd9d603c74d8ae421dd361b0",
+        "policy_version": null,
+        "key_id": "ed25519-e075218fa8086893",
+        "sequence_number": 5436,
+        "previous_receipt_id": "af5e0d54d44a54e550913ab12b1ddf1576107f17ab74c877bd03d4652ede346d",
+        "valid_until": "2026-12-09T02:50:46Z",
+        "limitations": [
+          "operator-produced evidence: the observing host signs its own observation at execution time",
+          "timestamps rely on the host clock and are not independently witnessed",
+          "upstream truth is not asserted; freshness statuses reflect this observation only"
+        ],
+        "observer_attestation": {
+          "key_id": "ed25519-a4ac279ec3354508",
+          "signature_base64": "qTjg34A5DeAjhn5thbLD4BI/P+LsGMi2bbBXtvuhFK2YLWlvet2S/akL0e1JblCSEmXnrWqBdCA9oz36qjHKCg==",
+          "signed_at": "2026-12-08T00:50:46Z",
+          "statement_sha256": "ad530a98fc4514814d9e10e2eee773958a58e45bb907b5f1dc9bbc6753d6bab8"
+        }
+      },
+      "receipt_id": "f46eb54a912f64c788939f465eb7468df99aa8ab135afc8fbea9d0e452dd265d",
+      "signature_base64": "FebpZgK6EozkIMW20hWlmglnp5RgNTPJRMWdZTu2N3qVEojLa4kS0k58boNIBLyTF/vp21fw2oV75Qa7QJq7Dw=="
+    }
+  ],
+  "updated_at": "2026-12-08T00:50:46Z"
+}
