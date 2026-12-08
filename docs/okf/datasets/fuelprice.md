@@ -8,7 +8,7 @@ sources:
   - {"id": "mof","resource": "https://api.data.gov.my/data-catalogue?id=fuelprice","title": "Ministry of Finance Malaysia"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-04T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-12-06T16:31:20Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-06T15:51:15Z"}
 status: "stable"
 datapulse:licence: "Open Government Licence (Malaysia)"
 datapulse:attribution: "Ministry of Finance"

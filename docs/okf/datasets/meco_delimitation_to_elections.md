@@ -8,7 +8,7 @@ sources:
   - {"id": "thevesh","resource": "https://raw.githubusercontent.com/Thevesh/paper-meco-maps/main/data/delims_to_elections.csv","title": "Thevesh Theva"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-10-08T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-12-08T04:41:20Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-11-08T04:37:31Z"}
 status: "stable"
 datapulse:licence: "CC0-1.0"
 datapulse:attribution: "Thevesh Theva via github.com/Thevesh/paper-meco-maps"
@@ -26,7 +26,7 @@ MECo Delimitation-to-Elections Lookup is published by Thevesh Theva and tracked 
 
 - `column_count`: `6`
 - `first_row_hash`: `shape-v1:e25f45bfea0d2cdd3174467f557e3cf4fc898ef0524f65a91a1b04984c53d3bd`
-- `record_count`: `212`
+- `record_count`: `210`
 
 # Quirks
 
