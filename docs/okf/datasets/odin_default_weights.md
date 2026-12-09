@@ -8,7 +8,7 @@ sources:
   - {"id": "odin","resource": "https://odin-aim.akroninc.net/api/api/client/GetDefaultWeights","title": "Open Data Watch"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-10-04T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-11-08T16:36:56Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-08T17:01:21Z"}
 status: "stable"
 datapulse:licence: "CC-BY-4.0"
 datapulse:attribution: "Open Data Watch -- Open Data Inventory (ODIN), https://odin.opendatawatch.com. Licensed under CC BY 4.0."
