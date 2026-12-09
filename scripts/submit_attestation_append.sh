@@ -209,6 +209,15 @@ path_output="$(python3 scripts/verify_attestation_append.py --base origin/main -
 readarray -t paths <<<"$path_output"
 (( ${#paths[@]} )) || { write_noop_result; exit 0; }
 parent_head="$(git show "$new_base:attestations/chain-index.json" | jq -er '.current_head | select(type == "string" and test("^[0-9a-f]{64}$"))')"
+# chain-index.json is a projection refreshed after acceptance, so it can lag an
+# accepted append. If main already records a successor for this parent, the
+# candidate is dead on arrival and writing its record would overwrite accepted
+# evidence. Refuse; a run after the projection refresh cuts from the new head.
+accepted_successor="$(git ls-tree --name-only "$new_base" -- "attestations/successors/$parent_head.json")"
+if [[ -n "$accepted_successor" ]]; then
+  echo "Refusing append submission: accepted head $parent_head already has a successor at $new_base; accepted projections have not been refreshed." >&2
+  exit 1
+fi
 successor_path="$(write_successor_record "$parent_head" "$head")"
 paths+=("$successor_path")
 git config user.name github-actions[bot]
