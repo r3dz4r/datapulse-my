@@ -14,6 +14,13 @@ consumers kept resolving a superseded entry. Publishing above `3.4.6` is the onl
 registry provides. All earlier releases remain tagged and published; only the numbering continues
 from this point.
 
+## [3.70.13](https://github.com/r3dz4r/datapulse-my/compare/v3.70.12...v3.70.13) (2026-12-09)
+
+
+### Bug Fixes
+
+* **attestations:** supersede appends that lost the successor CAS; land newest live ([#5067](https://github.com/r3dz4r/datapulse-my/issues/5067)) ([03043c2](https://github.com/r3dz4r/datapulse-my/commit/03043c2f356031af74a2c6ec18a8fe04a2312437))
+
 ## [3.70.12](https://github.com/r3dz4r/datapulse-my/compare/v3.70.11...v3.70.12) (2026-12-09)
 
 
