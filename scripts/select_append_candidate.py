@@ -66,13 +66,18 @@ def _immutable_files(pull_request: dict[str, object]) -> dict[str, str] | None:
 
 
 def select_append_candidate(pull_requests: list[dict[str, object]]) -> int | None:
-    """Return the oldest append PR number, breaking timestamp ties by number."""
+    """Return the oldest append PR number, breaking timestamp ties by number.
+
+    Mergeability must be a positive verdict. GitHub computes it lazily, so an
+    uncomputed UNKNOWN (or a missing field) fails closed: admitting it lets a
+    conflicting append wedge every newer append behind it.
+    """
     candidates = [
         pull_request
         for pull_request in pull_requests
         if str(pull_request["headRefName"]).startswith("attestation/append-")
         and str(pull_request.get("state", "OPEN")).upper() == "OPEN"
-        and pull_request.get("mergeable") != "CONFLICTING"
+        and pull_request.get("mergeable") in {"MERGEABLE"}
         and not any(
             str(check.get("conclusion") or check.get("state")) in {
                 "FAILURE", "ERROR", "CANCELLED", "TIMED_OUT", "ACTION_REQUIRED", "STARTUP_FAILURE"}
