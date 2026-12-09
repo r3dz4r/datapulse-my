@@ -1115,6 +1115,19 @@ jobs:
           if (( status == 0 )); then printf 'verified\n' > "$comparison/verified"; fi
           exit "$status"
 
+      # stale-recovery: this run's own selected and verified accepted report is
+      # the primary upstream evidence; the served identity becomes a cross-check.
+      # Absence (selection refused, sign_health skipped, partial re-run) matches
+      # no artifact and downloads nothing, so the gate below refuses as before.
+      # The pattern is the exact name; merge-multiple keeps the deploy's layout.
+      - name: Download this run's accepted report for stale-recovery
+        if: always()
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: sigstore-health-${{ github.run_id }}-${{ github.run_attempt }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/sigstore-publication
+
       - name: Measure canonical production report age
         if: always()
         run: |
@@ -1169,8 +1182,130 @@ jobs:
               raise ValueError('served snapshot or binding disagrees with publication identity')
           (report / 'health.json').write_bytes(content)
           PY
-          python3 scripts/select_accepted_health.py --measure-age \
-            --health "$report/health.json" --binding "$report/binding.json"
+          status=0
+          served_measure="$(python3 scripts/select_accepted_health.py --measure-age \
+            --health "$report/health.json" --binding "$report/binding.json")" || status=$?
+          printf '%s\n' "$served_measure"
+          if (( status != 0 )); then
+            # stale-recovery: the deploy is the only writer of the served identity,
+            # so a stale served identity alone cannot tell "publishing is broken"
+            # from "the last publish failed and this run is the repair". Recover
+            # only when ALL hold: (a) the served identity is older than the
+            # unchanged 36h policy; (b) this run's accepted report is newer than
+            # it; (c) that report passes this run's verification: the same age
+            # policy and the same identity/binding cross-check the served bytes
+            # face. Otherwise the original refusal, message and exit code stand.
+            # The terminal gate still requires deploy=success, so nothing passes
+            # by publishing nothing.
+            fresh="$RUNNER_TEMP/sigstore-publication"
+            fresh_status=absent
+            fresh_measure=""
+            if [[ -s "$fresh/publication-identity.json" && -s "$fresh/health/latest.json" \
+                  && -s "$fresh/attestations/latest/binding.json" ]]; then
+              fresh_status=0
+              fresh_measure="$(GITHUB_STEP_SUMMARY='' python3 scripts/select_accepted_health.py --measure-age \
+                --health "$fresh/health/latest.json" --binding "$fresh/attestations/latest/binding.json")" \
+                || fresh_status=$?
+            fi
+            recovery=0
+            SERVED_MEASURE="$served_measure" FRESH_MEASURE="$fresh_measure" FRESH_STATUS="$fresh_status" \
+              python3 - "$report" "$fresh" <<'PY' || recovery=$?
+          import hashlib
+          import json
+          import os
+          from datetime import datetime
+          from pathlib import Path
+          import sys
+
+          report, fresh = Path(sys.argv[1]), Path(sys.argv[2])
+
+          def verdict(text):
+              for line in reversed(text.splitlines()):
+                  try:
+                      value = json.loads(line)
+                  except ValueError:
+                      continue
+                  if isinstance(value, dict) and 'report_age_status' in value:
+                      return value
+              return None
+
+          def instant(value):
+              moment = datetime.fromisoformat(value.replace('Z', '+00:00'))
+              if moment.tzinfo is None:
+                  raise ValueError(f'timestamp without UTC offset: {value}')
+              return moment
+
+          failed = []
+          served_identity = json.loads((report / 'identity.json').read_bytes())
+          served = verdict(os.environ['SERVED_MEASURE'])
+          # (a) Stale is a measured expiry past the bound, never a refusal or a future clock.
+          if served is None:
+              failed.append('(a) served_identity_not_stale: served report measurement refused; no age verdict to recover from')
+          else:
+              ages = [served['observation_age_seconds'], served['envelope_age_seconds']]
+              if not (served['report_age_status'] == 'expired' and min(ages) >= 0
+                      and max(ages) > served['max_age_seconds']):
+                  failed.append(f"(a) served_identity_not_stale: status={served['report_age_status']} "
+                                f"observation_age_seconds={ages[0]} envelope_age_seconds={ages[1]} "
+                                f"max_age_seconds={served['max_age_seconds']}")
+          fresh_present = os.environ['FRESH_STATUS'] != 'absent'
+          # (b) A newer report from this run; never the served bytes re-presented.
+          if not fresh_present:
+              failed.append('(b) fresh_report_not_newer: this run has no accepted report '
+                            '(no sigstore-health artifact for this run attempt)')
+          else:
+              try:
+                  fresh_identity = json.loads((fresh / 'publication-identity.json').read_bytes())
+                  newer = (instant(fresh_identity['observed_at']) > instant(served_identity['observed_at'])
+                           and instant(fresh_identity['published_at']) >= instant(served_identity['published_at']))
+                  detail = (f"fresh observed_at={fresh_identity['observed_at']} published_at={fresh_identity['published_at']}; "
+                            f"served observed_at={served_identity['observed_at']} published_at={served_identity['published_at']}")
+              except (ValueError, KeyError, TypeError, AttributeError) as error:
+                  newer, detail = False, f'unreadable clocks: {error!r}'
+              if not newer:
+                  failed.append(f'(b) fresh_report_not_newer: {detail}')
+          # (c) This run's verification, re-run on the exact bytes it would publish.
+          if not fresh_present:
+              failed.append('(c) fresh_report_unverified: no accepted report from this run to verify')
+          else:
+              problems = []
+              fresh_verdict = verdict(os.environ['FRESH_MEASURE'])
+              if os.environ['FRESH_STATUS'] != '0' or fresh_verdict is None \
+                      or fresh_verdict['report_age_status'] != 'current':
+                  problems.append(f"age policy exit {os.environ['FRESH_STATUS']} "
+                                  f"status={fresh_verdict['report_age_status'] if fresh_verdict else 'refused'}")
+              try:
+                  content = (fresh / 'health/latest.json').read_bytes()
+                  identity = json.loads((fresh / 'publication-identity.json').read_bytes())
+                  binding = json.loads((fresh / 'attestations/latest/binding.json').read_bytes())['payload']
+                  if (hashlib.sha256(content).hexdigest() != identity['health_sha256']
+                          or binding['ed25519']['chain_head'] != identity['accepted_chain_head']
+                          or binding['health']['observed_at'] != identity['observed_at']
+                          or binding['published_at'] != identity['published_at']):
+                      problems.append('fresh snapshot or binding disagrees with its publication identity')
+              except (ValueError, KeyError, TypeError, OSError) as error:
+                  problems.append(f'fresh identity unreadable: {error!r}')
+              if problems:
+                  failed.append('(c) fresh_report_unverified: ' + '; '.join(problems))
+          if failed:
+              for cause in failed:
+                  print(f'stale-recovery: declined: {cause}')
+              raise SystemExit(1)
+          message = (f"stale-recovery: applied: served identity observed_at={served_identity['observed_at']} "
+                     f"is past the 36h policy; this run's verified accepted report observed_at="
+                     f"{fresh_identity['observed_at']} published_at={fresh_identity['published_at']} supersedes it")
+          print(f'::warning title=Accepted report stale-recovery::{message}')
+          if os.environ.get('GITHUB_STEP_SUMMARY'):
+              with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as summary:
+                  summary.write(f'Report age (36h policy): {message}.\n')
+          PY
+            if (( recovery != 0 )); then
+              exit "$status"
+            fi
+            # stale-recovery: proof names its path; deploy=success is still required downstream.
+            printf 'stale-recovery\n' > "$report/verified"
+            exit 0
+          fi
           # Only verified fetched bytes and a passing age policy can mint this proof.
           printf 'verified\n' > "$report/verified"
 
