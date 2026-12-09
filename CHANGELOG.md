@@ -14,6 +14,13 @@ consumers kept resolving a superseded entry. Publishing above `3.4.6` is the onl
 registry provides. All earlier releases remain tagged and published; only the numbering continues
 from this point.
 
+## [3.70.11](https://github.com/r3dz4r/datapulse-my/compare/v3.70.10...v3.70.11) (2026-12-09)
+
+
+### Bug Fixes
+
+* **deploy:** add stale-recovery path to the served report age gate ([#5043](https://github.com/r3dz4r/datapulse-my/issues/5043)) ([6ef6c0f](https://github.com/r3dz4r/datapulse-my/commit/6ef6c0fad1232dc0c1997a0f5d3283a98e3c3866))
+
 ## [3.70.10](https://github.com/r3dz4r/datapulse-my/compare/v3.70.9...v3.70.10) (2026-12-07)
 
 
