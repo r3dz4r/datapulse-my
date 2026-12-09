@@ -8,7 +8,7 @@ sources:
   - {"id": "thevesh","resource": "https://raw.githubusercontent.com/Thevesh/paper-meco-results/main/data/lookup_party_succession.csv","title": "Thevesh Theva"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-10-04T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-11-08T04:37:31Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-08T05:01:19Z"}
 status: "stable"
 datapulse:licence: "CC0-1.0"
 datapulse:attribution: "Thevesh Theva via github.com/Thevesh/paper-meco-results"
@@ -26,7 +26,7 @@ MECo Party Succession Lookup is published by Thevesh Theva and tracked by DataPu
 
 - `column_count`: `5`
 - `first_row_hash`: `shape-v1:d0ec2522a2ce90cf4415bcd23cb272a5ae4a3b6ad2989a112c125d1050820c48`
-- `record_count`: `55`
+- `record_count`: `56`
 
 # Quirks
 
