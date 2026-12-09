@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import subprocess
@@ -43,6 +44,52 @@ def test_nothing_to_append_writes_noop_result(tmp_path: Path) -> None:
     )
     assert result.returncode == 0, result.stdout + result.stderr
     assert result_file.read_text().split() == ["noop", "-", "0"]
+
+
+def test_append_onto_an_already_succeeded_head_is_refused(tmp_path: Path) -> None:
+    """chain-index.json lags acceptance; a dead-on-arrival append is not filed."""
+    root, key = fixture_root(tmp_path / "repo")
+    scripts = root / "scripts"
+    scripts.mkdir()
+    for name in (
+        "verify_attestation_append.py", "attestation_fetch_refs.py", "attestation_sets.py",
+        "verify_attestation_binding.py", "attestation_commit_back.py", "gen_attestations.py",
+    ):
+        shutil.copyfile(ROOT / "scripts" / name, scripts / name)
+    ga.generate(root, key, datetime(2026, 8, 15, 1, tzinfo=timezone.utc))
+    _git(root, "init", "-b", "main")
+    _git(root, "config", "user.name", "Test")
+    _git(root, "config", "user.email", "test@example.test")
+    _git(root, "add", "attestations", ".attestations", "docs", "scripts", "datapulse.json", "health")
+    _git(root, "commit", "-m", "accepted fixture")
+    parent = json.loads((root / "attestations/chain-index.json").read_text())["current_head"]
+    accepted = root / "attestations/successors" / f"{parent}.json"
+    accepted.parent.mkdir(parents=True, exist_ok=True)
+    record = json.dumps({"parent": parent, "child": "e" * 64}) + "\n"
+    accepted.write_text(record, encoding="utf-8")
+    _git(root, "add", "attestations/successors")
+    _git(root, "commit", "-m", "accept a successor before projections refresh")
+    remote = tmp_path / "origin.git"
+    _git(tmp_path, "clone", "--bare", str(root), str(remote))
+    _git(root, "remote", "add", "origin", str(remote))
+    ga.generate(root, key, datetime(2026, 8, 16, 1, tzinfo=timezone.utc))
+
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    gh = bin_dir / "gh"
+    gh.write_text("#!/bin/sh\necho \"$*\" >> \"$GH_CALLS\"\nexit 1\n")
+    gh.chmod(0o755)
+    env = {**os.environ, "PATH": str(bin_dir) + os.pathsep + os.environ["PATH"],
+           "GH_CALLS": str(tmp_path / "gh-calls"), "DATAPULSE_ALLOW_UNWITNESSED_PUBLICATION": "1"}
+    result = subprocess.run(
+        ["bash", str(ROOT / "scripts/submit_attestation_append.sh")], cwd=root,
+        env=env, capture_output=True, text=True,
+    )
+    assert result.returncode != 0
+    assert f"accepted head {parent} already has a successor" in result.stderr
+    assert accepted.read_text(encoding="utf-8") == record
+    assert _git(remote, "for-each-ref", "--format=%(refname)", "refs/heads") == "refs/heads/main"
+    assert not (tmp_path / "gh-calls").exists()
 
 
 @pytest.mark.parametrize("advance_chain", [False, True])

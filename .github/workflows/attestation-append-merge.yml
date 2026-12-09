@@ -85,7 +85,7 @@ jobs:
           app-id: ${{ secrets.RELEASE_APP_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
 
-      - name: Select oldest open append pull request
+      - name: Select newest live append pull request
         id: candidate
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
@@ -158,7 +158,7 @@ jobs:
           selected_head="$(jq -r --argjson number "$number" \
             '.[] | select(.number == $number) | .headRefName' "$pull_requests")"
           if [[ "$GITHUB_EVENT_NAME" == "push" && "$selected_head" != "$GITHUB_REF_NAME" ]]; then
-            echo "Waiting append $GITHUB_REF_NAME; oldest append is #$number ($selected_head)."
+            echo "Waiting append $GITHUB_REF_NAME; selected append is #$number ($selected_head)."
             exit 0
           fi
           echo "Selected pull request #$number for $selected_head."
@@ -306,4 +306,89 @@ jobs:
                ! gh pr close "$sibling"; then
               echo "::warning title=Sibling close failed::Could not close superseded PR #$sibling; merge #$merged_number succeeded."
             fi
+          done
+
+      # Each append adds attestations/successors/<parent>.json, a single-successor
+      # compare-and-swap. Once main holds a different record at that path the
+      # append can never merge, and re-signing it needs the CI-only key, so it
+      # stops being a candidate: comment, close, keep the branch as evidence.
+      # Runs last so it never delays the live candidate, and fails open.
+      - name: Supersede appends that lost the successor race
+        if: ${{ !cancelled() }}
+        timeout-minutes: 8
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          pull_requests="${RUNNER_TEMP}/append-prs.json"
+          if [[ ! -s "$pull_requests" ]] || ! jq -e 'type == "array"' "$pull_requests" >/dev/null 2>&1; then
+            echo "No append listing from candidate selection; nothing to supersede."
+            exit 0
+          fi
+          # Bounded: at most 4 calls per append, each capped. 5 * 4 * 20s = 400s,
+          # inside the 480s step timeout. Remaining appends wait for the next run.
+          max_checked="${STALE_MAX_CHECKED:-5}"
+          call_seconds="${STALE_CALL_SECONDS:-20}"
+          # Only a positive CONFLICTING verdict is examined; UNKNOWN never closes.
+          mapfile -t conflicting < <(jq -r '.[]
+            | select((.headRefName | startswith("attestation/append-"))
+              and ((.state // "OPEN") | ascii_upcase) == "OPEN"
+              and .mergeable == "CONFLICTING")
+            | .number' "$pull_requests" | head -n "$max_checked")
+          if (( ${#conflicting[@]} == 0 )); then
+            echo "No conflicting append pull request to examine."
+            exit 0
+          fi
+
+          rows="${RUNNER_TEMP}/append-stale-rows.json"
+          accepted="${RUNNER_TEMP}/append-accepted-successors.json"
+          printf '[]\n' > "$rows"
+          printf '{}\n' > "$accepted"
+          for pr in "${conflicting[@]}"; do
+            if ! pages="$(timeout "$call_seconds" gh api --paginate --slurp \
+                "repos/${GH_REPO}/pulls/${pr}/files?per_page=100")" \
+               || ! successors="$(jq -c '[.[][]
+                   | select(.filename | startswith("attestations/successors/"))
+                   | {filename, sha, status}]' <<<"$pages")"; then
+              echo "::warning title=Append files unreadable::Keeping #$pr open; its file list could not be read."
+              continue
+            fi
+            path="$(jq -r 'if length == 1 then .[0].filename else empty end' <<<"$successors")"
+            if [[ ! "$path" =~ ^attestations/successors/[0-9a-f]{64}\.json$ ]]; then
+              echo "Keeping #$pr open: it does not add exactly one successor record."
+              continue
+            fi
+            if blob="$(timeout "$call_seconds" gh api "repos/${GH_REPO}/contents/${path}?ref=main" --jq .sha 2>&1)" \
+               && [[ "$blob" =~ ^[0-9a-f]{40}$ ]]; then
+              jq --arg path "$path" --arg blob "$blob" '. + {($path): $blob}' "$accepted" > "${accepted}.next"
+              mv "${accepted}.next" "$accepted"
+            elif grep -qF 'HTTP 404' <<<"$blob"; then
+              echo "Keeping #$pr open: main has no successor record at $path."
+              continue
+            else
+              echo "::warning title=Accepted successor unreadable::Keeping #$pr open; could not read $path on main."
+              continue
+            fi
+            jq --argjson number "$pr" --argjson files "$successors" --slurpfile kept "$rows" \
+              '$kept[0] + [.[] | select(.number == $number) | .files = $files]' \
+              "$pull_requests" > "${rows}.next"
+            mv "${rows}.next" "$rows"
+          done
+
+          stale="$(python3 scripts/select_append_candidate.py "$rows" --stale-against "$accepted")"
+          if [[ -z "$stale" ]]; then
+            echo "No append lost the successor race."
+            exit 0
+          fi
+          for pr in $stale; do
+            path="$(jq -r --argjson number "$pr" '.[] | select(.number == $number) | .files[0].filename' "$rows")"
+            blob="$(jq -r --arg path "$path" '.[$path]' "$accepted")"
+            body="Superseded: main already records a different successor at \`$path\` (blob $blob). This append extends an accepted head that has moved on, so it can never merge, and re-signing it needs the CI-only key. The next producer run cuts a fresh set from current main. Nothing was rewritten; the branch is kept as evidence."
+            if ! timeout "$call_seconds" gh pr comment "$pr" --body "$body" || \
+               ! timeout "$call_seconds" gh pr close "$pr"; then
+              echo "::warning title=Stale append close failed::Could not close stale append #$pr; it stays open and unmergeable."
+              continue
+            fi
+            echo "Closed stale append #$pr; $path on main is blob $blob."
           done
