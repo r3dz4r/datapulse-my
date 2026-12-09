@@ -121,6 +121,35 @@ jobs:
             exit 0
           fi
 
+          # gh pr list reports GitHub's lazily computed mergeability, so a row
+          # never computed reads UNKNOWN. The selector admits only MERGEABLE;
+          # gh pr view forces computation, so resolve the rest with a bounded
+          # poll. A row still unresolved stays as listed and the selector skips it.
+          resolve_attempts="${MERGEABLE_MAX_ATTEMPTS:-5}"
+          resolve_seconds="${MERGEABLE_RETRY_SECONDS:-5}"
+          for (( attempt = 1; attempt <= resolve_attempts; attempt++ )); do
+            unresolved="$(jq -r '.[]
+              | select((.headRefName | startswith("attestation/append-"))
+                and ((.state // "OPEN") | ascii_upcase) == "OPEN"
+                and .mergeable != "MERGEABLE" and .mergeable != "CONFLICTING")
+              | .number' "$pull_requests")"
+            if [[ -z "$unresolved" ]]; then
+              break
+            fi
+            if (( attempt > 1 )); then
+              sleep "$resolve_seconds"
+            fi
+            for pr in $unresolved; do
+              verdict="$(gh pr view "$pr" --json mergeable | jq -r '.mergeable // "UNKNOWN"')"
+              if [[ "$verdict" == "MERGEABLE" || "$verdict" == "CONFLICTING" ]]; then
+                jq --argjson number "$pr" --arg verdict "$verdict" \
+                  'map(if .number == $number then .mergeable = $verdict else . end)' \
+                  "$pull_requests" > "${pull_requests}.resolved"
+                mv "${pull_requests}.resolved" "$pull_requests"
+              fi
+            done
+          done
+
           number="$(python3 scripts/select_append_candidate.py "$pull_requests")"
           if [[ -z "$number" ]]; then
             echo "No eligible attestation append pull request; waiting for compatible evidence and checks."

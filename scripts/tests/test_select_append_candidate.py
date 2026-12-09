@@ -36,8 +36,10 @@ def test_append_day_matches_producer_title() -> None:
     assert _append_day({"title": _produced_title(day)}) == day
 
 
-def _pull_request(number: int, head: str, created_at: str) -> dict[str, object]:
-    return {"number": number, "headRefName": head, "createdAt": created_at}
+def _pull_request(
+    number: int, head: str, created_at: str, mergeable: str = "MERGEABLE"
+) -> dict[str, object]:
+    return {"number": number, "headRefName": head, "createdAt": created_at, "mergeable": mergeable}
 
 
 def _select(rows: list[dict[str, object]], *, path: Path | None = None) -> subprocess.CompletedProcess[str]:
@@ -147,6 +149,31 @@ def test_conflicting_or_failed_append_does_not_starve_compatible_evidence() -> N
     assert _select(rows).stdout == "3\n"
 
 
+def test_unknown_mergeability_is_not_selectable() -> None:
+    rows = [
+        _pull_request(4898, "attestation/append-a", "2026-12-06T03:31:29Z", "UNKNOWN"),
+        _pull_request(4984, "attestation/append-b", "2026-12-08T03:28:37Z"),
+        _pull_request(5040, "attestation/append-c", "2026-12-09T03:30:35Z"),
+    ]
+    result = _select(rows)
+    assert (result.returncode, result.stdout, result.stderr) == (0, "4984\n", "")
+
+
+def test_mergeability_requires_a_positive_verdict() -> None:
+    def only(row: dict[str, object]) -> str:
+        return _select([row]).stdout
+
+    assert only(_pull_request(1, "attestation/append-clean", "2026-10-09T00:01:00Z")) == "1\n"
+    assert only(_pull_request(2, "attestation/append-conflict", "2026-10-09T00:01:00Z", "CONFLICTING")) == ""
+    missing = _pull_request(3, "attestation/append-missing", "2026-10-09T00:01:00Z")
+    del missing["mergeable"]
+    assert only(missing) == ""
+    assert only({**_pull_request(4, "attestation/append-closed", "2026-10-09T00:01:00Z"), "state": "CLOSED"}) == ""
+    assert only(_pull_request(5, "session/other", "2026-10-09T00:01:00Z")) == ""
+    assert only({**_pull_request(6, "attestation/append-failed", "2026-10-09T00:01:00Z"),
+                 "statusCheckRollup": [{"conclusion": "FAILURE"}]}) == ""
+
+
 def test_append_merge_workflow_push_trigger_and_shape() -> None:
     workflow = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
     triggers = workflow.get("on", workflow.get(True, {}))
@@ -200,20 +227,34 @@ def test_accepted_append_retriggers_pages_deploy() -> None:
 
 
 def _run_candidate_step(
-    tmp_path: Path, rows: list[dict[str, object]], *, event: str, ref: str
+    tmp_path: Path, rows: list[dict[str, object]], *, event: str, ref: str,
+    views: dict[int, str] | None = None,
 ) -> tuple[subprocess.CompletedProcess[str], Path]:
     workflow = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
     step = next(step for step in workflow["jobs"]["merge"]["steps"] if step.get("id") == "candidate")
     bin_path = tmp_path / "bin"
     bin_path.mkdir()
     gh = bin_path / "gh"
-    gh.write_text('#!/bin/sh\nprintf "%s\\n" "$FAKE_PR_LIST"\n', encoding="utf-8")
+    gh.write_text(
+        '#!/bin/sh\n'
+        'if [ "$1 $2" = "pr view" ]; then\n'
+        '  printf "%s\\n" "$3" >> "$FAKE_PR_VIEW_LOG"\n'
+        '  printf "%s\\n" "$FAKE_PR_VIEW" | jq -c --arg n "$3" \'{mergeable: .[$n]}\'\n'
+        '  exit 0\n'
+        'fi\n'
+        'printf "%s\\n" "$FAKE_PR_LIST"\n',
+        encoding="utf-8",
+    )
     gh.chmod(0o755)
     output = tmp_path / "github-output"
     env = {
         **os.environ,
         "PATH": f"{bin_path}:{os.environ['PATH']}",
         "FAKE_PR_LIST": json.dumps(rows),
+        "FAKE_PR_VIEW": json.dumps({str(number): value for number, value in (views or {}).items()}),
+        "FAKE_PR_VIEW_LOG": str(tmp_path / "pr-view.log"),
+        "MERGEABLE_MAX_ATTEMPTS": "3",
+        "MERGEABLE_RETRY_SECONDS": "0",
         "RUNNER_TEMP": str(tmp_path),
         "GITHUB_EVENT_NAME": event,
         "GITHUB_REF_NAME": ref,
@@ -267,3 +308,56 @@ def test_push_for_later_append_waits_without_arming(tmp_path: Path) -> None:
         "oldest append is #30 (attestation/append-older).\n"
     )
     assert not output.exists()
+
+
+def test_candidate_step_resolves_unknown_mergeability(tmp_path: Path) -> None:
+    rows = [
+        _pull_request(30, "attestation/append-older", "2026-10-09T00:01:00Z", "UNKNOWN"),
+        _pull_request(31, "attestation/append-newer", "2026-10-09T00:02:00Z"),
+    ]
+    result, output = _run_candidate_step(
+        tmp_path, rows, event="schedule", ref="main", views={30: "MERGEABLE"}
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout == "Selected pull request #30 for attestation/append-older.\n"
+    assert output.read_text(encoding="utf-8") == "number=30\n"
+    assert (tmp_path / "pr-view.log").read_text(encoding="utf-8") == "30\n"
+    resolved = json.loads((tmp_path / "append-prs.json").read_text(encoding="utf-8"))
+    assert [row["mergeable"] for row in resolved] == ["MERGEABLE", "MERGEABLE"]
+
+
+def test_candidate_step_skips_append_resolved_as_conflicting(tmp_path: Path) -> None:
+    rows = [
+        _pull_request(30, "attestation/append-older", "2026-10-09T00:01:00Z", "UNKNOWN"),
+        _pull_request(31, "attestation/append-newer", "2026-10-09T00:02:00Z"),
+    ]
+    result, output = _run_candidate_step(
+        tmp_path, rows, event="schedule", ref="main", views={30: "CONFLICTING"}
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout == "Selected pull request #31 for attestation/append-newer.\n"
+    assert output.read_text(encoding="utf-8") == "number=31\n"
+    assert (tmp_path / "pr-view.log").read_text(encoding="utf-8") == "30\n"
+
+
+def test_candidate_step_unresolved_mergeability_stays_unknown(tmp_path: Path) -> None:
+    workflow = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+    step = next(step for step in workflow["jobs"]["merge"]["steps"] if step.get("id") == "candidate")
+    attempts = re.search(r"MERGEABLE_MAX_ATTEMPTS:-([0-9]+)", step["run"])
+    seconds = re.search(r"MERGEABLE_RETRY_SECONDS:-([0-9]+)", step["run"])
+    assert attempts is not None and seconds is not None
+    assert (int(attempts.group(1)) - 1) * int(seconds.group(1)) <= 60
+
+    rows = [
+        _pull_request(30, "attestation/append-older", "2026-10-09T00:01:00Z", "UNKNOWN"),
+        _pull_request(31, "attestation/append-newer", "2026-10-09T00:02:00Z"),
+    ]
+    result, output = _run_candidate_step(
+        tmp_path, rows, event="schedule", ref="main", views={30: "UNKNOWN"}
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout == "Selected pull request #31 for attestation/append-newer.\n"
+    assert output.read_text(encoding="utf-8") == "number=31\n"
+    assert (tmp_path / "pr-view.log").read_text(encoding="utf-8") == "30\n30\n30\n"
+    resolved = json.loads((tmp_path / "append-prs.json").read_text(encoding="utf-8"))
+    assert resolved[0]["mergeable"] == "UNKNOWN"
