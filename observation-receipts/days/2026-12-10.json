@@ -1,0 +1,48 @@
+{
+  "schema": "datapulse/v1/observation-day",
+  "cycle_date": "2026-12-10",
+  "receipts": [
+    {
+      "payload": {
+        "schema": "datapulse/v1/observation-receipt",
+        "observed_at": "2026-12-10T00:47:01Z",
+        "cycle_date": "2026-12-10",
+        "health_artifact_sha256": "0daaccd77ac8a6300b60aa12766ec176ea44e6db3f575ac1628072532543a90f",
+        "artifact_path": "health/latest.json",
+        "artifact_commit": "b10a47eeea23b73540c343b0fb83a38999f3ee4a",
+        "normalization": "excluded _trust_summary.pipeline_heartbeat_at before canonical hashing",
+        "dataset_count": 448,
+        "freshness_status_counts": {
+          "fresh": 139,
+          "stale": 94,
+          "unknown-freshness": 9,
+          "aging": 157,
+          "degraded": 1,
+          "discontinued": 2,
+          "reference": 43,
+          "unreachable": 3
+        },
+        "verification_profile_version": "257494e9163a37cf68e0c91dc86c81888d61c43ddd9d603c74d8ae421dd361b0",
+        "policy_version": null,
+        "key_id": "ed25519-e075218fa8086893",
+        "sequence_number": 5546,
+        "previous_receipt_id": "3beae1ec7baaef3be2b98bd95a33192b694cf45f2a7e66ddc9df0ab768e4b85e",
+        "valid_until": "2026-12-11T02:47:01Z",
+        "limitations": [
+          "operator-produced evidence: the observing host signs its own observation at execution time",
+          "timestamps rely on the host clock and are not independently witnessed",
+          "upstream truth is not asserted; freshness statuses reflect this observation only"
+        ],
+        "observer_attestation": {
+          "key_id": "ed25519-a4ac279ec3354508",
+          "signature_base64": "vKongVLmjowToH5x9wXVZyChrCb3W+F6q3c0JUYV4A3t8I/fomWCHFAuUIg8a21r+Os//Tgf2zXdBJ2jGXYuBQ==",
+          "signed_at": "2026-12-10T00:47:01Z",
+          "statement_sha256": "eaeec38ad10412ab882c74f6792c5cecb5e8db3384f18476c95a3e976b85ade3"
+        }
+      },
+      "receipt_id": "853d4b18e8a2e60b47829b9b88fc11a7401723f0b4a23feb8baef1ee50a21ce2",
+      "signature_base64": "Ekc+V4u96gebV97ZYgPBYDXwkYYhE+uIXiAoCuj8ovdlQWU+1fH6dDr616zQXu3KeL1ztQtamjarbtDvVz9fBw=="
+    }
+  ],
+  "updated_at": "2026-12-10T00:47:01Z"
+}
