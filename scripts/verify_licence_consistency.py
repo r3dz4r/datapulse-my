@@ -17,17 +17,26 @@ LOGGER = logging.getLogger(__name__)
 
 def source_reference(value: object) -> bool:
     """A reference must identify the licence source, not merely a dataset URL."""
-    if not isinstance(value, str) or not value or value != value.strip():
+    # urlparse silently deletes embedded tab/CR/LF, so a non-printable value would
+    # be validated as a different string from the one published; reject it.
+    if not isinstance(value, str) or not value or value != value.strip() or not value.isprintable():
         return False
-    parsed = urlparse(value)
-    return parsed.scheme in {"http", "https"} and bool(parsed.netloc) and not parsed.username and not parsed.password
+    try:
+        parsed = urlparse(value)
+    except ValueError:  # e.g. an unclosed IPv6 bracket or an NFKC-unsafe netloc
+        return False
+    # Require a real host and no userinfo at all: "https://@/" and "https://:443/"
+    # carry a non-empty netloc but identify no source.
+    return parsed.scheme in {"http", "https"} and bool(parsed.hostname) and "@" not in parsed.netloc
 
 
 def licence_failures(manifest: dict, custodians: dict) -> list[str]:
     """Name every row lacking either recognized identity or sourced evidence."""
     failures = []
     entries = custodians.get("custodians", {})
-    for row in manifest["datasets"]:
+    for index, row in enumerate(manifest["datasets"]):
+        if not isinstance(row, dict):
+            raise TypeError(f"datasets[{index}] is {type(row).__name__}, not an object")
         identifier, licence = row.get("id"), row.get("licence")
         if isinstance(licence, str) and licence in SPDX_IDS:
             continue
@@ -54,7 +63,7 @@ def main() -> int:
         manifest = json.loads((args.root / "datapulse.json").read_text())
         custodians = json.loads((args.root / "custodians.json").read_text())
         failures = licence_failures(manifest, custodians)
-    except (OSError, ValueError, KeyError, TypeError) as error:
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
         LOGGER.error("licence consistency: invalid repository inputs: %s", error)
         return 1
     for failure in failures:
