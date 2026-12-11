@@ -42,7 +42,7 @@ TOOL_PARAMETERS = {
     "search_datasets": {"query", "licence", "source", "limit"},
     "get_dataset": {"dataset_id"},
     "get_data_passport": {"dataset_id"},
-    "find_stale": {"max_age_hours"},
+    "find_stale": {"max_age_hours", "include_unverifiable"},
     "find_anomalies": {"limit", "mode", "min_reliability"},
     "find_deteriorating": {"limit", "min_anomaly_rate"},
     "find_recovering": {"limit"},
@@ -282,6 +282,33 @@ async def test_verify_attestation_call_tool_returns_verification_levels(monkeypa
     assert result.data["dataset_id"] == "sample"
     assert result.data["levels"]["L1"]["satisfied"] is True
     assert result.data["levels"]["L3"]["covered"] is False
+
+
+async def test_verify_attestation_marks_the_current_attestation(monkeypatch: pytest.MonkeyPatch) -> None:
+    install_attestation_fixture(monkeypatch)
+    result = await server.verify_attestation("sample", False)
+    assert result["currency"]["is_current"] is True
+    assert result["currency"]["current_ref"] == "attestations/2026-08-15/sample.json"
+    assert result["currency"]["observed_at"] == "2026-08-15T00:00:00Z"
+
+
+async def test_verify_attestation_flags_a_superseded_attestation(monkeypatch: pytest.MonkeyPatch) -> None:
+    """An old receipt keeps a valid signature, so currency must say it is no longer current."""
+    install_attestation_fixture(monkeypatch)
+    load_fixture = server._load_attestations
+
+    async def load_with_newer_index():
+        index, head, scores = await load_fixture()
+        newer = {**index, "attestations": {"sample": "attestations/2026-12-11/sample.json"}}
+        return newer, head, scores
+
+    monkeypatch.setattr(server, "_load_attestations", load_with_newer_index)
+    result = await server.verify_attestation("attestations/2026-08-15/sample.json", False)
+
+    assert result["levels"]["L1"]["satisfied"] is True
+    assert result["currency"]["is_current"] is False
+    assert result["currency"]["current_ref"] == "attestations/2026-12-11/sample.json"
+    assert "superseded" in result["currency"]["reason"]
 
 
 @pytest.mark.parametrize("field", ["signature_base64", "chain_link"])

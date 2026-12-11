@@ -159,6 +159,35 @@ RELIABILITY_GRADE_RANK = {
     grade: index for index, grade in enumerate(RELIABILITY_GRADES)
 }
 
+# The published 10-status taxonomy, in display order. get_freshness_summary counts
+# every one of them so its per-status counts always add up to the snapshot total;
+# before this, the summary only had four buckets and 15-18 datasets fell outside it.
+HEALTH_STATUSES = (
+    "fresh",
+    "aging",
+    "stale",
+    "discontinued",
+    "degraded",
+    "browser-dependent",
+    "unreachable",
+    "unknown",
+    "unknown-freshness",
+    "reference",
+)
+# Statuses whose evidence supports a claim that the data is current ("aging" only with
+# a qualification). "reference" data has no update cadence, so the question does not
+# apply. Every other status cannot support a currentness claim, which is what the
+# server instructions already tell agents; these sets make the tools say it too.
+CURRENTNESS_SUPPORTED_STATUSES = frozenset({"fresh", "aging"})
+CURRENTNESS_NOT_APPLICABLE_STATUSES = frozenset({"reference"})
+# Statuses find_stale leaves out by default because they are not freshness or
+# schema risks in the narrow sense, yet an agent still must not cite them as current.
+# include_unverifiable=True adds them.
+FIND_STALE_DEFAULT_STATUSES = frozenset({"aging", "stale", "degraded"})
+FIND_STALE_UNVERIFIABLE_STATUSES = frozenset(
+    {"discontinued", "browser-dependent", "unreachable", "unknown", "unknown-freshness"}
+)
+
 logger = logging.getLogger("uvicorn.error")
 logger.setLevel(logging.INFO)
 
@@ -422,6 +451,11 @@ def _tool_error_envelope(tool: str, error: BaseException) -> str:
                 argument = "at_or_below_grade"
             message = f"Tool {tool} received an invalid {argument} argument."
             hint = f"Correct {argument} using the tool's declared input schema."
+            # The valid values are server constants, not caller text, so they are safe
+            # to echo; without them the agent had to guess again.
+            _, separator, expected = detail.partition("Expected one of: ")
+            if separator and re.fullmatch(r"[A-Za-z0-9_, ]+", expected):
+                hint = f"Use one of: {expected}."
         elif detail.startswith("Dataset has no published health row:"):
             code = "unavailable"
             message = f"Tool {tool} could not read published health data."
@@ -777,7 +811,9 @@ GET_DATA_PASSPORT_DESCRIPTION = (
 FIND_STALE_DESCRIPTION = (
     "Return datasets whose status is aging, stale, or degraded, plus datasets missing "
     "from the latest health snapshot. Use when an agent needs to know which data has "
-    "a freshness or schema-validity risk. Use it to enumerate freshness or schema-risk candidates; do not use it for anomalies, trends, reliability, or drift—use find_anomalies, find_deteriorating, find_unreliable, or find_schema_drift instead. "
+    "a freshness or schema-validity risk. Set include_unverifiable=true to also return "
+    "discontinued, browser-dependent, unreachable, unknown, and unknown-freshness datasets, "
+    "which cannot support a currentness claim either. Use it to enumerate freshness or schema-risk candidates; do not use it for anomalies, trends, reliability, or drift—use find_anomalies, find_deteriorating, find_unreliable, or find_schema_drift instead. "
     "It reads the published health snapshot, so an empty result means no rows met this snapshot-based rule; DataPulse is read-only, requires no API key, and the edge limits clients to roughly one request per second with a small burst, so pace or retry."
 )
 FIND_ANOMALIES_DESCRIPTION = (
@@ -824,7 +860,8 @@ GET_PROVENANCE_DESCRIPTION = (
     "citation-ready provenance. Returns source, steward, licence/attribution context, canonical URL, and "
     "compact published evidence context: probe time, transport, access dependency, "
     "freshness signal, schema drift / record-count drift context, anomaly flag, and "
-    "status. Bind a citation to dataset identity, source/evidence URL, observed-at or "
+    "status. In a batch, an unknown id returns an error row in its place; the call fails "
+    "only when no id is known. Bind a citation to dataset identity, source/evidence URL, observed-at or "
     "last-checked time, DataPulse status/verdict, licence/attribution, and a receipt/evidence "
     "digest when available. You may cite the returned provenance and describe its published evidence; "
     "it is not a freshness guarantee and does not itself verify the source is current. "
@@ -858,14 +895,18 @@ VERIFY_DATASET_DESCRIPTION = (
     "unknown-freshness, degraded, or browser-dependent questions, and whenever an "
     "agent must verify before relying on data. Returns dataset metadata, published "
     "evidence and fail-closed signed receipt verification with artifact "
-    "references. It verifies published artifacts, not a live source check: you may infer "
+    "references. Read verification.status (verified or failed, with a reason) for the receipt "
+    "and currentness.supports_currentness_claim for whether the published status can back a "
+    "claim that the data is current. It verifies published artifacts, not a live source check: you may infer "
     "whether their receipt verifies, but must not infer current upstream availability or "
     "semantic truth. Use search_datasets → verify_dataset → get_provenance. Use it for one published pre-trust check; do not use it for a live transport comparison or attestation-chain verification—use verify_evidence or verify_attestation instead. "
     "It verifies precomputed published artifacts, so a failed check does not identify current upstream availability; DataPulse is read-only, requires no API key, and the edge limits clients to roughly one request per second with a small burst, so pace or retry."
 )
 FRESHNESS_SUMMARY_DESCRIPTION = (
     "Return a freshness-at-a-glance summary of the published catalogue: fresh, "
-    "aging, stale, and reference counts plus the latest health check time. Use it for catalogue-level freshness context; do not use it to enumerate affected datasets—use find_stale instead. "
+    "aging, stale, and reference counts plus the latest health check time, a count for "
+    "every published status that adds up to dataset_total, and how many datasets cannot "
+    "support a currentness claim. Use it for catalogue-level freshness context; do not use it to enumerate affected datasets—use find_stale instead. "
     "It reads the latest published snapshot, so missing counts or check time mean the artifact omitted them; DataPulse is read-only, requires no API key, and the edge limits clients to roughly one request per second with a small burst, so pace or retry."
 )
 FIND_BY_LICENCE_DESCRIPTION = (
@@ -885,7 +926,8 @@ VERIFY_ATTESTATION_DESCRIPTION = (
     "L1 signature, key, time, and chain-link checks; optional L2 replay of daily heads "
     "to a Git-tag anchor; and L3 scope, which requires verify_evidence for live transport. "
     "A valid signature proves attestation integrity and scope, not upstream semantic truth "
-    "or currentness. For a deep audit use search_datasets → get_evidence → "
+    "or currentness; currency.is_current says whether a newer attestation has superseded "
+    "the one checked. For a deep audit use search_datasets → get_evidence → "
     "verify_evidence → verify_attestation. Use it for signed-attestation integrity; do not use it for published receipt verification, a live transport comparison, or an aggregate verdict—use verify_dataset, verify_evidence, or trust_verdict instead. "
     "L2 is not run unless replay_chain is set, and a failed level reports an unsatisfied check rather than upstream semantic truth; DataPulse is read-only, requires no API key, and the edge limits clients to roughly one request per second with a small burst, so pace or retry."
 )
@@ -1565,12 +1607,26 @@ async def find_stale(
             examples=[24, 72],
         ),
     ] = 24,
+    include_unverifiable: Annotated[
+        bool,
+        Field(
+            description=(
+                "Set true to also return discontinued, browser-dependent, unreachable, unknown, "
+                "and unknown-freshness datasets, which cannot support a currentness claim, e.g. "
+                "true; omit it to return only aging, stale, degraded, and missing rows."
+            ),
+            examples=[False, True],
+        ),
+    ] = False,
 ) -> list[dict[str, Any]]:
     """Return datasets with explicit freshness or schema-validity risks."""
     manifest, health = await _load_catalogue()
     health_records = _health_by_id(health)
     age_seconds = _snapshot_age_seconds(health.get("checked_at"))
     snapshot_is_old = age_seconds is None or age_seconds > max_age_hours * 3600
+    risk_statuses = FIND_STALE_DEFAULT_STATUSES | (
+        FIND_STALE_UNVERIFIABLE_STATUSES if include_unverifiable else frozenset()
+    )
     stale: list[dict[str, Any]] = []
 
     for entry in manifest.get("datasets", []):
@@ -1588,10 +1644,10 @@ async def find_stale(
                 }
             )
         elif record.get("status") != "reference" and (
-            record.get("status") in {"aging", "stale", "degraded"} or snapshot_is_old
+            record.get("status") in risk_statuses or snapshot_is_old
         ):
             message = record.get("message", "No health message")
-            if snapshot_is_old and record.get("status") not in {"aging", "stale", "degraded"}:
+            if snapshot_is_old and record.get("status") not in risk_statuses:
                 message = "Latest health snapshot is older than the requested maximum age"
             stale.append(
                 {
@@ -1959,11 +2015,12 @@ async def find_unreliable(
 ) -> list[dict[str, Any]]:
     """Expose pipeline-computed publish-reliability decisions."""
     at_or_below_grade = at_or_below_grade.strip().upper()
-    valid_thresholds = {"B", "C", "D", "F"}
-    if at_or_below_grade not in valid_thresholds:
+    # "A" is accepted and returns every graded dataset, worst first: an agent asking
+    # for "everything at or below A" means the whole ranked list, not an error.
+    if at_or_below_grade not in RELIABILITY_GRADE_RANK:
         raise ValueError(
             "Unknown unreliable grade threshold: "
-            f"{at_or_below_grade}. Expected one of: B, C, D, F"
+            f"{at_or_below_grade}. Expected one of: {', '.join(RELIABILITY_GRADES)}"
         )
     manifest, trends = await gather(_load_manifest(), _load_trends())
     return _unreliable_results(
@@ -2102,12 +2159,25 @@ async def get_provenance(
     manifest_by_id = {item["id"]: item for item in manifest.get("datasets", [])}
     health_records = _health_by_id(health)
     unknown_ids = [dataset_id for dataset_id in dataset_ids if dataset_id not in manifest_by_id]
-    if unknown_ids:
+    # Only a batch with no valid id fails. One typo in a batch of 50 used to discard
+    # the 49 good citations; now it gets its own error row in its original position.
+    if len(unknown_ids) == len(dataset_ids):
         raise ValueError(f"Unknown dataset id(s): {', '.join(unknown_ids)}")
 
     provenance = []
     for dataset_id in dataset_ids:
-        entry = manifest_by_id[dataset_id]
+        entry = manifest_by_id.get(dataset_id)
+        if entry is None:
+            provenance.append(
+                {
+                    "id": dataset_id,
+                    "error": {
+                        "code": "unknown_dataset",
+                        "hint": "Use search_datasets to find a valid dataset id.",
+                    },
+                }
+            )
+            continue
         health_record = health_records.get(dataset_id, {})
         item = {
             "id": dataset_id,
@@ -2222,6 +2292,59 @@ def _verify_sigstore_receipt(
     return True, output or "cosign verification succeeded"
 
 
+VERIFICATION_REASON_MAX_CHARS = 240
+SERVER_VERIFIER_MESSAGE_PREFIXES = (
+    "receipt verification failed closed",
+    "cosign verifier is unavailable",
+)
+
+
+def _verification_verdict(signed: bool, verifier_output: str) -> dict[str, Any]:
+    """State the receipt verdict at the top level, with a short reason either way.
+
+    ``signed`` was already the verdict, but an agent had to know that ``signed: true``
+    meant "verified", and a failure's reason only appeared when it asked for proof
+    steps. Only reasons this server wrote itself are passed through: raw cosign
+    output can carry temporary paths, so it stays behind include_proof_steps.
+    """
+    if signed:
+        return {"status": "verified", "reason": "published receipt signature and statement verified"}
+    own_message = verifier_output.startswith(SERVER_VERIFIER_MESSAGE_PREFIXES)
+    reason = (
+        verifier_output.splitlines()[0][:VERIFICATION_REASON_MAX_CHARS]
+        if own_message
+        else "cosign rejected the published receipt; set include_proof_steps=true for diagnostics"
+    )
+    return {"status": "failed", "reason": reason}
+
+
+def _currentness_assessment(health_row: dict[str, Any]) -> dict[str, Any]:
+    """Say whether the published status can back a claim that the data is current."""
+    status = health_row.get("status")
+    if status in CURRENTNESS_NOT_APPLICABLE_STATUSES:
+        supports: bool | None = None
+        reason = "reference data has no update cadence, so currentness does not apply"
+    elif status == "fresh":
+        supports, reason = True, "published status is fresh"
+    elif status == "aging":
+        supports, reason = True, "published status is aging: cite it with its as-of date"
+    else:
+        supports = False
+        reason = (
+            f"published status is {status}, which cannot support a currentness claim; "
+            "abstain or qualify the answer"
+            if isinstance(status, str)
+            else "no published status, so currentness cannot be claimed"
+        )
+    return {
+        "status": status,
+        "supports_currentness_claim": supports,
+        "reason": reason,
+        "last_checked": health_row.get("last_checked"),
+        "content_freshness_date": health_row.get("content_freshness_date"),
+    }
+
+
 async def verify_dataset(
     dataset_id: Annotated[
         str,
@@ -2287,6 +2410,8 @@ async def verify_dataset(
 
     return {
         "dataset_id": dataset_id,
+        "verification": _verification_verdict(signed, verifier_output),
+        "currentness": _currentness_assessment(health_row),
         "dataset": {**entry, "attestation_ref": index["attestations"].get(dataset_id)},
         "health": health_row,
         "evidence": _project_evidence(health_row, EVIDENCE_FIELDS),
@@ -2334,12 +2459,31 @@ async def get_freshness_summary() -> dict[str, Any]:
     if not isinstance(records, list):
         raise ValueError("health snapshot datasets must be an array")
     counts = {status: 0 for status in ("fresh", "aging", "stale", "reference")}
+    # Every status, so the per-status counts reconcile with dataset_total. A row whose
+    # status is missing or outside the published taxonomy is counted, not dropped.
+    counts_by_status = {status: 0 for status in HEALTH_STATUSES}
+    unrecognised = 0
     for record in records:
-        if isinstance(record, dict) and record.get("status") in counts:
-            counts[record["status"]] += 1
+        status = record.get("status") if isinstance(record, dict) else None
+        if status in counts:
+            counts[status] += 1
+        if status in counts_by_status:
+            counts_by_status[status] += 1
+        else:
+            unrecognised += 1
+    if unrecognised:
+        counts_by_status["unrecognised"] = unrecognised
+    cannot_support = sum(
+        count
+        for status, count in counts_by_status.items()
+        if status not in CURRENTNESS_SUPPORTED_STATUSES
+        and status not in CURRENTNESS_NOT_APPLICABLE_STATUSES
+    )
     return {
         "summary": "Freshness summary for the latest published DataPulse health snapshot.",
         "counts": counts,
+        "counts_by_status": counts_by_status,
+        "cannot_support_currentness_claim": cannot_support,
         "dataset_total": len(records),
         "catalogue_dataset_count": current_dataset_count(),
         "checked_at": health.get("checked_at"),
@@ -2553,6 +2697,34 @@ def _iso_datetime(value: str) -> datetime:
     return datetime.fromisoformat(value.replace("Z", "+00:00"))
 
 
+def _attestation_currency(ref: str, payload: dict[str, Any], index: dict[str, Any]) -> dict[str, Any]:
+    """Say whether the verified attestation is still the dataset's current one.
+
+    An old attestation keeps a valid signature forever, so L1 alone let an agent cite
+    a months-old receipt as if it were today's. The index names the current one.
+    """
+    dataset_id = payload.get("dataset_id")
+    current_ref = index.get("attestations", {}).get(dataset_id) if isinstance(dataset_id, str) else None
+    if not isinstance(current_ref, str):
+        return {
+            "is_current": None,
+            "current_ref": None,
+            "observed_at": payload.get("observed_at"),
+            "reason": "the attestation index names no current attestation for this dataset",
+        }
+    is_current = current_ref == ref
+    return {
+        "is_current": is_current,
+        "current_ref": current_ref,
+        "observed_at": payload.get("observed_at"),
+        "reason": (
+            "this is the dataset's current attestation"
+            if is_current
+            else "superseded: a newer attestation exists at current_ref; cite that one for current claims"
+        ),
+    }
+
+
 def _daily_head_valid(head: dict[str, Any], registry: dict[str, Any]) -> bool:
     payload = head.get("payload", {}); previous = payload.get("previous_chain_head", "")
     key = next((r for r in registry.get("keys", []) if r.get("key_id") == payload.get("key_id")), None)
@@ -2643,7 +2815,7 @@ async def verify_attestation(
                     f"({exc.__class__.__name__}); unverified within budget"
                 ),
             }
-    return {"reference": reference, "digest_ref": ref, "dataset_id": payload.get("dataset_id"), "digest": envelope, "linked_chain_head": payload.get("previous_chain_head"), "latest_chain_head": latest_head.get("chain_head"), "levels": {"L1": {"covered": True, "satisfied": l1, "signature_valid": signature_valid, "key_registry_match": key_match, "key_time_valid": key_time_valid, "chain_link_valid": link_valid}, "L2": l2, "L3": {"covered": False, "satisfied": False, "reason": "call verify_evidence(dataset_id)"}}}
+    return {"reference": reference, "digest_ref": ref, "dataset_id": payload.get("dataset_id"), "currency": _attestation_currency(ref, payload, index), "digest": envelope, "linked_chain_head": payload.get("previous_chain_head"), "latest_chain_head": latest_head.get("chain_head"), "levels": {"L1": {"covered": True, "satisfied": l1, "signature_valid": signature_valid, "key_registry_match": key_match, "key_time_valid": key_time_valid, "chain_link_valid": link_valid}, "L2": l2, "L3": {"covered": False, "satisfied": False, "reason": "call verify_evidence(dataset_id)"}}}
 
 
 _verify_attestation_tool = FunctionTool.from_function(verify_attestation, title="Verify Signed Attestation Chain", description=VERIFY_ATTESTATION_DESCRIPTION, icons=TOOL_ICONS, annotations=READ_ONLY_TOOL_ANNOTATIONS, meta=TOOL_META)
