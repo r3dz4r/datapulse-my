@@ -1136,10 +1136,17 @@ async def _load_reconciliation() -> dict[str, Any]:
     return reconciliation
 
 
+async def _load_attestation_index() -> dict[str, Any]:
+    index = await _fetch_json("attestations/latest/index.json")
+    if index.get("schema") != "datapulse/v1/attestation-index" or not isinstance(index.get("attestations"), dict):
+        raise ValueError("attestation index has an unsupported schema")
+    return index
+
+
 async def _load_attestations() -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
     try:
         index, head, scores = await gather(
-            _fetch_json("attestations/latest/index.json"),
+            _load_attestation_index(),
             _fetch_json("attestations/latest/chain_head.json"),
             _fetch_json("attestations/latest/scores.json"),
         )
@@ -1147,8 +1154,6 @@ async def _load_attestations() -> tuple[dict[str, Any], dict[str, Any], dict[str
         if exc.response.status_code == 404:
             raise RuntimeError("Published attestation artifacts are unavailable; retry after Pages deployment completes") from exc
         raise
-    if index.get("schema") != "datapulse/v1/attestation-index" or not isinstance(index.get("attestations"), dict):
-        raise ValueError("attestation index has an unsupported schema")
     if head.get("schema") != "datapulse/v1/daily-chain-head-envelope":
         raise ValueError("chain head has an unsupported schema")
     if scores.get("schema") != "datapulse/v1/trust-scores" or not isinstance(scores.get("datasets"), list):
@@ -1445,6 +1450,7 @@ async def get_dataset(
     if entry is None:
         raise ValueError(f"Unknown dataset id: {dataset_id}")
 
+    index = await _load_attestation_index()
     health_record = _health_by_id(health).get(
         dataset_id,
         {
@@ -1487,6 +1493,7 @@ async def get_dataset(
         ),
         "expected_record_count": entry.get("expected_record_count"),
         **health_record,
+        "attestation_ref": index["attestations"].get(dataset_id),
         "content_freshness_date": content_freshness_date,
         "freshness_signal_source": freshness_signal_source,
         "last_verified": health.get("checked_at"),
@@ -2246,6 +2253,7 @@ async def verify_dataset(
     if health_row is None:
         raise ValueError(f"Dataset has no published health row: {dataset_id}")
 
+    index = await _load_attestation_index()
     canonical_evidence = canonical_evidence_row(health_row, entry)
     receipt_digest = _published_receipt_digest(health_row, entry)
     statement = generate_per_dataset_statement(dataset_id, canonical_evidence)
@@ -2279,7 +2287,7 @@ async def verify_dataset(
 
     return {
         "dataset_id": dataset_id,
-        "dataset": entry,
+        "dataset": {**entry, "attestation_ref": index["attestations"].get(dataset_id)},
         "health": health_row,
         "evidence": _project_evidence(health_row, EVIDENCE_FIELDS),
         "receipt_digest": receipt_digest,
