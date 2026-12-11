@@ -8,7 +8,7 @@ sources:
   - {"id": "protecthealth","resource": "https://storage.data.gov.my/healthcare/pekab40_screenings_state.csv","title": "ProtectHealth Corporation and Ministry of Health Malaysia"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-04T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-12-10T07:24:37Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-11T12:09:29Z"}
 status: "stable"
 datapulse:licence: "Creative Commons Attribution 4.0"
 datapulse:attribution: "ProtectHealth Corporation, Ministry of Health Malaysia"
