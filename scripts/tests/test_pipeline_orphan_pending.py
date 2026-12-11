@@ -23,11 +23,14 @@ def git(repo: Path, *args: str) -> str:
 def test_pending_artifact_recovery(tmp_path: Path, reachability: str) -> None:
     repo = tmp_path / "repo"
     repo.mkdir()
+    repo.chmod(0o700)
     git(repo, "init", "-b", "main")
     git(repo, "config", "user.email", "test@example.invalid")
     git(repo, "config", "user.name", "Test")
     (repo / "scripts").mkdir()
+    (repo / "scripts").chmod(0o700)
     (repo / "health").mkdir()
+    (repo / "health").chmod(0o700)
     (repo / "health/latest.json").write_text('{"checked_at":"old"}\n')
     shutil.copy(ROOT / "scripts/check_heartbeat.py", repo / "scripts/check_heartbeat.py")
     (repo / "scripts/check.sh").write_text('#!/bin/bash\nprintf \'{"checked_at":"new"}\\n\'\n')
@@ -49,7 +52,9 @@ def test_pending_artifact_recovery(tmp_path: Path, reachability: str) -> None:
     spool = tmp_path / "spool"
     pending = spool / "pending"
     handoff = pending / ".handoff"
-    handoff.mkdir(parents=True)
+    for directory in (spool, pending, handoff):
+        directory.mkdir()
+        directory.chmod(0o700)
     (handoff / "artifact-commit").write_text(commit + "\n")
     (pending / "payload").write_bytes(b"preserve exactly\x00\n")
     (spool / "owner.json").write_text(json.dumps({"uid": os.getuid(), "repo": str(repo.resolve()), "cycle": "old"}))
