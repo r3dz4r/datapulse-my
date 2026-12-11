@@ -12,6 +12,7 @@ readonly DEFAULT_REPO="${DATAPULSE_REPO:-${repo_root}}"
 # by an environment override.
 readonly DEFAULT_PUBLISH_BRANCH=health-automation
 readonly DEFAULT_MCP_SYNC_SCRIPT=/srv/datapulse-my/scripts/sync_mcp_deployment.sh
+readonly DEFAULT_MCP_DEPLOYED_PATH=/srv/datapulse-mcp/server.py
 readonly DEFAULT_MCP_SYNC_STATE=/home/redza/.local/share/datapulse-mcp/.mcp-sync-state
 readonly DEFAULT_MCP_SYNC_MAX_FAILURES=3
 # Repeated publish deferrals must escalate instead of logging the same line at
@@ -78,6 +79,7 @@ readonly -a INDEX_LOCK_RETRY_DELAYS=(0.2 0.4 0.6 0.8)
 # /usr/bin/python3.12, which lacks the deps gen_record_evidence.py needs.
 PYTHON_BIN="${DATAPULSE_PYTHON_BIN:-python3}"
 MCP_SYNC_SCRIPT="${DATAPULSE_MCP_SYNC_SCRIPT:-$DEFAULT_MCP_SYNC_SCRIPT}"
+MCP_DEPLOYED_PATH="${DATAPULSE_MCP_DEPLOYED_PATH:-$DEFAULT_MCP_DEPLOYED_PATH}"
 DATAPULSE_MCP_SYNC_STATE="${DATAPULSE_MCP_SYNC_STATE:-$DEFAULT_MCP_SYNC_STATE}"
 DATAPULSE_MCP_SYNC_MAX_FAILURES="${DATAPULSE_MCP_SYNC_MAX_FAILURES:-$DEFAULT_MCP_SYNC_MAX_FAILURES}"
 DATAPULSE_PUBLISH_DEFERRAL_ALERT_THRESHOLD="${DATAPULSE_PUBLISH_DEFERRAL_ALERT_THRESHOLD:-$DEFAULT_PUBLISH_DEFERRAL_ALERT_THRESHOLD}"
@@ -2078,7 +2080,8 @@ run_mcp_sync() {
   source_line="$(git_repo log -1 --format='%H %cs' "${source_snapshot:-HEAD}" -- mcp/server.py 2>/dev/null || :)"
   source_commit="${source_line%% *}"
   source_date="${source_line#* }"
-  sync_args=(--source "$run_dir/mcp/server.py" --result-file "$result_file")
+  sync_args=(--source "$run_dir/mcp/server.py" --result-file "$result_file"
+    --deployed-path "$MCP_DEPLOYED_PATH" --restart-mode delegated)
   if [[ "$source_commit" =~ ^[0-9a-f]{40,64}$ && "$source_date" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
     sync_args+=(--source-sha "$source_commit" --source-date "$source_date")
   else
