@@ -8,7 +8,7 @@ sources:
   - {"id": "sg-datagov","resource": "https://api.data.gov.sg/v1/transport/taxi-availability","title": "Singapore Government"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-09-07T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-12-10T07:24:37Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-11T12:09:29Z"}
 status: "stable"
 datapulse:licence: "Singapore Open Data Licence v1.0 (attribution required)"
 datapulse:attribution: "Contains information from Land Transport Authority, Singapore Open Data Licence v1.0; accessed 2026-09-07"
@@ -16,7 +16,7 @@ datapulse:real_status: "fresh"
 datapulse:health_report: "/data/sg_datagov_taxi_availability.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: null
-stale_after: "2026-12-11T19:20:32Z"
+stale_after: "2026-12-13T00:05:43Z"
 datapulse:stale_after_basis: "cadence"
 ---
 
