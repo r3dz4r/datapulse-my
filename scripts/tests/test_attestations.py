@@ -237,6 +237,17 @@ def test_probe_counts_artifact_missing_dataset_publishes_null(tmp_path: Path):
     assert (root / "attestations/latest/scores.json").is_file()
 
 
+def test_probe_counts_artifact_null_window_keeps_other_window(tmp_path: Path):
+    root, key = fixture_root(tmp_path)
+    write_probe_counts(root, "2026-08-15T00:00:00Z", {"sample": {"d1": 4, "d14": None}})
+
+    ga.generate(root, key, datetime(2026, 8, 15, 1, tzinfo=timezone.utc))
+
+    payload = json.loads((immutable_directory(root) / "sample.json").read_text())["payload"]
+    assert payload["probe_count_14d"] is None
+    assert payload["probe_count_24h"] == 4
+
+
 def test_signed_manifest_url_tamper_invalidates_signature(tmp_path: Path):
     root, key = fixture_root(tmp_path); ga.generate(root, key, datetime(2026, 8, 15, 1, tzinfo=timezone.utc))
     env = json.loads((immutable_directory(root) / "sample.json").read_text()); env["payload"]["source_url"] = "https://attacker.test/data"
