@@ -14,6 +14,14 @@ consumers kept resolving a superseded entry. Publishing above `3.4.6` is the onl
 registry provides. All earlier releases remain tagged and published; only the numbering continues
 from this point.
 
+## [3.70.16](https://github.com/r3dz4r/datapulse-my/compare/v3.70.15...v3.70.16) (2026-12-11)
+
+
+### Bug Fixes
+
+* **attestation:** sign each dataset's own probe counts ([#5189](https://github.com/r3dz4r/datapulse-my/issues/5189)) ([7730eca](https://github.com/r3dz4r/datapulse-my/commit/7730eca629f4d1ebf6d4642f78798083d674da2e))
+* **pipeline:** deploy MCP to served path ([#5186](https://github.com/r3dz4r/datapulse-my/issues/5186)) ([9f99e46](https://github.com/r3dz4r/datapulse-my/commit/9f99e462069113231acdc3ceb50fbcdb009365d1))
+
 ## [3.70.15](https://github.com/r3dz4r/datapulse-my/compare/v3.70.14...v3.70.15) (2026-12-11)
 
 
