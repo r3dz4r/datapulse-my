@@ -1470,6 +1470,42 @@ async def test_get_dataset_merges_manifest_and_health(live_data: tuple[dict, dic
     assert result.data["last_verified"] == health["checked_at"]
 
 
+@pytest.mark.parametrize("indexed", [True, False])
+async def test_dataset_reads_use_current_attestation_index(
+    monkeypatch: pytest.MonkeyPatch, live_data: tuple[dict, dict], indexed: bool
+) -> None:
+    original_manifest, health = live_data
+    manifest = {**original_manifest, "datasets": [dict(row) for row in original_manifest["datasets"]]}
+    entry = next(row for row in manifest["datasets"] if row["id"] == "fuelprice")
+    superseded = "attestations/2026-09-07/fuelprice.json"
+    entry["attestation_ref"] = superseded
+    index = json.loads((REPO_DIR / "attestations/latest/index.json").read_text(encoding="utf-8"))
+    expected = index["attestations"]["fuelprice"] if indexed else None
+    assert expected != superseded
+    if not indexed:
+        del index["attestations"]["fuelprice"]
+
+    async def load_index() -> dict:
+        return index
+
+    async def load_catalogue() -> tuple[dict, dict]:
+        return manifest, health
+
+    async def fail_fetch(path: str) -> bytes:
+        raise httpx.HTTPError(path)
+
+    monkeypatch.setattr(server, "_load_attestation_index", load_index)
+    monkeypatch.setattr(server, "_load_catalogue", load_catalogue)
+    monkeypatch.setattr(server, "_fetch_bytes", fail_fetch)
+    async with Client(server.mcp) as client:
+        dataset = await client.call_tool("get_dataset", {"dataset_id": "fuelprice"})
+        verification = await client.call_tool("verify_dataset", {"dataset_id": "fuelprice"})
+
+    assert dataset.data["attestation_ref"] == expected
+    assert verification.data["dataset"]["attestation_ref"] == expected
+    assert entry["attestation_ref"] == superseded
+
+
 async def test_get_dataset_surfaces_namespace(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
