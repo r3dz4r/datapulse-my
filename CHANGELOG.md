@@ -14,6 +14,13 @@ consumers kept resolving a superseded entry. Publishing above `3.4.6` is the onl
 registry provides. All earlier releases remain tagged and published; only the numbering continues
 from this point.
 
+## [3.70.15](https://github.com/r3dz4r/datapulse-my/compare/v3.70.14...v3.70.15) (2026-12-11)
+
+
+### Bug Fixes
+
+* **pipeline:** quarantine an orphaned pending observation instead of deadlocking produce against publish ([#5182](https://github.com/r3dz4r/datapulse-my/issues/5182)) ([baea07a](https://github.com/r3dz4r/datapulse-my/commit/baea07adf7c974ef02c88816ae1df6b10428ec12))
+
 ## [3.70.14](https://github.com/r3dz4r/datapulse-my/compare/v3.70.13...v3.70.14) (2026-12-11)
 
 
