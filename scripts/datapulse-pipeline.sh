@@ -3414,6 +3414,47 @@ recover_spool_transaction() {
   recovering_publish=false
 }
 
+# An artifact commit lost to a checkout reset cannot be recovered by the
+# publisher. Preserve the entire handoff before allowing a replacement probe.
+quarantine_orphaned_spool() {
+  local commit head main target extra rc
+  local commit_file="$spool_root/pending/.handoff/artifact-commit"
+  [[ -s "$commit_file" ]] || return 0
+  commit="$(<"$commit_file")"
+  [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || return 0
+  head="$(git_repo rev-parse --verify 'HEAD^{commit}')" || return 1
+  main="$(git_repo rev-parse --verify 'refs/remotes/origin/main^{commit}')" || return 1
+  if git_repo cat-file -e "${commit}^{commit}" 2>/dev/null; then
+    if git_repo merge-base --is-ancestor "$commit" "$head"; then return 0; else rc=$?; fi
+    [[ "$rc" == 1 ]] || return "$rc"
+    if git_repo merge-base --is-ancestor "$commit" "$main"; then return 0; else rc=$?; fi
+    [[ "$rc" == 1 ]] || return "$rc"
+  else
+    # Missing objects cannot be ancestors; still perform both ancestry checks.
+    git_repo merge-base --is-ancestor "$commit" "$head" 2>/dev/null && return 0
+    git_repo merge-base --is-ancestor "$commit" "$main" 2>/dev/null && return 0
+  fi
+  target="$spool_root/pending.orphaned-$(date -u +%Y%m%dT%H%M%SZ)"
+  [[ ! -e "$target" && ! -L "$target" ]] || die "orphan quarantine path already exists: $target"
+  "$PYTHON_BIN" - "$spool_root/pending" "$target" <<'PYTHON'
+import os
+import sys
+os.rename(sys.argv[1], sys.argv[2])
+fd = os.open(os.path.dirname(sys.argv[2]), os.O_RDONLY | os.O_DIRECTORY)
+try:
+    os.fsync(fd)
+finally:
+    os.close(fd)
+PYTHON
+  log "quarantined orphaned observation commit=$commit path=$target"
+  run_dir="$repo"
+  telemetry_file="${DATAPULSE_TELEMETRY_FILE:-$repo/var/log/stages.jsonl}"
+  cycle="$(date -u +'%Y-%m-%dT%H:%M')"
+  extra="$(jq -nc --arg commit "$commit" --arg path "$target" \
+    '{reason:"orphaned_pending_observation",commit:$commit,path:$path}')"
+  telemetry publish.gate 0 success "$extra"
+}
+
 run_pipeline() {
   local snapshot probe_finished_at health_tmp stage_started cycle_started
 
@@ -3421,8 +3462,11 @@ run_pipeline() {
   trap 'exit 143' TERM
   spool_control init
   if [[ -e "$spool_root/pending" ]]; then
-    log "producer spool occupied; retaining pending observation for publisher"
-    return 0
+    quarantine_orphaned_spool
+    if [[ -e "$spool_root/pending" ]]; then
+      log "producer spool occupied; retaining pending observation for publisher"
+      return 0
+    fi
   fi
   preflight --producer
   snapshot="$fetched_origin"
