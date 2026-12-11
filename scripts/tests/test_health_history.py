@@ -293,42 +293,137 @@ def test_history_latest_unchanged(tmp_path: Path) -> None:
     assert snapshot.read_bytes() == before
 
 
-def test_probe_counts_artifact_counts_observations_in_window(tmp_path: Path) -> None:
-    rows = []
-    for dataset_id, observed_at in (
-        ("dataset-000", "2026-08-12T06:00:05Z"),
-        ("dataset-000", "2026-08-09T18:00:05Z"),
-        ("dataset-000", "2026-07-30T18:00:05Z"),
-        ("dataset-000", "2026-07-10T18:00:05Z"),
-        ("dataset-001", "2026-08-10T18:00:05Z"),
-        ("dataset-002", "2026-07-10T18:00:05Z"),
-    ):
-        rows.append(
-            {
-                "dataset_id": dataset_id,
-                "observed_at": observed_at,
-                "cycle": observed_at[:16],
-                "status": "fresh",
-                "probe_outcome": "success",
-                "record_count": 1,
-                "latency_ms": 10,
-            }
-        )
+def _history_row(dataset_id: str, observed_at: str, probed_at: str | None) -> dict:
+    row = {
+        "dataset_id": dataset_id,
+        "observed_at": observed_at,
+        "cycle": observed_at[:16],
+        "status": "fresh",
+        "probe_outcome": "success",
+        "record_count": 1,
+        "latency_ms": 10,
+    }
+    if probed_at is not None:
+        row["probed_at"] = probed_at
+    return row
+
+
+def _write_history(tmp_path: Path, rows: list[dict]) -> None:
     (tmp_path / "history.jsonl").write_text(
         "".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8"
     )
+
+
+def _probe_counts(tmp_path: Path) -> dict:
+    return json.loads((tmp_path / "probe_counts.json").read_text(encoding="utf-8"))
+
+
+def test_probe_counts_artifact_counts_probes_in_window(tmp_path: Path) -> None:
+    rows = [
+        _history_row("dataset-000", observed_at, observed_at)
+        for observed_at in (
+            "2026-08-12T06:00:05Z",
+            "2026-08-09T18:00:05Z",
+            "2026-07-30T18:00:05Z",
+            "2026-07-10T18:00:05Z",
+        )
+    ]
+    rows.append(_history_row("dataset-001", "2026-08-10T18:00:05Z", "2026-08-10T18:00:05Z"))
+    rows.append(_history_row("dataset-002", "2026-07-10T18:00:05Z", "2026-07-10T18:00:05Z"))
+    _write_history(tmp_path, rows)
     snapshot = _snapshot(tmp_path, count=2, checked_at="2026-07-01T00:00:05Z")
 
     result = _run(tmp_path, snapshot, compact=True, now="2026-08-12T18:00:05+00:00")
 
     assert result.returncode == 0, result.stderr
-    document = json.loads((tmp_path / "probe_counts.json").read_text(encoding="utf-8"))
+    document = _probe_counts(tmp_path)
     assert document["schema"] == "datapulse/v1/probe-counts"
     assert document["generated_at"] == "2026-08-12T18:00:05Z"
     assert document["window_days"] == 14
     assert document["counts"]["dataset-000"] == {"d1": 1, "d14": 3}
     assert document["counts"]["dataset-001"] == {"d1": 0, "d14": 1}
     assert document["counts"]["dataset-002"] == {"d1": 0, "d14": 0}
+
+
+def test_probe_counts_do_not_count_carried_forward_rows(tmp_path: Path) -> None:
+    """Every dataset sits in every snapshot; only real probes may be counted.
+
+    Regression for every dataset signing the same counts: a dataset that was
+    last probed weeks ago (as hansard_sittings was, on 5 Sep) appeared in every
+    cycle with the snapshot's time and was counted once per cycle.
+    """
+    cycles = [f"2026-08-12T{hour:02d}:00:05Z" for hour in range(0, 18, 2)]
+    rows = []
+    for observed_at in cycles:
+        # Probed every cycle.
+        rows.append(_history_row("busy", observed_at, observed_at))
+        # Probed in the first cycle and carried forward afterwards.
+        rows.append(_history_row("daily", observed_at, cycles[0]))
+        # Last probed long before the window and carried forward every cycle.
+        rows.append(_history_row("stuck", observed_at, "2026-07-05T02:34:56Z"))
+    _write_history(tmp_path, rows)
+    snapshot = _snapshot(tmp_path, count=0, checked_at="2026-07-01T00:00:05Z")
+
+    result = _run(tmp_path, snapshot, compact=True, now="2026-08-12T18:00:05+00:00")
+
+    assert result.returncode == 0, result.stderr
+    counts = _probe_counts(tmp_path)["counts"]
+    assert counts["busy"] == {"d1": len(cycles), "d14": len(cycles)}
+    assert counts["daily"] == {"d1": 1, "d14": 1}
+    assert counts["stuck"] == {"d1": 0, "d14": 0}
+    assert len({(row["d1"], row["d14"]) for row in counts.values()}) == 3
+
+
+def test_probe_counts_come_from_snapshot_last_checked(tmp_path: Path) -> None:
+    payload = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    template = payload["datasets"][0]
+    payload["checked_at"] = "2026-08-12T18:00:00Z"
+    payload["datasets"] = [
+        {**template, "dataset_id": "probed-now", "last_checked": "2026-08-12T17:59:40Z"},
+        {**template, "dataset_id": "carried", "last_checked": "2026-07-05T02:34:56+00:00"},
+        {**template, "dataset_id": "no-time"},
+    ]
+    snapshot = tmp_path / "latest.json"
+    snapshot.write_text(json.dumps(payload) + "\n", encoding="utf-8")
+
+    result = _run(tmp_path, snapshot, compact=True, now="2026-08-12T18:00:05+00:00")
+
+    assert result.returncode == 0, result.stderr
+    history = [
+        json.loads(line)
+        for line in (tmp_path / "history.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    by_id = {row["dataset_id"]: row for row in history}
+    assert by_id["probed-now"]["probed_at"] == "2026-08-12T17:59:40Z"
+    assert by_id["carried"]["probed_at"] == "2026-07-05T02:34:56Z"
+    assert "probed_at" not in by_id["no-time"]
+    counts = _probe_counts(tmp_path)["counts"]
+    assert counts["probed-now"] == {"d1": 1, "d14": 1}
+    assert counts["carried"] == {"d1": 0, "d14": 0}
+    assert counts["no-time"] == {"d1": None, "d14": None}
+
+
+def test_probe_counts_null_a_window_holding_rows_without_probed_at(tmp_path: Path) -> None:
+    """History written before probed_at existed cannot be attributed to probes."""
+    _write_history(
+        tmp_path,
+        [
+            # Legacy row: inside 14 days, outside 24 hours.
+            _history_row("legacy", "2026-08-05T18:00:05Z", None),
+            _history_row("legacy", "2026-08-12T12:00:05Z", "2026-08-12T12:00:05Z"),
+            # Legacy row older than both windows: no effect.
+            _history_row("old-legacy", "2026-07-01T18:00:05Z", None),
+            _history_row("old-legacy", "2026-08-12T12:00:05Z", "2026-08-12T12:00:05Z"),
+        ],
+    )
+    snapshot = _snapshot(tmp_path, count=0, checked_at="2026-07-01T00:00:05Z")
+
+    result = _run(tmp_path, snapshot, compact=True, now="2026-08-12T18:00:05+00:00")
+
+    assert result.returncode == 0, result.stderr
+    counts = _probe_counts(tmp_path)["counts"]
+    assert counts["legacy"] == {"d1": 1, "d14": None}
+    assert counts["old-legacy"] == {"d1": 1, "d14": 1}
 
 
 def test_probe_counts_artifact_only_written_with_compaction(tmp_path: Path) -> None:
