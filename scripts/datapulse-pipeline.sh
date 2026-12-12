@@ -251,7 +251,38 @@ publish_base_current() {
       && git_repo merge-base --is-ancestor "$snapshot" "$remote_publish_head"; then
     return 0
   fi
+  # A cycle may already contain both tips after a squash promotion, even
+  # though its snapshot has not itself been pushed to the publish branch.
+  if [[ -n "$remote_publish_head" ]] \
+      && git_repo merge-base --is-ancestor "$current_origin" "$snapshot" \
+      && git_repo merge-base --is-ancestor "$remote_publish_head" "$snapshot"; then
+    return 0
+  fi
   return 1
+}
+
+# Either make fetched main an ancestor of HEAD or refuse the cycle.
+ensure_main_merged() {
+  local before main output conflicts changed
+  local -a paths=()
+  git_repo merge-base --is-ancestor origin/main HEAD && return 0
+  before="$(git_repo rev-parse HEAD)"
+  main="$(git_repo rev-parse origin/main)"
+  [[ -z "$(git_repo status --porcelain --untracked-files=all)" ]] \
+    || { printf 'datapulse-health: self-heal refused: working tree is not clean\n' >&2; exit 2; }
+  if ! output="$(git_repo merge --no-edit -X ours -m "$COMMIT_MESSAGE" origin/main 2>&1)"; then
+    conflicts="$(git_repo diff --name-only --diff-filter=U)"
+    if git_repo rev-parse --verify --quiet MERGE_HEAD >/dev/null; then
+      git_repo merge --abort || { printf 'datapulse-health: self-heal refused: merge abort failed: %s\n' "$conflicts" >&2; exit 2; }
+    fi
+    printf 'datapulse-health: self-heal refused: merge failed; conflicting paths: %s; %s\n' "${conflicts//$'\n'/, }" "${output//$'\n'/; }" >&2
+    exit 2
+  fi
+  git_repo merge-base --is-ancestor "$main" HEAD \
+    || { printf 'datapulse-health: self-heal refused: main is not an ancestor after merge\n' >&2; exit 2; }
+  mapfile -d '' -t paths < <(git_repo diff --name-only -z "$before" HEAD)
+  changed="${#paths[@]}"
+  log "self-heal merged origin/main $main into $before; $changed paths changed"
 }
 
 assert_repository() {
@@ -3608,6 +3639,7 @@ run_publisher() {
     return 0
   fi
   publisher_admission || return 0
+  ensure_main_merged
   # Source provenance remains frozen, while the transaction base belongs to
   # this activation's checkout. Rewinding HEAD to yesterday's source snapshot
   # would turn already-promoted artifacts into dirt and deadlock reset --keep.
