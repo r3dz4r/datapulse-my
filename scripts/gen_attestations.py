@@ -293,14 +293,19 @@ def load_probe_counts(root: Path, now: datetime) -> dict | None:
     return counts if isinstance(counts, dict) else None
 
 def probe_counts_for_dataset(counts: dict, dataset_id: str) -> tuple[int | None, int | None]:
-    """Map one dataset's artifact entry to (14d, 24h); absence is null, never zero."""
+    """Map one dataset's artifact entry to (14d, 24h); absence is null, never zero.
+
+    Each window stands alone: the generator nulls a window it cannot count
+    honestly, and that must not erase the other window's real count.
+    """
     record = counts.get(dataset_id)
     if not isinstance(record, dict):
         return (None, None)
-    d14, d1 = record.get("d14"), record.get("d1")
-    if not isinstance(d14, int) or isinstance(d14, bool) or not isinstance(d1, int) or isinstance(d1, bool):
-        return (None, None)
-    return (d14, d1)
+
+    def window(value: object) -> int | None:
+        return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else None
+
+    return (window(record.get("d14")), window(record.get("d1")))
 
 def _generate(root: Path, key_path: Path, now: datetime, rekor_reference: Path | None = None, force_append: bool = False) -> None:
     day=now.date().isoformat()

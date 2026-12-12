@@ -124,6 +124,25 @@ def infer_probe_outcome(row: dict[str, Any]) -> str:
     return "error"
 
 
+def probed_at(row: dict[str, Any]) -> str | None:
+    """Return when this dataset was itself last probed, in UTC, or None.
+
+    A health snapshot carries every catalogued dataset on every cycle, but only
+    the datasets that were due were probed in that cycle; the rest are carried
+    forward with their own ``last_checked``. ``observed_at`` is the snapshot's
+    time, so it cannot tell a fresh probe from a carried-forward row. This field
+    can, and probe counts are built from it.
+    """
+    value = row.get("last_checked")
+    if not isinstance(value, str):
+        return None
+    try:
+        parsed = parse_datetime(value, field="last_checked")
+    except ValueError:
+        return None
+    return parsed.astimezone(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
 def observation(
     row: dict[str, Any],
     *,
@@ -169,6 +188,7 @@ def observation(
     result = {field: values[field] for field in HISTORY_FIELDS}
     entry = catalog_entry or {}
     optional = {
+        "probed_at": probed_at(row),
         "name": entry.get("name") or row.get("name"),
         "url": entry.get("url") or row.get("url"),
         "shape_hash": row.get("first_row_hash"),
@@ -316,23 +336,52 @@ def write_upserted_history(path: Path, current: list[dict[str, Any]]) -> int:
 
 
 def probe_counts_document(database: sqlite3.Connection, *, now: datetime) -> dict[str, Any]:
-    """Count per-dataset observations for the windows the attestation signs.
+    """Count each dataset's own probes for the windows the attestation signs.
+
+    A probe is one distinct ``probed_at`` (the dataset's ``last_checked``) whose
+    time falls inside the window. Counting history rows instead would count
+    snapshot cycles, which every dataset shares, so a dataset that has not been
+    probed for months would sign the same counts as one probed every cycle.
+
+    A window that holds a row with no ``probed_at`` (history written before the
+    field existed, or a snapshot row without ``last_checked``) cannot be counted
+    honestly, so that window's count is null rather than a guess. Null is the
+    attestation's existing honest-unknown value.
 
     The counts are read from the whole upserted row set before compaction drops
     expired rows, so a 14-day window still answers for a history file whose
     retention is shorter than that window.
     """
-    cutoff_1 = (now.astimezone(UTC) - timedelta(days=1)).isoformat()
-    cutoff_14 = (now.astimezone(UTC) - timedelta(days=PROBE_COUNTS_WINDOW_DAYS)).isoformat()
-    counts: dict[str, dict[str, int]] = {}
-    for dataset_id, observed_utc in database.execute(
-        "SELECT dataset_id, observed_utc FROM rows ORDER BY dataset_id, observed_utc"
+    cutoff_1 = now.astimezone(UTC) - timedelta(days=1)
+    cutoff_14 = now.astimezone(UTC) - timedelta(days=PROBE_COUNTS_WINDOW_DAYS)
+    windows = {"d1": cutoff_1, "d14": cutoff_14}
+    probes: dict[str, dict[str, set[str]]] = {}
+    unattributed: dict[str, set[str]] = {}
+    for dataset_id, observed_utc, payload in database.execute(
+        "SELECT dataset_id, observed_utc, payload FROM rows ORDER BY dataset_id, observed_utc"
     ):
-        entry = counts.setdefault(dataset_id, {"d1": 0, "d14": 0})
-        if observed_utc >= cutoff_14:
-            entry["d14"] += 1
-        if observed_utc >= cutoff_1:
-            entry["d1"] += 1
+        seen = probes.setdefault(dataset_id, {name: set() for name in windows})
+        observed = datetime.fromisoformat(observed_utc)
+        probed_value = json.loads(payload).get("probed_at")
+        probed: datetime | None = None
+        if isinstance(probed_value, str):
+            try:
+                probed = parse_datetime(probed_value, field="probed_at").astimezone(UTC)
+            except ValueError:
+                probed = None
+        for name, cutoff in windows.items():
+            if probed is None:
+                if observed >= cutoff:
+                    unattributed.setdefault(dataset_id, set()).add(name)
+            elif probed >= cutoff:
+                seen[name].add(probed.isoformat())
+    counts: dict[str, dict[str, int | None]] = {}
+    for dataset_id in sorted(probes):
+        unknown = unattributed.get(dataset_id, set())
+        counts[dataset_id] = {
+            name: None if name in unknown else len(probes[dataset_id][name])
+            for name in ("d1", "d14")
+        }
     return {
         "schema": PROBE_COUNTS_SCHEMA,
         "generated_at": now.astimezone(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
