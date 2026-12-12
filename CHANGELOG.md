@@ -14,6 +14,13 @@ consumers kept resolving a superseded entry. Publishing above `3.4.6` is the onl
 registry provides. All earlier releases remain tagged and published; only the numbering continues
 from this point.
 
+## [3.70.19](https://github.com/r3dz4r/datapulse-my/compare/v3.70.18...v3.70.19) (2026-12-12)
+
+
+### Bug Fixes
+
+* **pipeline:** drop redundant --restart-mode from mcp-sync installer call ([#5201](https://github.com/r3dz4r/datapulse-my/issues/5201)) ([e76f3a7](https://github.com/r3dz4r/datapulse-my/commit/e76f3a77a10706bc7ff89628f27fd841e84a7929))
+
 ## [3.70.18](https://github.com/r3dz4r/datapulse-my/compare/v3.70.17...v3.70.18) (2026-12-12)
 
 
