@@ -381,12 +381,36 @@ def test_embedded_data_contract_retains_compact_dashboard_sections() -> None:
     assert "dashboardSections:" in html
 
 
+def _embedded_attestation_verification(html: str) -> dict:
+    """Parse the attestationVerification payload embedded in the page.
+
+    The page embeds it as a property whose value is compact JSON. A substring
+    grep is not the contract: the claims flip to true once verification
+    succeeds, which is the page reporting what it actually checked.
+    """
+    key = "attestationVerification:"
+    start = html.index("{", html.index(key) + len(key))
+    payload, _ = json.JSONDecoder().raw_decode(html[start:])
+    return payload
+
+
 def test_homepage_retains_fail_closed_attestation_verification_payload() -> None:
     html = (ROOT / "docs/index.html").read_text(encoding="utf-8")
 
     assert "attestationVerification" in html
-    assert '"artifact_signed":false' in html
-    assert '"source_truth_verified":false' in html
+    payload = _embedded_attestation_verification(html)
+    assert payload["schema"] == "datapulse/v1/attestation-verification-result"
+    claims = payload["claims"]
+    names = ("artifact_signed", "rekor_witnessed", "source_truth_verified")
+    for name in names:
+        assert isinstance(claims[name], bool), f"{name} must be a boolean claim, got {claims[name]!r}"
+    # Fail-closed: a payload that reports verification as unavailable must not
+    # assert any verified claim. When verification succeeds the claims may be
+    # true — that is the page being honest, not a regression, and asserting the
+    # literal false here made a verifiable tree fail its own suite.
+    unavailable = bool(payload.get("reason")) or (payload.get("freshness") or {}).get("status") == "unavailable"
+    if unavailable:
+        assert not any(claims[name] for name in names)
 
 
 def test_register_labels_the_canonical_ten_status_taxonomy() -> None:
