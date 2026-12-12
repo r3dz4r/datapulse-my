@@ -2112,7 +2112,7 @@ run_mcp_sync() {
   source_commit="${source_line%% *}"
   source_date="${source_line#* }"
   sync_args=(--source "$run_dir/mcp/server.py" --result-file "$result_file"
-    --deployed-path "$MCP_DEPLOYED_PATH" --restart-mode delegated)
+    --deployed-path "$MCP_DEPLOYED_PATH")
   if [[ "$source_commit" =~ ^[0-9a-f]{40,64}$ && "$source_date" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
     sync_args+=(--source-sha "$source_commit" --source-date "$source_date")
   else
