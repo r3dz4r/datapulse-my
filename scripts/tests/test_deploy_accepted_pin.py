@@ -72,7 +72,14 @@ def test_different_manifest_is_refused(tmp_path: Path) -> None:
 
 def test_workflow_steps_resolve_and_select_later_head(tmp_path: Path) -> None:
     root, pinned, latest, head = _case(tmp_path)
-    git(root, 'update-ref', 'refs/remotes/origin/main', latest)
+    (root / 'scripts').mkdir()
+    (root / 'scripts/select_accepted_health.py').write_bytes((ROOT / 'scripts/select_accepted_health.py').read_bytes())
+    git(root, 'add', 'scripts/select_accepted_health.py')
+    git(root, 'commit', '--amend', '--no-edit')
+    latest = git(root, 'rev-parse', 'HEAD')
+    remote = tmp_path / 'origin.git'
+    subprocess.run(['git', 'clone', '--bare', str(root), str(remote)], check=True, capture_output=True)
+    git(root, 'remote', 'add', 'origin', str(remote))
     git(root, 'checkout', '--detach', pinned)
     (root / 'scripts').symlink_to(ROOT / 'scripts', target_is_directory=True)
     runner = tmp_path / 'runner'
@@ -85,14 +92,22 @@ def test_workflow_steps_resolve_and_select_later_head(tmp_path: Path) -> None:
         'GITHUB_OUTPUT': str(output), 'GITHUB_ENV': str(env_file),
     }
     steps = yaml.safe_load((ROOT / '.github/workflows/deploy-cloudflare-pages.yml').read_text())['jobs']['sign_health']['steps']
+    materialise = next(step['run'] for step in steps if step.get('name') == 'Materialise accepted health selector from main')
+    result = subprocess.run(['bash', '-c', materialise], cwd=root, env=env, capture_output=True, text=True, timeout=30)
+    assert result.returncode == 0, result.stdout + result.stderr
+    selector = runner / 'select_accepted_health.py'
+    assert selector.read_bytes() == (ROOT / 'scripts/select_accepted_health.py').read_bytes()
+    assert env_file.read_text().strip() == f'SELECT_ACCEPTED_HEALTH={selector}'
+    env['SELECT_ACCEPTED_HEALTH'] = str(selector)
+    env_file.write_text('')
     resolve = next(step['run'] for step in steps if step.get('id') == 'resolve_accepted_revision')
     result = subprocess.run(['bash', '-c', resolve], cwd=root, env=env, capture_output=True, text=True, timeout=30)
     assert result.returncode == 0, result.stdout + result.stderr
     assert env_file.read_text().strip() == f'RESOLVED_ACCEPTED_SHA={latest}'
     env['RESOLVED_ACCEPTED_SHA'] = latest
     select = next(step['run'] for step in steps if step.get('id') == 'select_accepted_health')
-    select = select.replace('scripts/select_accepted_health.py --root .',
-                            f'scripts/select_accepted_health.py --now {(NOW + timedelta(days=2, hours=1)).isoformat()} --root .')
+    select = select.replace('\"$SELECT_ACCEPTED_HEALTH\" --root .',
+                            f'\"$SELECT_ACCEPTED_HEALTH\" --now {(NOW + timedelta(days=2, hours=1)).isoformat()} --root .')
     result = subprocess.run(['bash', '-c', select], cwd=root, env=env, capture_output=True, text=True, timeout=30)
     assert result.returncode == 0, result.stdout + result.stderr
     assert f'Accepted evidence revision {latest} chain head {head}' in result.stdout
@@ -113,12 +128,40 @@ def test_workflow_steps_resolve_and_select_later_head(tmp_path: Path) -> None:
     assert first_parent_order(order) == first_parent_order(root, latest)
 
 
+
+@pytest.mark.parametrize('missing', ['origin', 'blob'])
+def test_materialisation_fails_closed(tmp_path: Path, missing: str) -> None:
+    root = tmp_path / 'repo'
+    root.mkdir()
+    git(root, 'init', '-b', 'main')
+    git(root, 'config', 'user.name', 'Fixture')
+    git(root, 'config', 'user.email', 'fixture@example.test')
+    git(root, 'commit', '--allow-empty', '-m', 'no selector')
+    if missing == 'blob':
+        remote = tmp_path / 'origin.git'
+        subprocess.run(['git', 'clone', '--bare', str(root), str(remote)], check=True, capture_output=True)
+        git(root, 'remote', 'add', 'origin', str(remote))
+    runner = tmp_path / 'runner'
+    runner.mkdir()
+    env_file = tmp_path / 'environment'
+    steps = yaml.safe_load((ROOT / '.github/workflows/deploy-cloudflare-pages.yml').read_text())['jobs']['sign_health']['steps']
+    materialise = next(step['run'] for step in steps if step.get('name') == 'Materialise accepted health selector from main')
+    result = subprocess.run(['bash', '-c', materialise], cwd=root, capture_output=True, text=True, timeout=30,
+                            env=os.environ | {'RUNNER_TEMP': str(runner), 'GITHUB_ENV': str(env_file)})
+    assert result.returncode != 0
+    assert ('Selector fetch failed' if missing == 'origin' else 'Selector blob missing') in result.stdout
+    assert not env_file.exists()
+
+
 def test_workflow_resolves_revision_and_preserves_age_gate() -> None:
     workflow = yaml.safe_load((ROOT / '.github/workflows/deploy-cloudflare-pages.yml').read_text())
     steps = workflow['jobs']['sign_health']['steps']
     resolve = next(step for step in steps if step.get('id') == 'resolve_accepted_revision')
     select = next(step for step in steps if step.get('id') == 'select_accepted_health')
-    assert steps.index(resolve) < steps.index(select)
+    materialise = next(step for step in steps if step.get('name') == 'Materialise accepted health selector from main')
+    assert steps.index(materialise) < steps.index(resolve) < steps.index(select)
+    assert 'python3 "$SELECT_ACCEPTED_HEALTH" --resolve-revision' in resolve['run']
+    assert 'python3 "$SELECT_ACCEPTED_HEALTH" --root .' in select['run']
     assert '--resolve-revision' in resolve['run']
     assert 'RESOLVED_ACCEPTED_SHA' in select['run']
     assert '--revision "$PROMOTION_SOURCE_SHA"' in select['run']

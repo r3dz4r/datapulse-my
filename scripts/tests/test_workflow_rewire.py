@@ -432,6 +432,7 @@ def _select_plane(tmp_path: Path, source_root: Path, *, label: str) -> tuple[sub
     environment = os.environ | {
         "PATH": f"{Path(sys.executable).parent}:{os.environ['PATH']}",
         "RUNNER_TEMP": str(runner), "PROMOTION_SOURCE_SHA": revision,
+        "SELECT_ACCEPTED_HEALTH": "scripts/select_accepted_health.py",
         "GITHUB_OUTPUT": str(runner / "output"), "GITHUB_STEP_SUMMARY": str(runner / "summary"),
     }
     completed = subprocess.run(["bash", "-c", _accepted_selection_script()], cwd=checkout, env=environment,
