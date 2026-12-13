@@ -329,6 +329,12 @@ def test_dashboard_uses_accepted_signer_plane_when_build_predecessor_has_advance
     # None of these stubs can create a candidate or submit an append.
     (root / "scripts/select_accepted_health.py").write_text(
         'import os, sys\nfrom pathlib import Path\n'
+        'args = sys.argv[1:]\n'
+        'if args[:1] == ["--resolve-revision"]:\n'
+        '    assert len(args) == 7 and args[1:3] == ["--root", "."], args\n'
+        '    assert args[3] == "--revision" and args[5] == "--source-revision", args\n'
+        '    print("a" * 40)\n'
+        '    raise SystemExit(0)\n'
         'assert sys.argv[1:] == ["--restore-observation-build", "--root", ".", '
         '"--revision", "a" * 40, "--publication", '
         'str(Path(os.environ["RUNNER_TEMP"]) / "sigstore-publication")]\n'

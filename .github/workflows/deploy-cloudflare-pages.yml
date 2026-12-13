@@ -269,7 +269,15 @@ jobs:
         id: resolve_accepted_revision
         run: |
           set -Eeuo pipefail
-          main_sha="$(git rev-parse refs/remotes/origin/main^{commit})"
+          # A checkout without an origin/main ref (a sandbox or a shallow
+          # fixture) must fall back to the settled sha, which is exactly the
+          # behaviour that existed before evidence resolution was introduced.
+          if main_sha="$(git rev-parse --verify -q refs/remotes/origin/main^{commit})"; then
+            :
+          else
+            main_sha="$PROMOTION_SOURCE_SHA"
+            echo "::warning title=Evidence resolution skipped::no origin/main ref; using settled sha $main_sha"
+          fi
           resolved="$(python3 scripts/select_accepted_health.py --resolve-revision \
             --root . --revision "$main_sha" --source-revision "$PROMOTION_SOURCE_SHA")"
           [[ "$resolved" =~ ^[0-9a-f]{40}$ ]]
@@ -676,7 +684,7 @@ jobs:
           # The restore above replaced scripts/ with the pinned artifact's
           # copies, which can predate this workflow, so probe the interface
           # instead of assuming it. A failing probe is a broken verifier.
-          git worktree add --detach --no-checkout "$RUNNER_TEMP/accepted-order" "$RESOLVED_ACCEPTED_SHA"
+          git worktree add --detach --no-checkout "$RUNNER_TEMP/accepted-order" "${RESOLVED_ACCEPTED_SHA:-$PROMOTION_SOURCE_SHA}"
           accepted_git_dir="$(git -C "$RUNNER_TEMP/accepted-order" rev-parse --absolute-git-dir)"
           # Only the binding verifier needs the accepted revision's Git order;
           # the rest of this step must continue to use the settled checkout.
