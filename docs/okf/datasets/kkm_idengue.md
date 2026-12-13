@@ -8,7 +8,7 @@ sources:
   - {"id": "kkm","resource": "https://idengue.mysa.gov.my/","title": "KKM (Bahagian Kawalan Penyakit) + MYSA"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-04T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-12-11T12:09:29Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-13T02:04:59Z"}
 status: "stable"
 datapulse:licence: "Open Government Licence (Malaysia)"
 datapulse:attribution: "KKM via iDengue portal (MYSA hosted)"
