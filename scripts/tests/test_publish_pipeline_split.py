@@ -308,6 +308,18 @@ def test_dashboard_uses_accepted_signer_plane_when_build_predecessor_has_advance
     tmp_path: Path, verifier: str,
 ) -> None:
     root = tmp_path
+    subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+    git_env = {
+        **os.environ,
+        "GIT_AUTHOR_NAME": "Fixture", "GIT_AUTHOR_EMAIL": "fixture@example.test",
+        "GIT_COMMITTER_NAME": "Fixture", "GIT_COMMITTER_EMAIL": "fixture@example.test",
+        "GIT_AUTHOR_DATE": "2020-01-01T00:00:00Z", "GIT_COMMITTER_DATE": "2020-01-01T00:00:00Z",
+    }
+    subprocess.run(
+        ["git", "-c", "commit.gpgsign=false", "commit", "--quiet", "--allow-empty", "-m", "fixture"],
+        cwd=root, env=git_env, check=True,
+    )
+    accepted_revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
     runner = root / "runner"
     publication = runner / "sigstore-publication"
     for parent in (root, publication):
@@ -385,7 +397,10 @@ def test_dashboard_uses_accepted_signer_plane_when_build_predecessor_has_advance
     )
     step = _step(PUBLISH, "deploy", "Bind built dashboard to accepted sign-time trust plane")
     assert "if" not in step
-    result = _run(step["run"], root, RUNNER_TEMP=str(runner), PROMOTION_SOURCE_SHA="a" * 40)
+    result = _run(
+        step["run"], root, RUNNER_TEMP=str(runner), PROMOTION_SOURCE_SHA="a" * 40,
+        RESOLVED_ACCEPTED_SHA=accepted_revision,
+    )
     if verifier == "broken":
         # A verifier that cannot describe itself is broken, not merely older.
         assert result.returncode != 0
