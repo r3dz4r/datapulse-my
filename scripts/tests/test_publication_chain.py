@@ -346,6 +346,7 @@ def test_selection_step_names_only_its_own_refusal(
     env = os.environ | {
         "RUNNER_TEMP": str(tmp_path), "GITHUB_OUTPUT": str(output),
         "PROMOTION_SOURCE_SHA": "a" * 40,
+        "SELECT_ACCEPTED_HEALTH": "scripts/select_accepted_health.py",
     }
     completed = subprocess.run(
         ["bash", "-c", step["run"]], cwd=tmp_path, env=env,

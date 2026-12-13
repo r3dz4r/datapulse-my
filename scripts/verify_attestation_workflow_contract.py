@@ -218,7 +218,8 @@ def verify_workflows(daily_path: Path, pages_path: Path) -> None:
             raise ContractError(f"Pages workflow: forbidden acceptance machinery {forbidden!r}")
     for required in (
         "id: select_accepted_health",
-        "python3 scripts/select_accepted_health.py --root .",
+        'echo "SELECT_ACCEPTED_HEALTH=$selector" >> "$GITHUB_ENV"',
+        '"$SELECT_ACCEPTED_HEALTH" --root .',
         'cp "$publication/health/latest.json" health/accepted/latest.json',
         'cmp health/accepted/latest.json "$publication/health/latest.json"',
         '--revision "$PROMOTION_SOURCE_SHA" --out "$publication"',
