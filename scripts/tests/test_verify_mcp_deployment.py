@@ -137,7 +137,7 @@ def test_provenance_workflow_audits_default_branch_without_pr_or_push_gate() -> 
     # PyYAML's YAML 1.1 loader treats the Actions key 'on' as True.
     triggers = workflow[True]
     assert set(triggers) == {"schedule", "workflow_dispatch"}
-    assert triggers["schedule"] == [{"cron": "17 * * * *"}]
+    assert triggers["schedule"] == [{"cron": "17 * * * *"}, {"cron": "23 3 * * *"}]
     assert workflow["permissions"] == {"contents": "read"}
     assert workflow["concurrency"] == {
         "group": "provenance-drift", "cancel-in-progress": False,
@@ -146,14 +146,21 @@ def test_provenance_workflow_audits_default_branch_without_pr_or_push_gate() -> 
     assert job["if"] == "github.ref == format('refs/heads/{0}', github.event.repository.default_branch)"
     assert job["timeout-minutes"] == 5
     assert job["permissions"] == {"contents": "read", "issues": "write"}
-    checkout, verify, notify, report = job["steps"]
+    checkout, verify, notify, cadence, report = job["steps"]
     assert checkout["with"]["ref"] == "${{ github.event.repository.default_branch }}"
     assert checkout["with"]["fetch-depth"] == 0
     assert checkout["with"]["filter"] == "blob:none"
-    assert checkout["with"]["sparse-checkout"] == "scripts/verify_mcp_deployment.py"
+    assert set(checkout["with"]["sparse-checkout"].split()) == {
+        "/datapulse.json",
+        "/scripts/check_publisher_cadence.py",
+        "/scripts/health_policy.py",
+        "/scripts/verify_mcp_deployment.py",
+    }
     assert checkout["with"]["sparse-checkout-cone-mode"] is False
     assert [step["timeout-minutes"] for step in (checkout, verify, notify)] == [2, 1, 1]
     assert sum(step["timeout-minutes"] for step in (checkout, verify, notify)) < job["timeout-minutes"]
+    assert "23 3 * * *" in cadence["if"] and "workflow_dispatch" in cadence["if"]
+    assert "scripts/check_publisher_cadence.py --live" in cadence["run"]
     assert report["if"] == "failure() || cancelled()"
     assert verify["id"] == "verify"
     assert verify["env"]["MCP_ENDPOINT"] == "https://mcp.data-pulse.my/mcp"

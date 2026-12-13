@@ -114,6 +114,10 @@ jobs:
               await github.rest.issues.create({ ...context.repo, title, body });
             }
 
+      - name: Check publisher cadence claims
+        if: ${{ !cancelled() && (github.event.schedule == '23 3 * * *' || github.event_name == 'workflow_dispatch') }}
+        run: python3 scripts/check_publisher_cadence.py --live
+
       # Step budgets leave time to report regressions before the job ceiling.
       # A hard job cancellation may still prevent this best-effort annotation.
       - name: Report provenance audit failure or cancellation
@@ -122,10 +126,6 @@ jobs:
         run: |
           echo '::error title=MCP provenance audit failed::Job provenance failed or was cancelled; job ceiling is 5 minutes (checkout budget 2 minutes, comparison budget 1 minute, notification budget 1 minute). Inspect the failed step for the cause.'
           exit 1
-
-      - name: Check publisher cadence claims
-        if: ${{ !cancelled() && (github.event.schedule == '23 3 * * *' || github.event_name == 'workflow_dispatch') }}
-        run: python3 scripts/check_publisher_cadence.py --live
 
   url-drift:
     # Probe readings are refreshed by publication, so this audit runs after it
