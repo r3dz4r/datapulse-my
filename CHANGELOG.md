@@ -14,6 +14,27 @@ consumers kept resolving a superseded entry. Publishing above `3.4.6` is the onl
 registry provides. All earlier releases remain tagged and published; only the numbering continues
 from this point.
 
+## [3.70.19](https://github.com/r3dz4r/datapulse-my/compare/v3.70.18...v3.70.19) (2026-12-12)
+
+
+### Bug Fixes
+
+* **pipeline:** drop redundant --restart-mode from mcp-sync installer call ([#5201](https://github.com/r3dz4r/datapulse-my/issues/5201)) ([e76f3a7](https://github.com/r3dz4r/datapulse-my/commit/e76f3a77a10706bc7ff89628f27fd841e84a7929))
+
+## [3.70.18](https://github.com/r3dz4r/datapulse-my/compare/v3.70.17...v3.70.18) (2026-12-12)
+
+
+### Bug Fixes
+
+* self-heal publish ancestry with one bounded merge ([#5199](https://github.com/r3dz4r/datapulse-my/issues/5199)) ([d27f61f](https://github.com/r3dz4r/datapulse-my/commit/d27f61f721680cce413ad97496ec17bd64026288))
+
+## [3.70.17](https://github.com/r3dz4r/datapulse-my/compare/v3.70.16...v3.70.17) (2026-12-12)
+
+
+### Bug Fixes
+
+* **tests:** assert the verification payload, not a fail-closed literal ([#5197](https://github.com/r3dz4r/datapulse-my/issues/5197)) ([2d3d0d8](https://github.com/r3dz4r/datapulse-my/commit/2d3d0d8c997dd501ad364cde893b60c256b873ff))
+
 ## [3.70.16](https://github.com/r3dz4r/datapulse-my/compare/v3.70.15...v3.70.16) (2026-12-11)
 
 
