@@ -14,6 +14,18 @@ consumers kept resolving a superseded entry. Publishing above `3.4.6` is the onl
 registry provides. All earlier releases remain tagged and published; only the numbering continues
 from this point.
 
+## [3.71.0](https://github.com/r3dz4r/datapulse-my/compare/v3.70.21...v3.71.0) (2026-12-13)
+
+
+### Features
+
+* **receipts:** publish partial receipt sets and give verify_dataset a reason ([fb4f1a9](https://github.com/r3dz4r/datapulse-my/commit/fb4f1a92ec14d6365ec7bf15cf7213dc49b98afd))
+
+
+### Bug Fixes
+
+* **receipts:** publish partial receipt sets and give verify_dataset a reason ([6b26e1a](https://github.com/r3dz4r/datapulse-my/commit/6b26e1a012f2f6c6b5c3462020bab5f63b7d357e))
+
 ## [3.70.21](https://github.com/r3dz4r/datapulse-my/compare/v3.70.20...v3.70.21) (2026-12-13)
 
 
