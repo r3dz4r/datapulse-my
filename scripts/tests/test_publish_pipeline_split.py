@@ -441,6 +441,9 @@ def test_signing_bounds_and_served_gates_survive_the_split() -> None:
     assert not any(step.get("id") in {"existing_append", "append_submission", "append_acceptance"} for step in sign_steps)
     select = _step(PUBLISH, "sign_health", "Select and verify pinned accepted health report")
     assert '--revision "$PROMOTION_SOURCE_SHA" --out "$publication"' in select["run"]
+    assert 'python3 "$SELECT_ACCEPTED_HEALTH" --root .' in select["run"]
+    resolve = _step(PUBLISH, "sign_health", "Resolve accepted evidence revision on main")
+    assert 'python3 "$SELECT_ACCEPTED_HEALTH" --resolve-revision' in resolve["run"]
     assert jobs["sign_health"]["outputs"]["report_state"] == "${{ steps.select_accepted_health.outputs.state }}"
     assert "--max-files 18000" in _step(PUBLISH, "deploy", "Keep verifier-reachable attestation history")["run"]
     for gate in ("Verify isolated Pages preview before production promotion", "Verify canonical served surface", "Verify local versus served parity after publication"):

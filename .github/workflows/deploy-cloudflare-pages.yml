@@ -250,6 +250,24 @@ jobs:
           # Report selection and signing need no repository write credentials.
           persist-credentials: false
 
+      - name: Materialise accepted health selector from main
+        run: |
+          set -Eeuo pipefail
+          if ! git fetch origin main:refs/remotes/origin/main; then
+            echo "::error title=Selector fetch failed::Could not fetch origin/main"
+            exit 1
+          fi
+          if ! main_sha="$(git rev-parse --verify -q refs/remotes/origin/main^{commit})"; then
+            echo "::error title=Selector main missing::origin/main is absent or is not a commit"
+            exit 1
+          fi
+          selector="$RUNNER_TEMP/select_accepted_health.py"
+          if ! git show "$main_sha:scripts/select_accepted_health.py" > "$selector"; then
+            echo "::error title=Selector blob missing::Could not read scripts/select_accepted_health.py from origin/main ($main_sha)"
+            exit 1
+          fi
+          echo "SELECT_ACCEPTED_HEALTH=$selector" >> "$GITHUB_ENV"
+
       - name: Require settled main before signing
         id: settled_main
         env:
@@ -278,7 +296,7 @@ jobs:
             main_sha="$PROMOTION_SOURCE_SHA"
             echo "::warning title=Evidence resolution skipped::no origin/main ref; using settled sha $main_sha"
           fi
-          resolved="$(python3 scripts/select_accepted_health.py --resolve-revision \
+          resolved="$(PYTHONPATH=".:${PYTHONPATH:-}" python3 "$SELECT_ACCEPTED_HEALTH" --resolve-revision \
             --root . --revision "$main_sha" --source-revision "$PROMOTION_SOURCE_SHA")"
           [[ "$resolved" =~ ^[0-9a-f]{40}$ ]]
           echo "revision=$resolved" >> "$GITHUB_OUTPUT"
@@ -294,7 +312,7 @@ jobs:
           SETTLED_SOURCE_SHA="$PROMOTION_SOURCE_SHA"
           (
           PROMOTION_SOURCE_SHA="${RESOLVED_ACCEPTED_SHA:-$SETTLED_SOURCE_SHA}"
-          python3 scripts/select_accepted_health.py --root . \
+          PYTHONPATH=".:${PYTHONPATH:-}" python3 "$SELECT_ACCEPTED_HEALTH" --root . \
             --revision "$PROMOTION_SOURCE_SHA" --out "$publication" --source-revision "$SETTLED_SOURCE_SHA"
           ) \
             | tee "$selection_log" || status=$?

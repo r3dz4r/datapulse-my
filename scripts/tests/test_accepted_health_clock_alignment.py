@@ -31,9 +31,9 @@ def _step(name: str, job: str = 'deploy') -> str:
 
 
 def _run(root: Path, env: dict[str, str], command: str) -> subprocess.CompletedProcess[str]:
+    env.setdefault('SELECT_ACCEPTED_HEALTH', 'scripts/select_accepted_health.py')
     return subprocess.run(['bash', '-c', command], cwd=root, env=env,
                           text=True, capture_output=True, timeout=120)
-
 
 def _write(path: Path, document: dict) -> None:
     path.write_text(json.dumps(document, indent=2) + '\n')
@@ -70,6 +70,7 @@ def bound_observation(request: pytest.FixtureRequest, tmp_path_factory: pytest.T
         _write(root / name, document)
     env = os.environ | {'PATH': f'{Path(sys.executable).parent}:{os.environ["PATH"]}',
                         'DATAPULSE_PYTHON_BIN': sys.executable,
+                        'SELECT_ACCEPTED_HEALTH': 'scripts/select_accepted_health.py',
                         'RUNNER_TEMP': str(temporary / 'runner'),
                         'GITHUB_OUTPUT': str(temporary / 'output'),
                         'GITHUB_STEP_SUMMARY': str(temporary / 'summary')}

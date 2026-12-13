@@ -31,6 +31,17 @@ WORKFLOW = ROOT / ".github/workflows/deploy-cloudflare-pages.yml"
 SERVED_VERIFIER = ROOT / "scripts/verify_served_release.sh"
 
 
+@pytest.fixture(autouse=True)
+def _export_selector_path(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Model the signing job, which exports the materialised selector before use.
+
+    The workflow reads SELECT_ACCEPTED_HEALTH, set by the materialise step in
+    production. These harnesses run single steps in isolation, so the path is
+    supplied here, relative to the fixture tree they execute in.
+    """
+    monkeypatch.setenv("SELECT_ACCEPTED_HEALTH", "scripts/select_accepted_health.py")
+
+
 def _workflow() -> str:
     return WORKFLOW.read_text(encoding="utf-8")
 
