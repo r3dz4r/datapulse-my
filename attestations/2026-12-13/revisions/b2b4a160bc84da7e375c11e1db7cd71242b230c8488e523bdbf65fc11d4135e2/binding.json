@@ -1,0 +1,44 @@
+{
+  "schema": "datapulse/v1/attestation-binding-envelope",
+  "payload": {
+    "schema": "datapulse/v1/attestation-binding",
+    "date": "2026-12-13",
+    "published_at": "2026-12-13T20:07:29Z",
+    "freshness": {
+      "max_age_seconds": 129600
+    },
+    "health": {
+      "artifact_ref": "health/latest.json",
+      "artifact_sha256": "93956c2ec030f53361bae6f23f759cb7f7ff4221e844c27a04b0fa24803a154e",
+      "dataset_count": 448,
+      "dataset_ids_sha256": "38bc29f3473d471dfab1e25fd6516dc36baf29a7cfa303e89a111e7b898fd517",
+      "observed_at": "2026-12-13T19:06:16Z"
+    },
+    "ed25519": {
+      "chain_head_ref": "attestations/2026-12-13/revisions/b2b4a160bc84da7e375c11e1db7cd71242b230c8488e523bdbf65fc11d4135e2/chain_head.json",
+      "chain_head": "b2b4a160bc84da7e375c11e1db7cd71242b230c8488e523bdbf65fc11d4135e2",
+      "key_id": "ed25519-a829715828ba0f88",
+      "key_status": "active"
+    },
+    "correction": {
+      "schema": "datapulse/v1/attestation-correction",
+      "revision_id": "4cea4cce7b5377aaec0c9a5b83a11f2c95e16959a15ffd8087b45ddd8b2dab5d",
+      "reason": "health artifact bytes changed",
+      "original_chain_head": "ea0d2b0af5c2a7ca36b5e4952ef68434e06acb85e7856f9913faf2ad735b3652",
+      "supersedes_chain_head": "d595387cc0c1b035f5076c081d7647893aea45bae7e163fa120a2d44996d530d",
+      "previous_health_sha256": "fe006ad218f85443b57eb820ec92ae53fd8297eac0cdd733871dfb6281df4329",
+      "health_sha256": "93956c2ec030f53361bae6f23f759cb7f7ff4221e844c27a04b0fa24803a154e",
+      "health_snapshot_ref": "attestations/2026-12-13/revisions/4cea4cce7b5377aaec0c9a5b83a11f2c95e16959a15ffd8087b45ddd8b2dab5d/health.json.gz"
+    }
+  },
+  "signature_base64": "1DleoP2GYEpkVW8gZVc6fc27SxsbVAlEd5scJZJX4n7+sMNyTAcSHVj2JCfxqJWD/qTGf7n+4uQxtHJ3bbC8Bw==",
+  "claims": {
+    "artifact_signed": true,
+    "rekor_witnessed": true,
+    "source_truth_verified": false
+  },
+  "rekor": {
+    "reference_ref": "attestations/rekor/2026-12-13/reference.15194aebf9f2bf8f93dc85f8acdee16e18b688df9d0afe7287ca1995e5c13de5.json",
+    "bundle_ref": "attestations/rekor/2026-12-13/health.15194aebf9f2bf8f93dc85f8acdee16e18b688df9d0afe7287ca1995e5c13de5.sigstore.bundle.json"
+  }
+}
