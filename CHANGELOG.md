@@ -14,6 +14,13 @@ consumers kept resolving a superseded entry. Publishing above `3.4.6` is the onl
 registry provides. All earlier releases remain tagged and published; only the numbering continues
 from this point.
 
+## [3.70.20](https://github.com/r3dz4r/datapulse-my/compare/v3.70.19...v3.70.20) (2026-12-13)
+
+
+### Bug Fixes
+
+* **deploy:** resolve the newest accepted evidence set matching the pinned manifest ([#5235](https://github.com/r3dz4r/datapulse-my/issues/5235)) ([1bde4b0](https://github.com/r3dz4r/datapulse-my/commit/1bde4b08281ab87464e6a8dd942d2fcad6f49f93))
+
 ## [3.70.19](https://github.com/r3dz4r/datapulse-my/compare/v3.70.18...v3.70.19) (2026-12-12)
 
 
