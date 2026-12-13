@@ -1450,6 +1450,7 @@ def _accepted_workflow_case(tmp_path: Path) -> tuple[Path, str, bytes, dict[str,
         'PATH': f'{Path(sys.executable).parent}:{os.environ["PATH"]}',
         'RUNNER_TEMP': str(runner), 'GITHUB_OUTPUT': str(tmp_path / 'output'),
         'GITHUB_STEP_SUMMARY': str(tmp_path / 'summary'), 'PROMOTION_SOURCE_SHA': revision,
+        'SELECT_ACCEPTED_HEALTH': 'scripts/select_accepted_health.py',
     }
     return root, revision, h0, env
 
