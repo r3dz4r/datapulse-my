@@ -1369,9 +1369,18 @@ extract_hansard_probe_metrics() {
 check_hansard_script_dataset() {
   local dataset_id="$1"
   local source_url="$2"
-  local hansard_probe_script="/home/redza/hansard-probe/probe_hansard.sh"
+  local probe_dir="$script_dir/probes"
+  local hansard_probe_script="$probe_dir/probe_hansard.sh"
   local probe_output_file metrics details http_status record_count
   local content_freshness_date
+
+  if [[ ! -f "$hansard_probe_script" || ! -r "$hansard_probe_script" ]]; then
+    details="$(jq -cn --arg request_url "$source_url" \
+      '{request_url: $request_url, access_method: "Hansard probe script"}')"
+    emit "$dataset_id" "$source_url" "unknown" \
+      "Local Hansard probe dependency missing or unreadable: probe_hansard.sh" "$details"
+    return 0
+  fi
 
   if ! respect_robots_txt "$dataset_id" "$source_url"; then
     emit_robots_blocked "$dataset_id" "$source_url"
@@ -1379,8 +1388,7 @@ check_hansard_script_dataset() {
   fi
 
   probe_output_file="$(mktemp)"
-  if [[ ! -r "$hansard_probe_script" ]] \
-    || ! bash "$hansard_probe_script" > "$probe_output_file" 2>/dev/null \
+  if ! bash "$hansard_probe_script" > "$probe_output_file" 2>/dev/null \
     || ! metrics="$(extract_hansard_probe_metrics "$dataset_id" "$probe_output_file" 2>/dev/null)"; then
     rm -f "$probe_output_file"
     details="$(jq -cn --arg request_url "$source_url" \

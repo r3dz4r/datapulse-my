@@ -11,9 +11,10 @@ import re
 import subprocess
 import sys
 import zipfile
+from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, TextIO, TypeVar
 
 try:
     from scripts.shape_fingerprint import fingerprint_archive_member_headers
@@ -30,6 +31,12 @@ REQUIRED_STATIC_FILES = (
     "calendar.txt",
 )
 MAX_UNCOMPRESSED_BYTES = 250_000_000
+TEXT_ENCODINGS = ("utf-8-sig", "cp1252", "latin-1")
+TextResult = TypeVar("TextResult")
+
+
+class GTFSTextEncodingError(ValueError):
+    """A ZIP member could not be read with any supported text encoding."""
 
 
 def _curl(args: list[str], timeout: int) -> subprocess.CompletedProcess[bytes]:
@@ -108,9 +115,26 @@ def _save_first_sample(path: Path, payload: bytes) -> None:
         path.write_bytes(payload)
 
 
-def _row_count(archive: zipfile.ZipFile, name: str) -> int:
-    with archive.open(name) as raw:
-        return max(0, sum(1 for _ in io.TextIOWrapper(raw, encoding="utf-8-sig", newline="")) - 1)
+def _read_text_member(
+    archive: zipfile.ZipFile, member: str | zipfile.ZipInfo, read: Callable[[TextIO], TextResult]
+) -> TextResult:
+    # Reopen to discard the decoder and any partial result from the prior attempt.
+    for encoding in TEXT_ENCODINGS:
+        with archive.open(member) as raw, io.TextIOWrapper(raw, encoding=encoding, newline="") as text:
+            try:
+                return read(text)
+            except UnicodeDecodeError:
+                continue
+    name = member.filename if isinstance(member, zipfile.ZipInfo) else member
+    raise GTFSTextEncodingError(f"{name} could not be decoded as {', '.join(TEXT_ENCODINGS)}")
+
+
+def _calendar_dates(text: TextIO) -> list[tuple[str, str]]:
+    return [
+        (row["start_date"], row["end_date"])
+        for row in csv.DictReader(text)
+        if row.get("start_date") and row.get("end_date")
+    ]
 
 
 def _archive_member_headers(archive: zipfile.ZipFile) -> list[tuple[str, str]]:
@@ -119,8 +143,7 @@ def _archive_member_headers(archive: zipfile.ZipFile) -> list[tuple[str, str]]:
     for info in archive.infolist():
         if info.is_dir():
             continue
-        with archive.open(info) as raw:
-            header = io.TextIOWrapper(raw, encoding="utf-8-sig", newline="").readline()
+        header = _read_text_member(archive, info, lambda text: text.readline())
         members.append((info.filename, header))
     return members
 
@@ -175,28 +198,26 @@ def check_gtfs_static_dataset(
             if missing:
                 raise ValueError(f"missing required files: {', '.join(missing)}")
             counts = {
-                name.removesuffix(".txt"): _row_count(archive, name)
+                name.removesuffix(".txt"): _read_text_member(
+                    archive, name, lambda text: max(0, sum(1 for _ in text) - 1)
+                )
                 for name in REQUIRED_STATIC_FILES
             }
             shape_fingerprint = fingerprint_archive_member_headers(
                 _archive_member_headers(archive)
             )
-            with archive.open("calendar.txt") as raw:
-                rows = csv.DictReader(
-                    io.TextIOWrapper(raw, encoding="utf-8-sig", newline="")
-                )
-                dates = [
-                    (row.get("start_date", ""), row.get("end_date", ""))
-                    for row in rows
-                    if row.get("start_date") and row.get("end_date")
-                ]
-    except (ValueError, zipfile.BadZipFile, KeyError, csv.Error, UnicodeError) as exc:
+            dates = _read_text_member(archive, "calendar.txt", _calendar_dates)
+    except zipfile.BadZipFile as exc:
         return details | {"status": "degraded", "message": f"Invalid GTFS ZIP: {exc}"}
+    except GTFSTextEncodingError as exc:
+        return details | {"status": "degraded", "message": f"GTFS text encoding limitation: {exc}"}
+    except (ValueError, KeyError, csv.Error) as exc:
+        return details | {"status": "degraded", "message": f"Invalid GTFS content: {exc}"}
 
     if not dates:
         return details | {
             "status": "degraded",
-            "message": "Invalid GTFS ZIP: calendar.txt has no service dates",
+            "message": "Invalid GTFS calendar: calendar.txt has no service dates",
             **counts,
             "record_count": max(counts.values(), default=0),
         }
