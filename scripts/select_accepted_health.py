@@ -272,7 +272,24 @@ def prefer_receipt_covered_snapshot(root: Path, revision: str, out: Path, now: d
     return receipt
 
 
-def select_report(root: Path, revision: str, out: Path, now: datetime) -> dict[str, Any]:
+def resolve_evidence_revision(root: Path, source_revision: str, main_revision: str) -> str:
+    """Find the newest first-parent main tree with the pinned build's manifest."""
+    for revision in (source_revision, main_revision):
+        if re.fullmatch(r'[0-9a-f]{40}', revision) is None:
+            raise SelectionError('revisions must be pinned full SHAs')
+    history = subprocess.check_output(
+        ['git', 'rev-list', '--first-parent', main_revision], cwd=root, text=True).splitlines()
+    if source_revision not in history:
+        raise SelectionError('pinned source is not on main first-parent history')
+    manifest = subprocess.check_output(['git', 'show', f'{source_revision}:datapulse.json'], cwd=root)
+    for candidate in history[:history.index(source_revision) + 1]:
+        if subprocess.check_output(['git', 'show', f'{candidate}:datapulse.json'], cwd=root) == manifest:
+            return candidate
+    raise SelectionError('no main revision matches the pinned manifest')
+
+
+def select_report(root: Path, revision: str, out: Path, now: datetime,
+                  source_revision: str | None = None) -> dict[str, Any]:
     """Resolve the accepted spine from Git and recover its signed health bytes."""
     from scripts.attestation_sets import FILES, set_directory, snapshot_content, verify_set
     from scripts.gen_dynamic_manifest_urls import _matches_template
@@ -281,9 +298,16 @@ def select_report(root: Path, revision: str, out: Path, now: datetime) -> dict[s
 
     if re.fullmatch(r'[0-9a-f]{40}', revision) is None:
         raise SelectionError("accepted main commit must be a pinned full SHA")
+    source_revision = source_revision or revision
+    if re.fullmatch(r'[0-9a-f]{40}', source_revision) is None:
+        raise SelectionError('source revision must be a pinned full SHA')
+    if subprocess.check_output(['git', 'show', f'{revision}:datapulse.json'], cwd=root) != subprocess.check_output(
+            ['git', 'show', f'{source_revision}:datapulse.json'], cwd=root):
+        raise SelectionError('evidence revision manifest differs from pinned publication manifest')
     LOGGER.info('Resolve accepted main commit %s', revision)
     document = accepted_discovery(root, revision)
     head = document['current_head']
+    LOGGER.info('Accepted evidence revision %s chain head %s', revision, head)
     _export(root, revision, out)
     directory = set_directory(document['heads'][head])
     revision_head = out / directory / 'revisions' / head / 'chain_head.json'
@@ -356,8 +380,8 @@ def select_report(root: Path, revision: str, out: Path, now: datetime) -> dict[s
     }
     atomic_write(out / 'accepted-observation.json',
                  (json.dumps(accepted, sort_keys=True, indent=2) + '\n').encode())
-    data_bytes = subprocess.check_output(['git', 'show', f'{revision}:health/latest.json'], cwd=root)
-    identity = {'accepted_main_commit': revision, 'accepted_chain_head': head,
+    data_bytes = subprocess.check_output(['git', 'show', f'{source_revision}:health/latest.json'], cwd=root)
+    identity = {'accepted_main_commit': source_revision, 'accepted_chain_head': head,
                 'health_sha256': claim['artifact_sha256'], 'dataset_count': claim['dataset_count'],
                 'manifest_sha256': hashlib.sha256(manifest_bytes).hexdigest(),
                 'health_snapshot_ref': snapshots[0].relative_to(out).as_posix(),
@@ -368,7 +392,7 @@ def select_report(root: Path, revision: str, out: Path, now: datetime) -> dict[s
                 'max_age_seconds': MAX_AGE_SECONDS}
     # Preserve every accepted-set precondition and diagnostic before considering
     # the optional cycle source. Absence never invalidates the accepted report.
-    receipt = prefer_receipt_covered_snapshot(root, revision, out, now)
+    receipt = prefer_receipt_covered_snapshot(root, source_revision, out, now)
     if receipt is not None:
         age = report_age(out / 'health/latest.json', out / directory / 'binding.json', now)
         content = (out / 'health/latest.json').read_bytes()
@@ -392,6 +416,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=Path('.'))
     parser.add_argument('--revision')
+    parser.add_argument('--source-revision')
+    parser.add_argument('--resolve-revision', action='store_true')
     parser.add_argument('--out', type=Path)
     parser.add_argument('--measure-age', action='store_true')
     parser.add_argument('--restore-observation-build', action='store_true')
@@ -405,6 +431,11 @@ def main() -> int:
         now = datetime.fromisoformat(args.now.replace('Z', '+00:00')) if args.now else datetime.now(timezone.utc)
         if now.tzinfo is None:
             raise SelectionError('verification time must include a UTC offset')
+        if args.resolve_revision:
+            if not args.revision or not args.source_revision:
+                parser.error('--revision and --source-revision are required for resolution')
+            LOGGER.info('%s', resolve_evidence_revision(args.root.resolve(), args.source_revision, args.revision))
+            return 0
         if args.restore_observation_build:
             if not args.revision or args.publication is None:
                 parser.error('--revision and --publication are required for build restoration')
@@ -424,7 +455,8 @@ def main() -> int:
         else:
             if not args.revision or args.out is None:
                 parser.error('--revision and --out are required for selection')
-            identity = select_report(args.root.resolve(), args.revision, args.out.resolve(), now)
+            identity = select_report(args.root.resolve(), args.revision, args.out.resolve(), now,
+                                     source_revision=args.source_revision)
         LOGGER.info('%s', json.dumps(identity, sort_keys=True))
         summary = os.environ.get('GITHUB_STEP_SUMMARY')
         if summary:

@@ -240,6 +240,7 @@ jobs:
       receipts_signed: ${{ steps.per_receipt_result.outputs.signed }}
       report_state: ${{ steps.select_accepted_health.outputs.state }}
       observed_at: ${{ steps.select_accepted_health.outputs.observed_at }}
+      evidence_sha: ${{ steps.resolve_accepted_revision.outputs.revision }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -264,6 +265,17 @@ jobs:
       - name: Install accepted report verification dependencies
         run: python3 -m pip install --disable-pip-version-check cryptography
 
+      - name: Resolve accepted evidence revision on main
+        id: resolve_accepted_revision
+        run: |
+          set -Eeuo pipefail
+          main_sha="$(git rev-parse refs/remotes/origin/main^{commit})"
+          resolved="$(python3 scripts/select_accepted_health.py --resolve-revision \
+            --root . --revision "$main_sha" --source-revision "$PROMOTION_SOURCE_SHA")"
+          [[ "$resolved" =~ ^[0-9a-f]{40}$ ]]
+          echo "revision=$resolved" >> "$GITHUB_OUTPUT"
+          echo "RESOLVED_ACCEPTED_SHA=$resolved" >> "$GITHUB_ENV"
+
       - name: Select and verify pinned accepted health report
         id: select_accepted_health
         run: |
@@ -271,8 +283,12 @@ jobs:
           publication="$RUNNER_TEMP/sigstore-publication"
           selection_log="$RUNNER_TEMP/accepted-selection.log"
           status=0
+          SETTLED_SOURCE_SHA="$PROMOTION_SOURCE_SHA"
+          (
+          PROMOTION_SOURCE_SHA="${RESOLVED_ACCEPTED_SHA:-$SETTLED_SOURCE_SHA}"
           python3 scripts/select_accepted_health.py --root . \
-            --revision "$PROMOTION_SOURCE_SHA" --out "$publication" \
+            --revision "$PROMOTION_SOURCE_SHA" --out "$publication" --source-revision "$SETTLED_SOURCE_SHA"
+          ) \
             | tee "$selection_log" || status=$?
           if (( status != 0 )); then
             # Name only the selector's own refusal at this pinned SHA; the job
@@ -338,13 +354,14 @@ jobs:
 
           root = Path(".")
           revision = os.environ["PROMOTION_SOURCE_SHA"]
+          revision = os.environ.get("RESOLVED_ACCEPTED_SHA", revision)
           accepted = accepted_discovery(root, revision)
           head = accepted.get("current_head")
           if not head or head not in accepted["heads"]:
               raise SystemExit("Main has no accepted chain head")
           statement = json.loads((Path(os.environ["RUNNER_TEMP"]) / "health.latest.statement.json").read_bytes())
           expected = generate_statement(root / "health/accepted/latest.json", Path(os.environ["RUNNER_TEMP"]) / "sigstore-publication/datapulse.json",
-                                        root / ".attestations/chain_head.json", revision)
+                                        root / ".attestations/chain_head.json", os.environ["PROMOTION_SOURCE_SHA"])
           if statement != expected or statement["predicate"]["legacyEd25519"]["chainHead"] != head:
               raise SystemExit("Signing statement differs from main's accepted chain head or inputs")
           binding_ref = accepted["envelopes"][head]["binding_ref"]
@@ -490,6 +507,7 @@ jobs:
     timeout-minutes: 30
     env:
       PROMOTION_SOURCE_SHA: ${{ needs.sign_health.outputs.settled_sha }}
+      RESOLVED_ACCEPTED_SHA: ${{ needs.sign_health.outputs.evidence_sha }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -658,6 +676,17 @@ jobs:
           # The restore above replaced scripts/ with the pinned artifact's
           # copies, which can predate this workflow, so probe the interface
           # instead of assuming it. A failing probe is a broken verifier.
+          git worktree add --detach --no-checkout "$RUNNER_TEMP/accepted-order" "$RESOLVED_ACCEPTED_SHA"
+          accepted_git_dir="$(git -C "$RUNNER_TEMP/accepted-order" rev-parse --absolute-git-dir)"
+          # Only the binding verifier needs the accepted revision's Git order;
+          # the rest of this step must continue to use the settled checkout.
+          python3() {
+            if [[ "$1" == scripts/verify_attestation_binding.py ]]; then
+              GIT_DIR="$accepted_git_dir" GIT_WORK_TREE="$PWD" command python3 "$@"
+            else
+              command python3 "$@"
+            fi
+          }
           if ! binding_usage="$(python3 scripts/verify_attestation_binding.py --help 2>&1)" \
             || ! grep -q -- '--root' <<<"$binding_usage"; then
             printf '%s\n' "$binding_usage" >&2
