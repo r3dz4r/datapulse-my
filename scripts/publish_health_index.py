@@ -10,6 +10,7 @@ because the cadence window was active.
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timezone
 import fcntl
 import hashlib
 import http.client
@@ -69,6 +70,9 @@ PUBLISH_STATE_ENV = "DATAPULSE_KV_PUBLICATION_STATE"
 DEFAULT_PUBLISH_INTERVAL_SECONDS = 30 * 60.0
 SECONDS_PER_DAY = 24 * 60 * 60
 MAX_PUBLISH_ATTEMPTS = 2
+MAX_DAILY_KV_WRITES = 1_000
+KV_DAILY_BUDGET_MARGIN = 100
+MAX_KV_DAILY_BUDGET = MAX_DAILY_KV_WRITES - KV_DAILY_BUDGET_MARGIN
 EXIT_SKIPPED = 3
 DATASET_KEYS = (
     "dataset_id",
@@ -131,26 +135,14 @@ def _read_last_attempted_at(state_path: Path) -> float | None:
 
 def _write_last_attempted_at(state_path: Path, now: float) -> None:
     """Durably replace the cadence state before a KV publication is attempted."""
-    temporary: Path | None = None
     try:
-        state_path.parent.mkdir(parents=True, exist_ok=True)
-        payload = json.dumps({"last_attempted_at": now}, separators=(",", ":")).encode("utf-8")
-        with tempfile.NamedTemporaryFile(dir=state_path.parent, prefix=f".{state_path.name}.", delete=False) as handle:
-            temporary = Path(handle.name)
-            handle.write(payload)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(temporary, state_path)
-        directory_fd = os.open(state_path.parent, os.O_RDONLY)
-        try:
-            os.fsync(directory_fd)
-        finally:
-            os.close(directory_fd)
-    except OSError as exc:
-        if temporary is not None:
-            with suppress(OSError):
-                temporary.unlink(missing_ok=True)
-        raise PublishError(f"unable to persist KV publication state: {exc}") from exc
+        state = json.loads(state_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError, UnicodeDecodeError):
+        state = {}
+    if not isinstance(state, dict):
+        state = {}
+    state["last_attempted_at"] = now
+    _write_state(state_path, state)
 
 
 @contextmanager
@@ -169,19 +161,86 @@ def publish_with_cadence(
     state_path: Path,
     now: float,
     interval: float,
-    publish_operation: Callable[[], tuple[int, int]],
-) -> tuple[bool, int, int]:
-    """Reserve an eligible window then publish, returning ``(skipped, written, unchanged)``."""
+    publish_operation: Callable[[Callable[[], None]], tuple[int, int]],
+    *,
+    daily_budget: int | None = None,
+    max_puts_per_publish: int = 0,
+) -> tuple[bool, int, int, bool]:
+    """Reserve an eligible window then publish; the final flag marks budget deferral."""
     if not math.isfinite(now) or now < 0 or not math.isfinite(interval) or interval <= 0:
         raise PublishError("publication cadence requires positive finite timestamps and interval")
     with _publication_lock(state_path):
         last_attempted_at = _read_last_attempted_at(state_path)
         if last_attempted_at is not None and now - last_attempted_at < interval:
-            return True, 0, 0
+            return True, 0, 0, False
+        budget_date = datetime.fromtimestamp(now, timezone.utc).date().isoformat()
+        if daily_budget is not None:
+            attempts = _read_daily_put_attempts(state_path, budget_date)
+            if attempts + max_puts_per_publish > daily_budget:
+                print(
+                    f"health index publish deferred: kv_daily_budget has {attempts} PUT attempts "
+                    f"for {budget_date}; next publish could exceed allowance {daily_budget}",
+                    file=sys.stderr,
+                )
+                return True, 0, 0, True
         # Reserve before I/O so a crash after a PUT cannot create an unbounded retry loop.
         _write_last_attempted_at(state_path, now)
-        written, unchanged = publish_operation()
-    return False, written, unchanged
+        if daily_budget is None:
+            written, unchanged = publish_operation()
+        else:
+            written, unchanged = publish_operation(
+                lambda: _record_daily_put_attempt(state_path, budget_date)
+            )
+    return False, written, unchanged, False
+
+
+def _read_daily_put_attempts(state_path: Path, today: str) -> int:
+    """Read today's persisted PUT-attempt count, treating invalid state as empty."""
+    try:
+        state = json.loads(state_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError, UnicodeDecodeError):
+        return 0
+    budget = state.get("kv_daily_budget") if isinstance(state, dict) else None
+    if not isinstance(budget, dict) or budget.get("date") != today:
+        return 0
+    count = budget.get("put_attempts")
+    return count if isinstance(count, int) and not isinstance(count, bool) and count >= 0 else 0
+
+
+def _record_daily_put_attempt(state_path: Path, today: str) -> None:
+    """Persist one attempted PUT before it reaches Cloudflare."""
+    try:
+        state = json.loads(state_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError, UnicodeDecodeError):
+        state = {}
+    if not isinstance(state, dict):
+        state = {}
+    count = _read_daily_put_attempts(state_path, today)
+    state["kv_daily_budget"] = {"date": today, "put_attempts": count + 1}
+    _write_state(state_path, state)
+
+
+def _write_state(state_path: Path, state: dict[str, Any]) -> None:
+    """Atomically persist the combined cadence and daily budget state."""
+    temporary: Path | None = None
+    try:
+        state_path.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(dir=state_path.parent, prefix=f".{state_path.name}.", delete=False) as handle:
+            temporary = Path(handle.name)
+            handle.write(json.dumps(state, separators=(",", ":")).encode("utf-8"))
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, state_path)
+        directory_fd = os.open(state_path.parent, os.O_RDONLY)
+        try:
+            os.fsync(directory_fd)
+        finally:
+            os.close(directory_fd)
+    except OSError as exc:
+        if temporary is not None:
+            with suppress(OSError):
+                temporary.unlink(missing_ok=True)
+        raise PublishError(f"unable to persist KV publication state: {exc}") from exc
 
 
 def max_daily_kv_writes(interval: float = DEFAULT_PUBLISH_INTERVAL_SECONDS) -> int:
@@ -447,7 +506,12 @@ def health_payloads(health_path: Path) -> dict[str, bytes]:
     return payloads
 
 
-def publish_unchanged_aware(api_base: str, token: str, payloads: dict[str, bytes]) -> tuple[int, int]:
+def publish_unchanged_aware(
+    api_base: str,
+    token: str,
+    payloads: dict[str, bytes],
+    on_put_attempt: Callable[[], None] | None = None,
+) -> tuple[int, int]:
     """Publish only changed values, returning (written, unchanged) counts."""
     account_id = resolve_account_id(api_base, token)
     written = unchanged = 0
@@ -457,6 +521,8 @@ def publish_unchanged_aware(api_base: str, token: str, payloads: dict[str, bytes
             continue
         started = time.perf_counter()
         try:
+            if on_put_attempt is not None:
+                on_put_attempt()
             publish_value(api_base, account_id, token, key, payload)
         except Exception as exc:
             elapsed_ms = (time.perf_counter() - started) * 1000
@@ -478,13 +544,16 @@ def _is_retryable_error(exc: BaseException) -> bool:
 
 
 def publish_unchanged_aware_with_retry(
-    api_base: str, token: str, payloads: dict[str, bytes]
+    api_base: str,
+    token: str,
+    payloads: dict[str, bytes],
+    on_put_attempt: Callable[[], None] | None = None,
 ) -> tuple[int, int]:
     """Publish once, retrying transient failures only inside the total budget."""
     started = time.monotonic()
     for attempt in range(MAX_PUBLISH_ATTEMPTS):
         try:
-            return publish_unchanged_aware(api_base, token, payloads)
+            return publish_unchanged_aware(api_base, token, payloads, on_put_attempt)
         except Exception as exc:
             elapsed = time.monotonic() - started
             if (
@@ -567,12 +636,21 @@ def main(argv: list[str] | None = None) -> int:
                 verify(args.api_base, token, payload, expected if key == KEY else None, verify_key)
             print(f"health index verify succeeded: {len(payloads)} keys", file=sys.stderr)
         else:
-            skipped, written, unchanged = publish_with_cadence(
+            skipped, written, unchanged, budget_deferred = publish_with_cadence(
                 publication_state_path(),
                 time.time(),
                 publication_interval_seconds(),
-                lambda: publish_unchanged_aware_with_retry(args.api_base, token, payloads),
+                lambda on_put_attempt: publish_unchanged_aware_with_retry(
+                    args.api_base, token, payloads, on_put_attempt
+                ),
+                daily_budget=min(
+                    max_daily_kv_writes(publication_interval_seconds()),
+                    MAX_KV_DAILY_BUDGET,
+                ),
+                max_puts_per_publish=len(payloads) * MAX_PUBLISH_ATTEMPTS,
             )
+            if budget_deferred:
+                return 0
             if skipped:
                 print("health index publish skipped: cadence window active", file=sys.stderr)
                 return EXIT_SKIPPED
