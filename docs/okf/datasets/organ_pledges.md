@@ -12,7 +12,7 @@ verified:
 status: "stable"
 datapulse:licence: "Open Government Licence (Malaysia)"
 datapulse:attribution: "National Transplant Resource Centre, Ministry of Health Malaysia"
-datapulse:real_status: "fresh"
+datapulse:real_status: "aging"
 datapulse:health_report: "/data/organ_pledges.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: 6382
@@ -22,7 +22,7 @@ datapulse:stale_after_basis: "cadence"
 
 # Summary
 
-Daily Organ Donation Pledges is published by National Transplant Resource Centre and Ministry of Health Malaysia and tracked by DataPulse. The latest published probe classifies it as `fresh`.
+Daily Organ Donation Pledges is published by National Transplant Resource Centre and Ministry of Health Malaysia and tracked by DataPulse. The latest published probe classifies it as `aging`.
 
 # Schema
 

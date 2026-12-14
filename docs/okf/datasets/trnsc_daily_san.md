@@ -12,7 +12,7 @@ verified:
 status: "stable"
 datapulse:licence: "Open Government Licence (Malaysia)"
 datapulse:attribution: "Payments Network Malaysia Sdn Bhd, Central Bank of Malaysia"
-datapulse:real_status: "fresh"
+datapulse:real_status: "aging"
 datapulse:health_report: "/data/trnsc_daily_san.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: 7213
@@ -22,7 +22,7 @@ datapulse:stale_after_basis: "cadence"
 
 # Summary
 
-Daily Shared ATM Network (SAN) Transactions is published by Payments Network Malaysia and Bank Negara Malaysia and tracked by DataPulse. The latest published probe classifies it as `fresh`.
+Daily Shared ATM Network (SAN) Transactions is published by Payments Network Malaysia and Bank Negara Malaysia and tracked by DataPulse. The latest published probe classifies it as `aging`.
 
 # Schema
 
