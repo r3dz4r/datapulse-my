@@ -620,9 +620,9 @@ def test_cadence_publishes_first_run_skips_then_recovers(tmp_path: Path) -> None
         calls.append(1.0)
         return 3, 4
 
-    assert module.publish_with_cadence(state_path, 1_000.0, 1_800.0, publish_once) == (False, 3, 4)
-    assert module.publish_with_cadence(state_path, 1_100.0, 1_800.0, publish_once) == (True, 0, 0)
-    assert module.publish_with_cadence(state_path, 2_800.0, 1_800.0, publish_once) == (False, 3, 4)
+    assert module.publish_with_cadence(state_path, 1_000.0, 1_800.0, publish_once) == (False, 3, 4, False)
+    assert module.publish_with_cadence(state_path, 1_100.0, 1_800.0, publish_once) == (True, 0, 0, False)
+    assert module.publish_with_cadence(state_path, 2_800.0, 1_800.0, publish_once) == (False, 3, 4, False)
     assert len(calls) == 2
 
 
@@ -635,9 +635,9 @@ def test_cadence_missing_or_corrupt_state_allows_one_publication(tmp_path: Path)
         calls.append(1.0)
         return 0, 7
 
-    assert module.publish_with_cadence(state_path, 1_000.0, 1_800.0, publish_once) == (False, 0, 7)
+    assert module.publish_with_cadence(state_path, 1_000.0, 1_800.0, publish_once) == (False, 0, 7, False)
     state_path.write_text("not-json", encoding="utf-8")
-    assert module.publish_with_cadence(state_path, 1_100.0, 1_800.0, publish_once) == (False, 0, 7)
+    assert module.publish_with_cadence(state_path, 1_100.0, 1_800.0, publish_once) == (False, 0, 7, False)
     assert len(calls) == 2
 
 
@@ -657,7 +657,7 @@ def test_cadence_reservation_survives_http_failure(tmp_path: Path) -> None:
         pass
     else:
         raise AssertionError("HTTP failure must be returned")
-    assert module.publish_with_cadence(state_path, 1_100.0, 1_800.0, fail_publish) == (True, 0, 0)
+    assert module.publish_with_cadence(state_path, 1_100.0, 1_800.0, fail_publish) == (True, 0, 0, False)
     assert calls == 1
 
 
@@ -667,6 +667,89 @@ def test_default_daily_kv_write_budget_is_below_free_quota() -> None:
     assert module.max_daily_kv_writes() == len(module.HEALTH_ARTIFACTS + (module.KEY,)) * 48 * 2
     assert module.max_daily_kv_writes() == 672
     assert module.max_daily_kv_writes() < 1_000
+
+
+def test_kv_daily_budget_allows_publish_and_counts_each_put_attempt(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+) -> None:
+    module = _module()
+    state_path = tmp_path / "publication-state.json"
+    attempts = 0
+
+    def publish_once(on_put_attempt):
+        nonlocal attempts
+        def attempt(_api, _token, _payloads, callback):
+            nonlocal attempts
+            attempts += 1
+            callback()
+            if attempts == 1:
+                raise module.PublishError("HTTP 429", retryable=True)
+            return 2, 0
+
+        monkeypatch.setattr(module, "publish_unchanged_aware", attempt)
+        return module.publish_unchanged_aware_with_retry("api", "token", {"key": b"value"}, on_put_attempt)
+
+    result = module.publish_with_cadence(
+        state_path, 1_800.0, 1_800.0, publish_once,
+        daily_budget=10, max_puts_per_publish=2,
+    )
+    state = json.loads(state_path.read_text())
+    assert result == (False, 2, 0, False)
+    assert state["kv_daily_budget"] == {"date": "1970-01-01", "put_attempts": 2}
+
+
+def test_kv_daily_budget_defers_publish_that_would_exceed_allowance(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    module = _module()
+    state_path = tmp_path / "publication-state.json"
+    state_path.write_text(json.dumps({"kv_daily_budget": {"date": "1970-01-01", "put_attempts": 8}}))
+    called = False
+
+    def publish_once(_on_put_attempt):
+        nonlocal called
+        called = True
+        return 1, 0
+
+    assert module.publish_with_cadence(
+        state_path, 1_800.0, 1_800.0, publish_once,
+        daily_budget=10, max_puts_per_publish=3,
+    ) == (True, 0, 0, True)
+    assert not called
+    assert "kv_daily_budget" in capsys.readouterr().err
+
+
+def test_main_returns_success_for_budget_deferral(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    module = _module()
+    health = tmp_path / "latest.json"
+    _health(health)
+    monkeypatch.setattr(module, "read_token", lambda: "token")
+    monkeypatch.setenv(module.PUBLISH_STATE_ENV, str(tmp_path / "state.json"))
+    monkeypatch.setattr(module, "MAX_KV_DAILY_BUDGET", 0)
+    monkeypatch.setattr(module, "publish_unchanged_aware_with_retry", lambda *_args: pytest.fail("publish must defer"))
+
+    assert module.main(["--health", str(health)]) == 0
+    assert "publish deferred: kv_daily_budget" in capsys.readouterr().err
+
+
+def test_kv_daily_budget_resets_on_utc_date_change(tmp_path: Path) -> None:
+    module = _module()
+    state_path = tmp_path / "publication-state.json"
+    state_path.write_text(json.dumps({"kv_daily_budget": {"date": "1970-01-01", "put_attempts": 10}}))
+
+    def publish_once(on_put_attempt):
+        on_put_attempt()
+        return 1, 0
+
+    assert module.publish_with_cadence(
+        state_path, 86_400.0, 1.0, publish_once,
+        daily_budget=1, max_puts_per_publish=1,
+    ) == (False, 1, 0, False)
+    assert json.loads(state_path.read_text())["kv_daily_budget"] == {
+        "date": "1970-01-02", "put_attempts": 1,
+    }
 
 
 def test_invalid_cadence_interval_is_rejected(monkeypatch: object) -> None:
