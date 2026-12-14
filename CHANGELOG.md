@@ -14,6 +14,13 @@ consumers kept resolving a superseded entry. Publishing above `3.4.6` is the onl
 registry provides. All earlier releases remain tagged and published; only the numbering continues
 from this point.
 
+## [3.71.3](https://github.com/r3dz4r/datapulse-my/compare/v3.71.2...v3.71.3) (2026-12-14)
+
+
+### Bug Fixes
+
+* **pipeline:** mcp-sync circuit breaker defers and retries instead of latching ([#5299](https://github.com/r3dz4r/datapulse-my/issues/5299)) ([81622aa](https://github.com/r3dz4r/datapulse-my/commit/81622aa35254355130a2b33536b8b7532bbfa913))
+
 ## [3.71.2](https://github.com/r3dz4r/datapulse-my/compare/v3.71.1...v3.71.2) (2026-12-14)
 
 
