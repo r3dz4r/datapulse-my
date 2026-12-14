@@ -12,7 +12,7 @@ verified:
 status: "stable"
 datapulse:licence: "Open Government Licence (Malaysia)"
 datapulse:attribution: "Jabatan Digital Negara, Ministry of Digital"
-datapulse:real_status: "fresh"
+datapulse:real_status: "aging"
 datapulse:health_report: "/data/metrics_dataset_cumul.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: 281
@@ -22,7 +22,7 @@ datapulse:stale_after_basis: "cadence"
 
 # Summary
 
-Cumulative Views and Downloads by Dataset is published by National Digital Department and Ministry of Digital and tracked by DataPulse. The latest published probe classifies it as `fresh`.
+Cumulative Views and Downloads by Dataset is published by National Digital Department and Ministry of Digital and tracked by DataPulse. The latest published probe classifies it as `aging`.
 
 # Schema
 
