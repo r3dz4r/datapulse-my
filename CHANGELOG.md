@@ -14,6 +14,13 @@ consumers kept resolving a superseded entry. Publishing above `3.4.6` is the onl
 registry provides. All earlier releases remain tagged and published; only the numbering continues
 from this point.
 
+## [3.71.4](https://github.com/r3dz4r/datapulse-my/compare/v3.71.3...v3.71.4) (2026-12-14)
+
+
+### Bug Fixes
+
+* enforce daily Cloudflare KV write budget ([#5306](https://github.com/r3dz4r/datapulse-my/issues/5306)) ([78c5cbd](https://github.com/r3dz4r/datapulse-my/commit/78c5cbda93e6985fcc25c19583172ee27faae9cb))
+
 ## [3.71.3](https://github.com/r3dz4r/datapulse-my/compare/v3.71.2...v3.71.3) (2026-12-14)
 
 
