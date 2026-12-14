@@ -15,6 +15,11 @@ readonly DEFAULT_MCP_SYNC_SCRIPT=/srv/datapulse-my/scripts/sync_mcp_deployment.s
 readonly DEFAULT_MCP_DEPLOYED_PATH=/srv/datapulse-mcp/server.py
 readonly DEFAULT_MCP_SYNC_STATE=/home/redza/.local/share/datapulse-mcp/.mcp-sync-state
 readonly DEFAULT_MCP_SYNC_MAX_FAILURES=3
+# Once the installer breaker opens it defers, it does not latch: the retry wait
+# starts at the base and doubles per further failure up to the cap. Defaults
+# match the five-minute timer: first retry after one window, never idle >1h.
+readonly DEFAULT_MCP_SYNC_COOLDOWN_BASE_SECONDS=300
+readonly DEFAULT_MCP_SYNC_COOLDOWN_CAP_SECONDS=3600
 # Repeated publish deferrals must escalate instead of logging the same line at
 # the same volume every cycle forever; this is the consecutive-deferral count at
 # which one distinct escalation line is emitted.
@@ -82,6 +87,8 @@ MCP_SYNC_SCRIPT="${DATAPULSE_MCP_SYNC_SCRIPT:-$DEFAULT_MCP_SYNC_SCRIPT}"
 MCP_DEPLOYED_PATH="${DATAPULSE_MCP_DEPLOYED_PATH:-$DEFAULT_MCP_DEPLOYED_PATH}"
 DATAPULSE_MCP_SYNC_STATE="${DATAPULSE_MCP_SYNC_STATE:-$DEFAULT_MCP_SYNC_STATE}"
 DATAPULSE_MCP_SYNC_MAX_FAILURES="${DATAPULSE_MCP_SYNC_MAX_FAILURES:-$DEFAULT_MCP_SYNC_MAX_FAILURES}"
+DATAPULSE_MCP_SYNC_COOLDOWN_BASE_SECONDS="${DATAPULSE_MCP_SYNC_COOLDOWN_BASE_SECONDS:-$DEFAULT_MCP_SYNC_COOLDOWN_BASE_SECONDS}"
+DATAPULSE_MCP_SYNC_COOLDOWN_CAP_SECONDS="${DATAPULSE_MCP_SYNC_COOLDOWN_CAP_SECONDS:-$DEFAULT_MCP_SYNC_COOLDOWN_CAP_SECONDS}"
 DATAPULSE_PUBLISH_DEFERRAL_ALERT_THRESHOLD="${DATAPULSE_PUBLISH_DEFERRAL_ALERT_THRESHOLD:-$DEFAULT_PUBLISH_DEFERRAL_ALERT_THRESHOLD}"
 OBSERVATION_SIGNER_SOCKET="${DATAPULSE_OBSERVATION_SIGNER_SOCKET:-$DEFAULT_OBSERVATION_SIGNER_SOCKET}"
 OBSERVATION_REGISTRY="${DATAPULSE_OBSERVATION_REGISTRY:-$DEFAULT_OBSERVATION_REGISTRY}"
@@ -1865,6 +1872,7 @@ read_mcp_sync_state() {
   local state="${DATAPULSE_MCP_SYNC_STATE:-}"
   local sha=""
   local failures=0
+  local cooldown_until=0
   local line key value
 
   if [[ -n "$state" && -f "$state" ]]; then
@@ -1883,15 +1891,22 @@ read_mcp_sync_state() {
             failures="$value"
           fi
           ;;
+        cooldown_until)
+          # Absent (legacy two-field file) or malformed reads as 0: expired.
+          if [[ "$value" =~ ^[1-9][0-9]{0,15}$ ]]; then
+            cooldown_until="$value"
+          fi
+          ;;
       esac
     done < "$state" || true
   fi
-  printf '%s %s\n' "$sha" "$failures"
+  printf '%s %s %s\n' "$sha" "$failures" "$cooldown_until"
 }
 
 write_mcp_sync_state() {
   local sha="$1"
   local failures="$2"
+  local cooldown_until="${3:-0}"
   local state="${DATAPULSE_MCP_SYNC_STATE:-}"
   local tmp
 
@@ -1904,7 +1919,7 @@ write_mcp_sync_state() {
     log "mcp-sync state directory could not be created; continuing health cycle"
     return 0
   fi
-  if ! printf 'source_sha256=%s\nconsecutive_failures=%s\n' "$sha" "$failures" > "$tmp"; then
+  if ! printf 'source_sha256=%s\nconsecutive_failures=%s\ncooldown_until=%s\n' "$sha" "$failures" "$cooldown_until" > "$tmp"; then
     log "mcp-sync state write failed; continuing health cycle"
     rm -f -- "$tmp"
     return 0
@@ -2056,10 +2071,30 @@ apply_publish_deferral() {
   exit 0
 }
 
+# Seconds to wait before the next retry once the breaker is open: base doubled
+# for each failure past the threshold, bounded by the cap. The exponent is
+# clamped so the arithmetic can never overflow however long a fault persists.
+mcp_sync_cooldown_seconds() {
+  local failures="$1" max_failures="$2"
+  local base="${DATAPULSE_MCP_SYNC_COOLDOWN_BASE_SECONDS:-$DEFAULT_MCP_SYNC_COOLDOWN_BASE_SECONDS}"
+  local cap="${DATAPULSE_MCP_SYNC_COOLDOWN_CAP_SECONDS:-$DEFAULT_MCP_SYNC_COOLDOWN_CAP_SECONDS}"
+  local exponent wait
+
+  [[ "$base" =~ ^[1-9][0-9]{0,8}$ ]] || base="$DEFAULT_MCP_SYNC_COOLDOWN_BASE_SECONDS"
+  [[ "$cap" =~ ^[1-9][0-9]{0,8}$ ]] || cap="$DEFAULT_MCP_SYNC_COOLDOWN_CAP_SECONDS"
+  (( cap >= base )) || cap="$base"
+  exponent=$(( failures - max_failures ))
+  (( exponent >= 0 )) || exponent=0
+  (( exponent <= 20 )) || exponent=20
+  wait=$(( base << exponent ))
+  (( wait <= cap )) || wait="$cap"
+  printf '%s\n' "$wait"
+}
+
 run_mcp_sync() {
   local stage_started result_file result result_line rc
-  local source_sha state_line state_sha state_failures
-  local max_failures new_failures
+  local source_sha state_line state_sha state_failures state_cooldown
+  local max_failures new_failures now remaining wait new_cooldown was_open
   local source_line source_commit source_date
   local -a sync_args
 
@@ -2074,17 +2109,28 @@ run_mcp_sync() {
   fi
 
   state_line="$(read_mcp_sync_state)"
-  state_sha="${state_line%% *}"
-  state_failures="${state_line#* }"
+  read -r state_sha state_failures state_cooldown <<<"$state_line" || true
   if ! [[ "$state_failures" == 0 || "$state_failures" =~ ^[1-9][0-9]*$ ]]; then
     state_failures=0
   fi
+  # A missing or malformed timestamp (legacy two-field state) is an expired
+  # cooldown, so the first activation after the upgrade retries once.
+  if ! [[ "$state_cooldown" =~ ^[1-9][0-9]*$ ]]; then
+    state_cooldown=0
+  fi
+  printf -v now '%(%s)T' -1
 
+  was_open=false
   if [[ "$state_sha" == "$source_sha" && "$state_failures" -ge "$max_failures" ]]; then
-    telemetry mcp-sync 0 fail \
-      "{\"result\":\"skipped\",\"reason\":\"circuit_open\",\"consecutive_failures\":${state_failures},\"source_sha\":\"${source_sha}\",\"non_fatal\":false}"
-    log "mcp-sync installer circuit open (source_sha=${source_sha:0:7} consecutive_failures=${state_failures} threshold=${max_failures}); failing health cycle"
-    return 1
+    was_open=true
+    if (( state_cooldown > now )); then
+      remaining=$(( state_cooldown - now ))
+      telemetry mcp-sync 0 skipped \
+        "{\"result\":\"skipped\",\"reason\":\"circuit_cooldown\",\"consecutive_failures\":${state_failures},\"source_sha\":\"${source_sha}\",\"cooldown_until\":${state_cooldown},\"remaining_seconds\":${remaining},\"non_fatal\":true}"
+      log "mcp-sync installer circuit deferred (source_sha=${source_sha:0:7} consecutive_failures=${state_failures} threshold=${max_failures} remaining_seconds=${remaining}); retry after cooldown, cycle continues"
+      return 0
+    fi
+    log "mcp-sync installer circuit cooldown expired; retrying (source_sha=${source_sha:0:7} consecutive_failures=${state_failures} threshold=${max_failures})"
   fi
 
   # The frozen snapshot lives in a scratch mktemp dir, so the sync script
@@ -2129,7 +2175,10 @@ run_mcp_sync() {
       no-change|deployed) ;;
       *) result=unknown ;;
     esac
-    write_mcp_sync_state "$source_sha" 0
+    write_mcp_sync_state "$source_sha" 0 0
+    if [[ "$was_open" == true ]]; then
+      log "mcp-sync installer circuit healed (source_sha=${source_sha:0:7} after consecutive_failures=${state_failures}); failure count and cooldown cleared"
+    fi
     telemetry mcp-sync "$(( $(milliseconds) - stage_started ))" success \
       "{\"result\":\"$result\",\"result_line\":\"$result_line\"}"
     log "mcp-sync complete; result=$result"
@@ -2143,9 +2192,20 @@ run_mcp_sync() {
   else
     new_failures=1
   fi
-  write_mcp_sync_state "$source_sha" "$new_failures"
+  new_cooldown=0
+  if (( new_failures >= max_failures )); then
+    wait="$(mcp_sync_cooldown_seconds "$new_failures" "$max_failures")"
+    printf -v now '%(%s)T' -1
+    new_cooldown=$(( now + wait ))
+    if [[ "$was_open" == true ]]; then
+      log "mcp-sync installer circuit cooldown extended (consecutive_failures=${new_failures} wait_seconds=${wait} cooldown_until=${new_cooldown})"
+    else
+      log "mcp-sync installer circuit opened (source_sha=${source_sha:0:7} consecutive_failures=${new_failures} threshold=${max_failures} wait_seconds=${wait} cooldown_until=${new_cooldown})"
+    fi
+  fi
+  write_mcp_sync_state "$source_sha" "$new_failures" "$new_cooldown"
 
-  telemetry mcp-sync "$(( $(milliseconds) - stage_started ))" fail "{\"non_fatal\":false,\"exit_code\":$rc,\"consecutive_failures\":$new_failures}"
+  telemetry mcp-sync "$(( $(milliseconds) - stage_started ))" fail "{\"non_fatal\":false,\"exit_code\":$rc,\"consecutive_failures\":$new_failures,\"cooldown_until\":$new_cooldown}"
   log "mcp-sync installer failed (exit $rc); failing health cycle"
   return "$rc"
 }
