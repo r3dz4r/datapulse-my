@@ -14,6 +14,14 @@ consumers kept resolving a superseded entry. Publishing above `3.4.6` is the onl
 registry provides. All earlier releases remain tagged and published; only the numbering continues
 from this point.
 
+## [3.71.1](https://github.com/r3dz4r/datapulse-my/compare/v3.71.0...v3.71.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **mcp:** bind receipts to published statements ([1848e74](https://github.com/r3dz4r/datapulse-my/commit/1848e74312d4f897cad93a39ac945cf8da44fc80))
+* **mcp:** separate receipt binding from evidence currentness in verify_dataset ([feebfd1](https://github.com/r3dz4r/datapulse-my/commit/feebfd142522f624b4e5707eb53ede89adc6fcae))
+
 ## [3.71.0](https://github.com/r3dz4r/datapulse-my/compare/v3.70.21...v3.71.0) (2026-12-13)
 
 
