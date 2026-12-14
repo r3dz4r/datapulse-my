@@ -1,0 +1,35 @@
+[Unit]
+Description=Publish a queued DataPulse health observation (observer identity)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+TimeoutStartSec=25min
+# Same identity, same ownership reasoning as datapulse-health.service.
+User=datapulse-observer
+Group=datapulse-observer
+SupplementaryGroups=datapulse-signer
+Environment=HOME=/var/lib/datapulse-observer
+Environment=PATH=/opt/datapulse/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+Environment=DATAPULSE_PYTHON_BIN=/opt/datapulse/venv/bin/python
+# Camofox sidecar address. Live host only; the Tailscale IP stays out of the repo.
+Environment=CAMOFOX_BASE_URL=http://100.74.84.121:9377
+Environment=DATAPULSE_REPO=/srv/datapulse-my
+WorkingDirectory=/srv/datapulse-my
+Environment=DATAPULSE_TELEMETRY_FILE=/var/lib/datapulse-observer/stages.jsonl
+Environment=DATAPULSE_ALERT_FILE=/var/lib/datapulse-observer/heartbeat-FAIL
+Environment=DATAPULSE_MCP_SYNC_STATE=/var/lib/datapulse-observer/.mcp-sync-state
+Environment=DATAPULSE_MCP_SYNC_SCRIPT=/srv/datapulse-my/scripts/sync_mcp_deployment.sh
+Environment=DATAPULSE_MCP_DEPLOYED_PATH=/srv/datapulse-mcp/server.py
+Environment=DATAPULSE_MCP_RESTART_MODE=delegated
+Environment=DATAPULSE_OBSERVATION_REGISTRY=/etc/datapulse-observer/observation-registry.json
+Environment=DATAPULSE_OBSERVER_CYCLE_KEY_FILE=/var/lib/datapulse-observer/keys/cycle.ed25519.json
+EnvironmentFile=-/etc/datapulse-observer/kv.env
+# Same observer-owned copy and same refresh rule as the producer; see the comment in
+# datapulse-health.service and scripts/AGENTS.md line 79.
+ExecStartPre=/srv/datapulse-my/scripts/sync_pipeline_entrypoint.sh
+ExecStart=/var/lib/datapulse-observer/bin/datapulse-pipeline.sh --publish
+StandardOutput=append:/var/lib/datapulse-observer/health.err
+StandardError=append:/var/lib/datapulse-observer/health.err
+Nice=10
