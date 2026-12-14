@@ -38,10 +38,14 @@ def _catalogue() -> tuple[dict, dict]:
     )
 
 
-def _bundle_for(manifest: dict, health: dict) -> bytes:
+def _statement_for(manifest: dict, health: dict) -> dict:
     row = health["datasets"][0]
     evidence = server.canonical_evidence_row(row, manifest["datasets"][0])
-    statement = server.generate_per_dataset_statement("fuelprice", evidence)
+    return server.generate_per_dataset_statement("fuelprice", evidence)
+
+
+def _bundle_for(manifest: dict, health: dict) -> bytes:
+    statement = _statement_for(manifest, health)
     return json.dumps({
         "mediaType": "application/vnd.dev.sigstore.bundle.v0.3+json",
         "dsseEnvelope": {
@@ -62,6 +66,8 @@ async def test_verify_dataset_returns_signed_receipt_bundle(monkeypatch: pytest.
         return manifest, health
 
     async def fetch_bytes(path: str) -> bytes:
+        if path == "data/fuelprice.receipt.statement.json":
+            return server.receipt_statement_bytes(_statement_for(manifest, health))
         assert path == "data/fuelprice.receipt.sigstore.json"
         return _bundle_for(manifest, health)
 
@@ -108,7 +114,10 @@ async def test_verify_dataset_loads_published_catalogue_once(monkeypatch: pytest
         loads += 1
         return manifest, health
 
-    async def fetch_bytes(_: str) -> bytes:
+    async def fetch_bytes(path: str) -> bytes:
+        if path == "data/fuelprice.receipt.statement.json":
+            return server.receipt_statement_bytes(_statement_for(manifest, health))
+        assert path == "data/fuelprice.receipt.sigstore.json"
         return _bundle_for(manifest, health)
 
     monkeypatch.setattr(server, "_load_catalogue", load_catalogue)
