@@ -59,9 +59,11 @@ class Fakes:
         self.manifest, self.health = _catalogue()
         self.coverage: dict[str, Any] | Exception = _coverage(signed=["fuelprice"])
         self.bundle: bytes | Exception = _bundle_for(self.manifest, self.health)
+        self.statement: bytes | Exception = server._decode_payload(json.loads(self.bundle))
         self.verifier: tuple[bool, str] = (True, "Verified OK")
         self.bundle_fetches: list[str] = []
         self.verifier_calls = 0
+        self.verified_evidence: dict[str, Any] | None = None
         self.attestation_index: dict[str, Any] = {
             "schema": "datapulse/v1/attestation-index",
             "attestations": {"fuelprice": CURRENT_ATTESTATION_REF},
@@ -81,12 +83,14 @@ class Fakes:
 
         async def fetch_bytes(path: str) -> bytes:
             self.bundle_fetches.append(path)
-            if isinstance(self.bundle, Exception):
-                raise self.bundle
-            return self.bundle
+            value = self.statement if path.endswith(".receipt.statement.json") else self.bundle
+            if isinstance(value, Exception):
+                raise value
+            return value
 
-        def verify(**_: Any) -> tuple[bool, str]:
+        def verify(**kwargs: Any) -> tuple[bool, str]:
             self.verifier_calls += 1
+            self.verified_evidence = kwargs["evidence"]
             return self.verifier
 
         monkeypatch.setattr(server, "_load_catalogue", load_catalogue)
@@ -114,7 +118,7 @@ def _assert_reason(data: dict[str, Any], code: str, include_proof_steps: bool) -
     reason = data["reason"]
     assert reason["code"] == code
     assert isinstance(reason["message"], str) and reason["message"].strip()
-    assert data["signed"] is (code == server.RECEIPT_VERIFIED)
+    assert data["signed"] is (code in (server.RECEIPT_VERIFIED, "receipt_statement_superseded"))
     # The reason and coverage fields are additions: the current attestation
     # reference from the index is published regardless of the receipt outcome.
     assert data["dataset"]["attestation_ref"] == CURRENT_ATTESTATION_REF
@@ -137,7 +141,7 @@ async def test_published_and_verified(fakes: Fakes, include_proof_steps: bool) -
     for key in REF_KEYS:
         assert data[key].startswith("https://")
     assert data["bundle_ref"] in data["verification_hint"]
-    assert fakes.bundle_fetches == ["data/fuelprice.receipt.sigstore.json"]
+    assert fakes.bundle_fetches == ["data/fuelprice.receipt.sigstore.json", "data/fuelprice.receipt.statement.json"]
 
 
 @both
@@ -153,8 +157,42 @@ async def test_published_but_signature_rejected(fakes: Fakes, include_proof_step
 
 
 @both
+async def test_published_statement_superseded(fakes: Fakes, include_proof_steps: bool) -> None:
+    fakes.health["datasets"][0]["last_checked"] = "2026-09-01T00:00:00Z"
+
+    data = await fakes.call(include_proof_steps)
+
+    _assert_reason(data, "receipt_statement_superseded", include_proof_steps)
+    assert data["signed"] is True
+    assert fakes.verifier_calls == 1
+    assert fakes.verified_evidence == json.loads(fakes.statement)["predicate"]["health"]
+    assert fakes.verified_evidence["last_checked"] != fakes.health["datasets"][0]["last_checked"]
+
+
+@both
+async def test_superseded_statement_with_bad_signature_fails(fakes: Fakes, include_proof_steps: bool) -> None:
+    fakes.health["datasets"][0]["last_checked"] = "2026-09-01T00:00:00Z"
+    fakes.verifier = (False, "bad signature")
+
+    data = await fakes.call(include_proof_steps)
+
+    _assert_reason(data, server.RECEIPT_VERIFICATION_FAILED, include_proof_steps)
+    assert fakes.verifier_calls == 1
+
+
+@both
+async def test_statement_fetch_failure_fails_closed(fakes: Fakes, include_proof_steps: bool) -> None:
+    fakes.statement = _not_found("data/fuelprice.receipt.statement.json")
+
+    data = await fakes.call(include_proof_steps)
+
+    _assert_reason(data, server.RECEIPT_VERIFICATION_FAILED, include_proof_steps)
+    assert fakes.verifier_calls == 0
+
+
+@both
 async def test_published_but_payload_does_not_bind_statement(fakes: Fakes, include_proof_steps: bool) -> None:
-    fakes.health["datasets"][0]["status"] = "stale"  # bundle was signed over the old row
+    fakes.statement = b"{}"
 
     data = await fakes.call(include_proof_steps)
 

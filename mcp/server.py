@@ -2187,8 +2187,9 @@ def _bounded_verifier_output(completed: subprocess.CompletedProcess[str]) -> str
 _COSIGN_UNAVAILABLE_OUTPUT = "cosign verifier is unavailable; verification fails closed"
 RECEIPT_COVERAGE_PATH = "data/receipts-manifest.json"
 RECEIPT_COVERAGE_SCHEMA = "datapulse/v1/receipt-coverage"
-# Machine-readable verify_dataset outcomes. ``signed`` is true only for VERIFIED.
+# Machine-readable verify_dataset outcomes.
 RECEIPT_VERIFIED = "verified"
+RECEIPT_STATEMENT_SUPERSEDED = "receipt_statement_superseded"
 RECEIPT_VERIFICATION_FAILED = "verification_failed"
 RECEIPT_NOT_PUBLISHED = "receipt_not_published"
 RECEIPT_COVERAGE_UNAVAILABLE = "coverage_manifest_unavailable"
@@ -2366,11 +2367,21 @@ async def verify_dataset(
                 )
         if bundle is not None:
             try:
+                try:
+                    published_statement = await _fetch_bytes(f"data/{dataset_id}.receipt.statement.json")
+                except (httpx.HTTPError, OSError, _ToolBudgetExceeded) as exc:
+                    raise BundleError("published statement could not be fetched") from exc
                 decoded_bundle = json.loads(bundle)
                 if not isinstance(decoded_bundle, dict):
                     raise BundleError("bundle must be a JSON object")
-                if _decode_payload(decoded_bundle) != receipt_statement_bytes(statement):
+                if _decode_payload(decoded_bundle) != published_statement:
                     raise BundleError("bundle DSSE payload differs from canonical per-dataset statement")
+                published = json.loads(published_statement)
+                if not isinstance(published, dict) or not isinstance(published.get("predicate"), dict):
+                    raise BundleError("published statement lacks a predicate")
+                published_evidence = published["predicate"].get("health")
+                if not isinstance(published_evidence, dict):
+                    raise BundleError("published statement lacks evidence")
             except (json.JSONDecodeError, UnicodeDecodeError, BundleError) as exc:
                 verifier_output = f"receipt verification failed closed: {exc.__class__.__name__}"
                 message = (
@@ -2380,7 +2391,7 @@ async def verify_dataset(
             else:
                 try:
                     signed, verifier_output = await asyncio.to_thread(
-                        _verify_sigstore_receipt, evidence=canonical_evidence, bundle=bundle
+                        _verify_sigstore_receipt, evidence=published_evidence, bundle=bundle
                     )
                 except _ToolBudgetExceeded:
                     verifier_output = (
@@ -2399,11 +2410,18 @@ async def verify_dataset(
                 else:
                     signed = signed is True
                     if signed:
-                        code = RECEIPT_VERIFIED
-                        message = (
-                            "The published receipt binds the canonical per-dataset statement and its "
-                            "Sigstore signature verified for the expected identity and issuer."
-                        )
+                        if receipt_statement_bytes(statement) != published_statement:
+                            code = RECEIPT_STATEMENT_SUPERSEDED
+                            message = (
+                                "The signature is valid over a statement that has since been "
+                                "superseded by a newer observation."
+                            )
+                        else:
+                            code = RECEIPT_VERIFIED
+                            message = (
+                                "The published receipt binds the canonical per-dataset statement and its "
+                                "Sigstore signature verified for the expected identity and issuer."
+                            )
                     elif verifier_output == _COSIGN_UNAVAILABLE_OUTPUT:
                         code = RECEIPT_VERIFIER_UNAVAILABLE
                         message = (

@@ -13,7 +13,7 @@ MCP_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(MCP_DIR))
 
 import server  # noqa: E402
-from test_mcp_verify_dataset import _bundle_for, _catalogue
+from test_mcp_verify_dataset import _bundle_for, _catalogue, _statement_for
 
 
 pytestmark = pytest.mark.anyio
@@ -25,7 +25,10 @@ async def test_search_then_verify_returns_complete_fuelprice_answer(monkeypatch:
     async def load_catalogue() -> tuple[dict, dict]:
         return manifest, health
 
-    async def fetch_bytes(_: str) -> bytes:
+    async def fetch_bytes(path: str) -> bytes:
+        if path == "data/fuelprice.receipt.statement.json":
+            return server.receipt_statement_bytes(_statement_for(manifest, health))
+        assert path == "data/fuelprice.receipt.sigstore.json"
         return _bundle_for(manifest, health)
 
     monkeypatch.setattr(server, "_load_catalogue", load_catalogue)

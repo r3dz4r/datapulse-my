@@ -134,9 +134,11 @@ async def test_citation_receipt_digest_matches_verify_dataset(
         return manifest, health
 
     async def fetch_bytes(path: str) -> bytes:
-        assert path == "data/fuelprice.receipt.sigstore.json"
         evidence = server.canonical_evidence_row(health["datasets"][0], manifest["datasets"][0])
         statement = server.generate_per_dataset_statement("fuelprice", evidence)
+        if path == "data/fuelprice.receipt.statement.json":
+            return server.receipt_statement_bytes(statement)
+        assert path == "data/fuelprice.receipt.sigstore.json"
         return json.dumps(
             {
                 "mediaType": "application/vnd.dev.sigstore.bundle.v0.3+json",
