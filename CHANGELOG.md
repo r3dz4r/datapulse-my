@@ -14,6 +14,13 @@ consumers kept resolving a superseded entry. Publishing above `3.4.6` is the onl
 registry provides. All earlier releases remain tagged and published; only the numbering continues
 from this point.
 
+## [3.71.2](https://github.com/r3dz4r/datapulse-my/compare/v3.71.1...v3.71.2) (2026-12-14)
+
+
+### Bug Fixes
+
+* **pipeline:** refresh the executed entrypoint from the checkout, without root ([#5281](https://github.com/r3dz4r/datapulse-my/issues/5281)) ([02a7261](https://github.com/r3dz4r/datapulse-my/commit/02a7261656c86a8213e24461d85ebf8f0b81a84f))
+
 ## [3.71.1](https://github.com/r3dz4r/datapulse-my/compare/v3.71.0...v3.71.1) (2026-12-14)
 
 
