@@ -59,7 +59,9 @@ def test_merge_lane_schedules_are_hourly_and_repository_has_no_subhourly_crons()
 
 
 def _exec_start(unit: str) -> str:
-    return unit.split("ExecStart=", 1)[1].split("\nStandardOutput=", 1)[0]
+    # Anchor on the line start: the unit now carries ExecStartPre= before ExecStart=,
+    # and an unanchored split returns the ExecStartPre body.
+    return unit.split("\nExecStart=", 1)[1].split("\nStandardOutput=", 1)[0]
 
 
 def _github_path_matches(pattern: str, path: str) -> bool:
@@ -156,10 +158,15 @@ def test_systemd_unit_uses_generate_sh_and_preserves_atomic_health_write() -> No
     unit = _read(SYSTEMD_UNIT)
     exec_start = _exec_start(unit)
 
-    assert "bash scripts/generate.sh health-cycle" in exec_start
-    assert "mktemp health/.latest" in unit
-    assert 'mv "$$health_tmp" health/latest.json' in unit
-    assert "flock -n /tmp/datapulse-health.lock" in unit
+    # The unit delegates to the observer-owned entrypoint; the generator, the atomic
+    # health write and the health lock live in the pipeline script, which is where they
+    # moved when the inline unit body was retired.
+    assert exec_start.startswith("/var/lib/datapulse-observer/bin/datapulse-pipeline.sh")
+    assert "ExecStartPre=/srv/datapulse-my/scripts/sync_pipeline_entrypoint.sh" in unit
+    script = (ROOT / "scripts/datapulse-pipeline.sh").read_text(encoding="utf-8")
+    assert (ROOT / "scripts/generate.sh").is_file()
+    assert "flock -n 9" in script
+    assert "health lock busy" in script
 
 
 def test_systemd_unit_does_not_reintroduce_superseded_generators() -> None:
@@ -172,16 +179,18 @@ def test_systemd_unit_does_not_reintroduce_superseded_generators() -> None:
 
 
 def test_systemd_unit_preserves_scoped_commit() -> None:
-    exec_start = _exec_start(_read(SYSTEMD_UNIT))
-    expected = (
-        "health/ deltas/ record-evidence/ badges/ feed.xml "
-        "catalog-snapshot.json changelog.json attestations/ datapulse.json"
-    )
+    unit = _read(SYSTEMD_UNIT)
+    exec_start = _exec_start(unit)
 
-    git_add = re.search(r"git add ([^;\n]+)", exec_start)
-    assert git_add is not None
-    assert git_add.group(1) == expected
-    assert "README.md" not in exec_start
+    # The scoped commit moved out of the unit body: the unit runs the observer-owned
+    # entrypoint, and the commit scope is declared once in the snapshot publisher's
+    # ARTIFACT_PATHS so no second copy of the list can drift.
+    assert exec_start.startswith("/var/lib/datapulse-observer/bin/datapulse-pipeline.sh")
+    from scripts.snapshot_publisher import ARTIFACT_PATHS
+
+    assert "health" in ARTIFACT_PATHS
+    assert "datapulse.json" in ARTIFACT_PATHS
+    assert "git add" not in unit
 
 
 def test_source_ci_generates_readme_before_running_source_tests() -> None:

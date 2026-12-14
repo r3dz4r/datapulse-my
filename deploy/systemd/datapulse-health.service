@@ -1,51 +1,58 @@
 [Unit]
-Description=Run due DataPulse dataset health checks and publish changed artifacts
+Description=Produce a durable DataPulse health observation (observer identity)
 After=network-online.target
 Wants=network-online.target
+OnSuccess=datapulse-health-publish.service
 
 [Service]
 Type=oneshot
-User=redza
-Group=redza
-Environment=HOME=/home/redza
-Environment=PATH=/home/redza/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-WorkingDirectory=/home/redza/datapulse-my
-# Fix (2026-08-05): --autostash so a dirty worktree (uncommitted edits in
-# /home/redza/datapulse-my/) doesn't silently abort the timer before the
-# probe runs. /home/redza/datapulse-my is the SINGLE canonical checkout;
-# Codex dispatches and hand-edits land here and the pull --autostash
-# absorbs them before each probe.
-ExecStartPre=/bin/bash -c 'set -e; if [[ ! -d /home/redza/datapulse-my/.git ]]; then echo "datapulse-health: repository missing: /home/redza/datapulse-my" >&2; exit 1; fi; cd /home/redza/datapulse-my; git pull --rebase --autostash'
-# Fix (2026-08-05): added probe-start and probe-finish log lines so the
-# timer is observable whether or not it produces artifacts. Both stdout
-# (probe cycle count) and stderr (EHR messages) go to the same log file
-# (StandardOutput/StandardError both append:/var/log/datapulse-health.err).
-# Fix (2026-08-07): flock single-instance guard. At 375 datasets a full
-# sweep can take ~7 min; if a tick ever outlives the 5-min timer window
-# the next tick would collide on health/latest.json. flock -n makes a
-# tick exit immediately (skip) when the previous probe still holds the
-# lock. Lock file lives in /tmp (per-process, cleared on reboot).
-ExecStart=/usr/bin/flock -n /tmp/datapulse-health.lock /bin/bash -c 'set -Eeuo pipefail; \
-  health_tmp=$$(mktemp health/.latest.XXXXXX.json); \
-  cleanup() { rm -f "$$health_tmp"; }; \
-  trap cleanup EXIT; \
-  trap '\''rc=$$?; echo "datapulse-health: failed (exit $$rc)" >&2'\'' ERR; \
-  echo "datapulse-health: probe started at $$(date -Iseconds)"; \
-  bash scripts/check.sh --due > "$$health_tmp"; \
-  probed=$$(jq ".datasets | length" "$$health_tmp" 2>/dev/null || echo "?"); \
-  jq -e . "$$health_tmp" >/dev/null; \
-  mv "$$health_tmp" health/latest.json; \
-  bash scripts/generate.sh health-cycle; \
-  if [[ -z "$$(git status --porcelain -- health/ deltas/ record-evidence/ badges/ feed.xml catalog-snapshot.json changelog.json attestations/ datapulse.json)" ]]; then \
-    echo "datapulse-health: probe finished at $$(date -Iseconds); $$probed datasets probed; no artifact changes"; \
-    exit 0; \
-  fi; \
-  echo "datapulse-health: probe finished at $$(date -Iseconds); $$probed datasets probed; artifacts changed, committing"; \
-  git add health/ deltas/ record-evidence/ badges/ feed.xml catalog-snapshot.json changelog.json attestations/ datapulse.json; \
-  git -c user.name="Redza Halim" -c user.email="r3dz4r@gmail.com" commit -m "chore(health): update due dataset health"; \
-  git pull --rebase --autostash; \
-  git push origin HEAD:main; \
-  echo "datapulse-health: pushed chore(health)"'
-StandardOutput=append:/var/log/datapulse-health.err
-StandardError=append:/var/log/datapulse-health.err
+# 40min, not 25: the producer alone was killed at the 25-minute ceiling twice on
+# 2026-10-28 (20:10:11 and 19:43:41) having burned only 8m42s and 4m43s of CPU, so
+# the wait dominated the work — the probe plus evidence segment measures 986.6s on a
+# quiet host and this one runs near load 20 with swap full.
+TimeoutStartSec=40min
+# The observer runs as its own system identity, not as the operator's login account:
+# it executes the observer's CODE and reads the DATA it observes, and ownership is
+# what makes the signature fences mean something.
+User=datapulse-observer
+Group=datapulse-observer
+# Observation-signing access is granted to THIS UNIT rather than to any account.
+# A *user*-scope SupplementaryGroups= is fatal (an unprivileged user manager cannot
+# call setgroups()), while this system-scope unit can.
+SupplementaryGroups=datapulse-signer
+Environment=HOME=/var/lib/datapulse-observer
+# The interpreter is root-owned and outside any user's home on purpose.
+Environment=PATH=/opt/datapulse/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+Environment=DATAPULSE_PYTHON_BIN=/opt/datapulse/venv/bin/python
+# Camofox sidecar address. Live host only; the Tailscale IP stays out of the repo.
+Environment=CAMOFOX_BASE_URL=http://100.74.84.121:9377
+Environment=DATAPULSE_REPO=/srv/datapulse-my
+WorkingDirectory=/srv/datapulse-my
+# Every write target lives under the observer's own state directory.
+Environment=DATAPULSE_TELEMETRY_FILE=/var/lib/datapulse-observer/stages.jsonl
+Environment=DATAPULSE_ALERT_FILE=/var/lib/datapulse-observer/heartbeat-FAIL
+Environment=DATAPULSE_MCP_SYNC_STATE=/var/lib/datapulse-observer/.mcp-sync-state
+# DEFAULT_MCP_SYNC_SCRIPT is a literal old-home path in the pipeline, NOT derived from
+# DATAPULSE_REPO, so it must be overridden explicitly.
+Environment=DATAPULSE_MCP_SYNC_SCRIPT=/srv/datapulse-my/scripts/sync_mcp_deployment.sh
+Environment=DATAPULSE_MCP_DEPLOYED_PATH=/srv/datapulse-mcp/server.py
+Environment=DATAPULSE_MCP_RESTART_MODE=delegated
+# The trust input: which key id a receipt claims. Root-owned so the observer reads it
+# and nothing else can rewrite it.
+Environment=DATAPULSE_OBSERVATION_REGISTRY=/etc/datapulse-observer/observation-registry.json
+Environment=DATAPULSE_OBSERVER_CYCLE_KEY_FILE=/var/lib/datapulse-observer/keys/cycle.ed25519.json
+# The KV projection credential, injected explicitly. The leading '-' keeps a missing
+# file from failing the whole cycle: KV is a dashboard accelerator only.
+EnvironmentFile=-/etc/datapulse-observer/kv.env
+# The executed bytes are an observer-owned copy, not the checkout: scripts/AGENTS.md
+# line 79 forbids executing the pipeline out of a tree whose files a cycle rewrites,
+# because a script mutating mid-read corrupts execution. ExecStartPre refreshes the
+# copy as the same user, so this cycle already runs what main merged. The refresh
+# needs no root, and the account that writes the bytes is the account that runs them.
+ExecStartPre=/srv/datapulse-my/scripts/sync_pipeline_entrypoint.sh
+# The script takes the nonblocking health lock before preflight or spool mutation.
+# An occupied slot exits successfully so OnSuccess retries its publisher.
+ExecStart=/var/lib/datapulse-observer/bin/datapulse-pipeline.sh --produce
+StandardOutput=append:/var/lib/datapulse-observer/health.err
+StandardError=append:/var/lib/datapulse-observer/health.err
 Nice=10
