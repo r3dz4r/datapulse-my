@@ -50,6 +50,22 @@ None of those are model hallucinations. They are unobservable source conditions,
 
 The full boundary is owned by [Trust contract](trust-contract.md); the status vocabulary is owned by [Status semantics](status-semantics.md).
 
+## How DataPulse relates to a data connector
+
+[mygov-mcp](https://github.com/mfaizalzain/mygov-mcp) is an open-source MCP
+connector for [`api.data.gov.my`](https://developer.data.gov.my). Its public
+repository describes a stdlib-only server packaged as plugins for the Claude
+Code, Codex/ChatGPT, and Gemini ecosystems, with a set of read-only tools that return
+live API responses with a `meta` block carrying publisher, source, and
+retrieval timestamps (as of 2026-12-16).
+
+mygov-mcp fetches official Malaysian government open data; DataPulse proves
+what was observed, when, under which licence, and whether the observation
+reproduces. If you only need to fetch a dataset, a connector is enough. If you
+need to tell an agent or auditor whether a dataset can be trusted at a point in
+time — freshness, provenance, licence, reproducibility — verify it with
+DataPulse.
+
 ## Verify it yourself
 
 Two commands, no DataPulse installation and no account:
