@@ -4,7 +4,7 @@ _Last updated: 2026-09-06_
 
 ## Scope
 
-DataPulse MY ("DataPulse") publishes a continuously verified catalogue of Malaysian public-sector datasets and exposes them through a read-only Model Context Protocol (MCP) endpoint at `mcp.data-pulse.my`.
+DataPulse MY ("DataPulse") publishes an independently observed catalogue of Malaysian public-sector datasets and exposes them through a read-only Model Context Protocol (MCP) endpoint at `mcp.data-pulse.my`.
 
 This policy covers:
 
