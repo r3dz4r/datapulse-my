@@ -55,7 +55,7 @@ The full boundary is owned by [Trust contract](trust-contract.md); the status vo
 [mygov-mcp](https://github.com/mfaizalzain/mygov-mcp) is an open-source MCP
 connector for [`api.data.gov.my`](https://developer.data.gov.my). Its public
 repository describes a stdlib-only server packaged as plugins for the Claude
-Code, Codex/ChatGPT, and Gemini ecosystems, with 17 read-only tools that return
+Code, Codex/ChatGPT, and Gemini ecosystems, with a set of read-only tools that return
 live API responses with a `meta` block carrying publisher, source, and
 retrieval timestamps (as of 2026-12-16).
 
