@@ -16,6 +16,7 @@ def _write_health(root: Path, *, extra_status: bool = False) -> None:
         statuses["alien_status"] = 3
     health = {
         "schema": "datapulse/v0.4/dataset-health",
+        "datasets": [{"last_checked": "2026-09-09T00:00:00Z"}],
         "_trust_summary": {
             "checked_at": "2026-09-10T00:00:00Z",
             "datasets_total": 1,
@@ -41,6 +42,7 @@ def test_emits_expected_keys_and_counts_from_real_health_fixture(tmp_path: Path)
     assert all(type(value) is int for value in summary["by_status"].values())
     assert sum(summary["by_status"].values()) == summary["datasets_total"]
     assert summary["mcp"]["tools_advertised"] == 1
+    assert summary["observation_age"] == {"datasets_measured": 1, "datasets_missing_last_checked": 0, "median_hours": 24.0, "p75_hours": 24.0, "max_hours": 24.0, "within_24h_datasets": 1, "older_than_7d_datasets": 0}
 
 
 def test_is_byte_deterministic(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

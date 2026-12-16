@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
+import statistics
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -44,16 +46,55 @@ def _load_health(path: Path) -> dict[str, Any]:
     summary = health.get("_trust_summary")
     if not isinstance(summary, dict):
         raise GenerationError(f"{path}: missing _trust_summary object")
-    required = {"checked_at", "datasets_total", "by_status"}
+    required = {"datasets_total", "by_status"}
     missing = required - set(summary)
     if missing:
         raise GenerationError(f"{path}: _trust_summary missing {', '.join(sorted(missing))}")
-    return summary
+    return health
+
+
+def observation_age(health: dict[str, Any]) -> dict[str, Any]:
+    """Measure row observation ages against the snapshot clock."""
+    trust = health.get("_trust_summary")
+    checked = trust.get("checked_at", health.get("checked_at")) if isinstance(trust, dict) else health.get("checked_at")
+
+    def parse_utc(value: Any) -> datetime:
+        if not isinstance(value, str):
+            raise ValueError("timestamp must be a string")
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        if parsed.utcoffset() != timezone.utc.utcoffset(parsed):
+            raise ValueError("timestamp must be UTC")
+        return parsed
+
+    reference = parse_utc(checked)
+    rows = health.get("datasets")
+    if not isinstance(rows, list):
+        raise ValueError("health snapshot datasets must be an array")
+    ages = []
+    for row in rows:
+        try:
+            last_checked = parse_utc(row.get("last_checked") if isinstance(row, dict) else None)
+        except (ValueError, OverflowError):
+            continue
+        ages.append((reference - last_checked).total_seconds() / 3600)
+    if not ages:
+        raise ValueError("health snapshot has no parseable last_checked timestamps")
+    ages.sort()
+    return {
+        "datasets_measured": len(ages),
+        "datasets_missing_last_checked": len(rows) - len(ages),
+        "median_hours": round(statistics.median(ages), 2),
+        "p75_hours": round(ages[math.ceil(0.75 * len(ages)) - 1], 2),
+        "max_hours": round(ages[-1], 2),
+        "within_24h_datasets": sum(age <= 24 for age in ages),
+        "older_than_7d_datasets": sum(age > 168 for age in ages),
+    }
 
 
 def _summary_from_health(root: Path) -> dict[str, Any]:
-    summary = _load_health(root / "health/latest.json")
-    checked_at = summary["checked_at"]
+    health = _load_health(root / "health/latest.json")
+    summary = health["_trust_summary"]
+    checked_at = summary.get("checked_at", health.get("checked_at"))
     datasets_total = summary["datasets_total"]
     by_status = summary["by_status"]
     if not isinstance(checked_at, str) or not checked_at:
@@ -66,7 +107,12 @@ def _summary_from_health(root: Path) -> dict[str, Any]:
         raise GenerationError("health/latest.json: by_status values must be non-negative integers")
     if sum(by_status.values()) != datasets_total:
         raise GenerationError("health/latest.json: by_status total does not match datasets_total")
+    try:
+        age = observation_age(health)
+    except (ValueError, OverflowError) as error:
+        raise GenerationError(f"health/latest.json: {error}") from error
     return {
+        "observation_age": age,
         "schema": "datapulse/v0.1/public-summary",
         "generated_at": _now_iso(),
         "source_checked_at": checked_at,

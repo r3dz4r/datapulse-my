@@ -2486,6 +2486,9 @@ mcp.add_tool(_verify_dataset_tool)
 
 async def get_freshness_summary() -> dict[str, Any]:
     """Return the four agent-facing freshness counts from the published health snapshot."""
+    import math
+    import statistics
+
     health = await _load_health()
     records = health.get("datasets", [])
     if not isinstance(records, list):
@@ -2494,7 +2497,39 @@ async def get_freshness_summary() -> dict[str, Any]:
     for record in records:
         if isinstance(record, dict) and record.get("status") in counts:
             counts[record["status"]] += 1
+    trust = health.get("_trust_summary")
+    checked = trust.get("checked_at", health.get("checked_at")) if isinstance(trust, dict) else health.get("checked_at")
+
+    def parse_utc(value: Any) -> datetime:
+        if not isinstance(value, str):
+            raise ValueError("timestamp must be a string")
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        if parsed.utcoffset() != timezone.utc.utcoffset(parsed):
+            raise ValueError("timestamp must be UTC")
+        return parsed
+
+    reference = parse_utc(checked)
+    ages = []
+    for record in records:
+        try:
+            last_checked = parse_utc(record.get("last_checked") if isinstance(record, dict) else None)
+        except (ValueError, OverflowError):
+            continue
+        ages.append((reference - last_checked).total_seconds() / 3600)
+    if not ages:
+        raise ValueError("health snapshot has no parseable last_checked timestamps")
+    ages.sort()
+    age_summary = {
+        "datasets_measured": len(ages),
+        "datasets_missing_last_checked": len(records) - len(ages),
+        "median_hours": round(statistics.median(ages), 2),
+        "p75_hours": round(ages[math.ceil(0.75 * len(ages)) - 1], 2),
+        "max_hours": round(ages[-1], 2),
+        "within_24h_datasets": sum(age <= 24 for age in ages),
+        "older_than_7d_datasets": sum(age > 168 for age in ages),
+    }
     return {
+        "observation_age": age_summary,
         "summary": "Freshness summary for the latest published DataPulse health snapshot.",
         "counts": counts,
         "dataset_total": len(records),

@@ -34,9 +34,9 @@ you can read the live values yourself.
 ## 1. What DataPulse MY is
 
 DataPulse MY is an **open, read-only trust and evidence layer** for Malaysian
-public datasets. It continuously watches the official datasets published by
+public datasets. It watches the official datasets published by
 `data.gov.my`, `BNM`, `DOSM`, `DOE`, `KKM`, `KPDN`, `MET Malaysia` and similar
-agencies, and answers one question those agencies' own portals do not:
+agencies on a published tiered schedule (15 minutes for realtime sources, 24 hours for daily sources, 7 days for weekly to quarterly sources, and 30 days for annual or as-required sources), and answers one question those agencies' own portals do not:
 
 > Is this dataset **fresh**, and can I **prove** what state it was in when I
 > looked at it?

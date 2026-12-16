@@ -9,6 +9,20 @@
     "source_checked_at": {"type": "string", "format": "date-time"},
     "datasets_total": {"type": "integer", "minimum": 0},
     "by_status": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}},
+    "observation_age": {
+      "type": "object",
+      "required": ["datasets_measured", "datasets_missing_last_checked", "median_hours", "p75_hours", "max_hours", "within_24h_datasets", "older_than_7d_datasets"],
+      "properties": {
+        "datasets_measured": {"type": "integer", "minimum": 1},
+        "datasets_missing_last_checked": {"type": "integer", "minimum": 0},
+        "median_hours": {"type": "number"},
+        "p75_hours": {"type": "number"},
+        "max_hours": {"type": "number"},
+        "within_24h_datasets": {"type": "integer", "minimum": 0},
+        "older_than_7d_datasets": {"type": "integer", "minimum": 0}
+      },
+      "additionalProperties": false
+    },
     "mcp": {
       "type": "object",
       "required": ["tools_advertised", "source"],
