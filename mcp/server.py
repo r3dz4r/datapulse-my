@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import sys
 import re
 import json
 import time
@@ -44,6 +45,8 @@ from starlette.responses import JSONResponse
 from fastmcp.tools import FunctionTool
 from typing_extensions import Annotated
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 from scripts.gen_per_dataset_receipt import (
     PREDICATE_TYPE as PER_DATASET_RECEIPT_PREDICATE_TYPE,
     canonical_evidence_row,
@@ -82,8 +85,8 @@ except OSError:
 ARTIFACT_DIGEST_TAKEN_AT = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
 DATA_BASE = os.getenv("DATA_BASE", "https://www.data-pulse.my").rstrip("/")
-MCP_HOST = os.getenv("MCP_HOST", "127.0.0.1")
-MCP_PORT = int(os.getenv("MCP_PORT", "8788"))
+MCP_HOST = os.getenv("MCP_HOST") or ("0.0.0.0" if os.getenv("PORT") else "127.0.0.1")
+MCP_PORT = int(os.getenv("MCP_PORT") or os.getenv("PORT") or "8788")
 
 # Latency budget (2026-09-27). The previous single 30s timeout let a hanging
 # upstream own the client connection, and a handler that chains upstream calls
@@ -915,6 +918,18 @@ mcp = FastMCP(
     cache_ttl=300,
     cache_scope="public",
 )
+
+
+pro_mcp = FastMCP(
+    "DataPulse Pro",
+    version=SOURCE_VERSION_STRING,
+    instructions=(MCP_INSTRUCTIONS + " Pro adds bulk_verify_datasets and export_evidence_report, which read published observations only, do not fetch upstream sources, and do not assert semantic truth."),
+    middleware=[ToolErrorContractMiddleware(), ToolUsageLoggingMiddleware()],
+)
+
+
+def _pro_mode_enabled() -> bool:
+    return os.getenv("DATAPULSE_PRO_MODE", "").strip().lower() in {"1", "true", "yes", "on"}
 
 
 @mcp.custom_route("/version", methods=["GET"])
@@ -2945,6 +2960,102 @@ async def usage_summary(
     return summary
 
 
+async def _pro_verification_payload(dataset_ids: list[str]) -> dict[str, Any]:
+    manifest, health = await _load_catalogue()
+    entries = {entry["id"]: entry for entry in manifest.get("datasets", [])}
+    health_rows = _health_by_id(health)
+    results: list[dict[str, Any]] = []
+    errors: list[dict[str, str]] = []
+    for dataset_id in dict.fromkeys(dataset_ids):
+        entry = entries.get(dataset_id)
+        if entry is None:
+            errors.append({"dataset_id": dataset_id, "error": "unknown_dataset_id"})
+            continue
+        row = health_rows.get(dataset_id)
+        if row is None:
+            errors.append({"dataset_id": dataset_id, "error": "no_published_health_row"})
+            continue
+        status = row.get("status") or "unknown"
+        record = {
+            "dataset_id": dataset_id,
+            "name": entry.get("name"),
+            "source": entry.get("source"),
+            "steward": entry.get("steward"),
+            "custodian": entry.get("custodian"),
+            "licence": entry.get("licence"),
+            "licence_url": LICENCE_URLS.get(_canonical_licence(entry.get("licence") or "")),
+            "source_url": entry.get("url"),
+            "status": status,
+            **{key: row.get(key) for key in (
+                "status_reason", "last_checked", "content_freshness_date",
+                "freshness_signal_source", "staleness_days", "record_count",
+                "expected_record_count", "content_shape_changed", "anomaly_detected", "message",
+            )},
+            "citation_text": f"{entry.get('name', dataset_id)} — {entry.get('source', 'unknown source')}; last observed {row.get('last_checked') or 'unknown'}; published status {status}.",
+            "receipt_digest": _published_receipt_digest(row, entry),
+            "evidence_url": f"{DATA_BASE}/data/{dataset_id}.receipt.evidence.json",
+            "receipt_bundle_url": f"{DATA_BASE}/data/{dataset_id}.receipt.sigstore.json",
+            "health_report": entry.get("health_report"),
+        }
+        results.append(record)
+    counts: dict[str, int] = {}
+    for record in results:
+        status = record["status"]
+        counts[status] = counts.get(status, 0) + 1
+    return {
+        "schema": "datapulse/pro/bulk-verification/v1",
+        "scope": "published_observations",
+        "semantic_truth_claimed": False,
+        "snapshot_checked_at": health.get("checked_at"),
+        "health_schema": health.get("schema"),
+        "requested_count": len(dataset_ids),
+        "verified_count": len(results),
+        "error_count": len(errors),
+        "summary": {"by_status": dict(sorted(counts.items())), "with_receipt_digest": sum(bool(record["receipt_digest"]) for record in results)},
+        "errors": errors,
+        "results": results,
+    }
+
+
+@pro_mcp.tool(
+    title="Bulk Verify Datasets",
+    description="Read-only batch verification reads published DataPulse observations only, does not fetch upstream sources, and does not assert semantic truth of publisher data.",
+    icons=TOOL_ICONS,
+    annotations=READ_ONLY_TOOL_ANNOTATIONS,
+    meta=TOOL_META,
+)
+async def bulk_verify_datasets(
+    dataset_ids: Annotated[list[str], Field(min_length=1, max_length=50, description="Dataset IDs to verify.")],
+) -> dict[str, Any]:
+    return await _pro_verification_payload(dataset_ids)
+
+
+@pro_mcp.tool(
+    title="Export Evidence Report",
+    description="Read-only report reads published DataPulse observations only, does not fetch upstream sources, and does not assert semantic truth of publisher data. report_sha256 is report integrity, not a new signature.",
+    icons=TOOL_ICONS,
+    annotations=READ_ONLY_TOOL_ANNOTATIONS,
+    meta=TOOL_META,
+)
+async def export_evidence_report(
+    dataset_ids: Annotated[list[str], Field(min_length=1, max_length=50, description="Dataset IDs to include.")],
+    title: Annotated[str, Field(max_length=120, description="Optional short report title, e.g. 'Q4 CPI source audit'.")] | None = None,
+) -> dict[str, Any]:
+    payload = await _pro_verification_payload(dataset_ids)
+    report = {
+        "schema": "datapulse/pro/evidence-report/v1",
+        "title": (title or "").strip() or "DataPulse evidence report",
+        **{key: payload[key] for key in (
+            "scope", "semantic_truth_claimed", "snapshot_checked_at", "health_schema",
+            "requested_count", "verified_count", "error_count", "summary", "errors",
+        )},
+        "datasets": payload["results"],
+        "note": "Aggregates published DataPulse observations and per-dataset receipt references; it is not a new signature and does not assert that a publisher's data is semantically true or fit for purpose. Recompute report_sha256 over the canonical JSON of this report with report_sha256 omitted.",
+    }
+    report["report_sha256"] = "sha256:" + hashlib.sha256(_canonical_json(report)).hexdigest()
+    return report
+
+
 @mcp.resource(
     "datapulse://index",
     description=(
@@ -3155,10 +3266,19 @@ if __name__ == "__main__":
     # (they never send DELETE). It first hit the cap on 2026-10-30 and refused
     # every new client with 503 "Too many open sessions" — 11 308 refusals in
     # three days. A restart is a repair, not a fix; do not raise the cap instead.
-    mcp.run(
-        transport="http",
-        host=MCP_HOST,
-        port=MCP_PORT,
-        middleware=HTTP_MIDDLEWARE,
-        stateless_http=True,
-    )
+    if _pro_mode_enabled():
+        pro_mcp.run(
+            transport="http",
+            host=MCP_HOST,
+            port=MCP_PORT,
+            middleware=HTTP_MIDDLEWARE,
+            stateless_http=True,
+        )
+    else:
+        mcp.run(
+            transport="http",
+            host=MCP_HOST,
+            port=MCP_PORT,
+            middleware=HTTP_MIDDLEWARE,
+            stateless_http=True,
+        )
