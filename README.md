@@ -229,7 +229,7 @@ read-only tools listed above. Cursor / Cline use the same JSON in their MCP conf
 ## Current coverage
 
 <!-- BEGIN readme-cadence -->
-Declared refresh cadences: annual (145); monthly (106); as-required (64); daily (50); quarterly (35); biennial to triennial (survey years) (22); 30 seconds (14); hourly (4); daily (weekdays) (2); weekly (2); daily (weekdays, 0900 MYT) (1); daily (weekdays, 1130 MYT) (1); daily (weekdays, 1200 MYT) (1); daily (weekdays, 1700 MYT) (1). Per-dataset cadence remains available in [`datapulse.json`](datapulse.json) and each published health report.
+Declared refresh cadences: annual (145); monthly (97); as-required (64); daily (59); quarterly (35); biennial to triennial (survey years) (22); 30 seconds (14); hourly (4); daily (weekdays) (2); weekly (2); daily (weekdays, 0900 MYT) (1); daily (weekdays, 1130 MYT) (1); daily (weekdays, 1200 MYT) (1); daily (weekdays, 1700 MYT) (1). Per-dataset cadence remains available in [`datapulse.json`](datapulse.json) and each published health report.
 <!-- END readme-cadence -->
 
 ## How to use it
