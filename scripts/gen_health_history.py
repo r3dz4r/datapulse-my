@@ -28,6 +28,8 @@ DEFAULT_DAILY = ROOT / "health/history_daily.json"
 DEFAULT_ARCHIVES_DIR = Path.home() / "runtime/datapulse-history"
 ARCHIVES_ENVIRONMENT_VARIABLE: Final[str] = "DATAPULSE_ARCHIVES_DIR"
 DEFAULT_RETENTION_DAYS = 7
+DAILY_DETAIL_DAYS = 30
+DAILY_RETENTION_DAYS = 180
 DAILY_SCHEMA = "datapulse/v1/health-history-daily"
 PROBE_COUNTS_SCHEMA = "datapulse/v1/probe-counts"
 PROBE_COUNTS_WINDOW_DAYS = 14
@@ -491,11 +493,28 @@ def compact_upserted_history(
                 aggregate = aggregate_rows(group)
                 daily[key] = merge_aggregates(daily[key], aggregate) if key in daily else aggregate
             compacted_cycles.update(newly_expired_cycles)
+            recent_cutoff = (now.date() - timedelta(days=DAILY_DETAIL_DAYS)).isoformat()
+            retention_cutoff = (now.date() - timedelta(days=DAILY_RETENTION_DAYS)).isoformat()
+            newest_older: dict[str, str] = {}
+            for dataset_id, day in daily:
+                if retention_cutoff <= day < recent_cutoff:
+                    newest_older[dataset_id] = max(day, newest_older.get(dataset_id, day))
+            aggregates = []
+            for (dataset_id, day), row in sorted(daily.items()):
+                if day < retention_cutoff:
+                    continue
+                if day < recent_cutoff:
+                    row = row.copy()
+                    row.pop("latest_successful_observation", None)
+                    if day != newest_older[dataset_id]:
+                        row.pop("latest_observation", None)
+                        row.pop("latest_successful_evaluable_observation", None)
+                aggregates.append(row)
             document = {
                 "schema": DAILY_SCHEMA,
                 "retention_days": retention_days,
-                "compacted_cycles": sorted(compacted_cycles),
-                "aggregates": [daily[key] for key in sorted(daily)],
+                "compacted_cycles": sorted(cycle for cycle in compacted_cycles if cycle[:10] >= retention_cutoff),
+                "aggregates": aggregates,
             }
 
             ensure_directory(path.parent)
@@ -845,7 +864,7 @@ def main() -> None:
             )
             atomic_write(
                 args.daily,
-                json.dumps(daily, ensure_ascii=False, indent=2) + "\n",
+                json.dumps(daily, ensure_ascii=False, separators=(",", ":")) + "\n",
             )
             atomic_write(
                 args.probe_counts,
