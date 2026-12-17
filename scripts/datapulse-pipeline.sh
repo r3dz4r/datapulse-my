@@ -421,9 +421,12 @@ commit_reachable_from_origin() {
 
 assert_managed_commits() {
   local base="$1"
-  local commit subject path
+  shift
+  local commits commit subject paths path
   local count=0
 
+  commits="$(git_repo rev-list --reverse "$base..HEAD")" \
+    || die "control-plane degraded: cannot enumerate local commits above $base"
   while IFS= read -r commit; do
     [[ -n "$commit" ]] || continue
     count=$((count + 1))
@@ -437,11 +440,14 @@ assert_managed_commits() {
       || "$subject" =~ ^chore\(attestations\):\ commit\ signed\ envelopes\ for\ [0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] \
       || die "control-plane degraded: local-only commit is not pipeline-managed: $commit ($subject)"
 
+    paths="$(git_repo diff-tree --no-commit-id --name-only -r "$@" "$commit")" \
+      || die "control-plane degraded: cannot inspect changed paths in local commit $commit"
     while IFS= read -r path; do
+      [[ -n "$path" ]] || continue
       path_is_pipeline_managed "$path" \
         || die "control-plane degraded: pipeline commit $commit changed disallowed path: $path"
-    done < <(git_repo diff-tree --no-commit-id --name-only -r "$commit")
-  done < <(git_repo rev-list --reverse "$base..HEAD")
+    done <<< "$paths"
+  done <<< "$commits"
 
   (( count > 0 )) || die "control-plane degraded: expected a local pipeline commit above $base"
 }
@@ -1529,7 +1535,9 @@ preflight() {
     # cycle regenerates the artifacts.
     if ! git_repo merge-base --is-ancestor "$pending_base" "$fetched_origin"; then
       log "control-plane recovering: pending base $pending_base was squashed away by origin/main $fetched_origin"
-      assert_managed_commits "$pending_base"
+      # The reset discards all commits outside the target's history, including
+      # the pending base itself. Inspect root paths and every merge parent too.
+      assert_managed_commits "$fetched_origin" --root -m --no-renames
       assert_artifacts_clean
       if ! clear_managed_reset_obstructions "$fetched_origin" \
           || ! git_repo reset --keep "$fetched_origin"; then
