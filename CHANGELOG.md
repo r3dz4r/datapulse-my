@@ -14,6 +14,13 @@ consumers kept resolving a superseded entry. Publishing above `3.4.6` is the onl
 registry provides. All earlier releases remain tagged and published; only the numbering continues
 from this point.
 
+## [3.72.1](https://github.com/r3dz4r/datapulse-my/compare/v3.72.0...v3.72.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **pipeline:** validate discarded commits during squash recovery ([#5411](https://github.com/r3dz4r/datapulse-my/issues/5411)) ([fe8e6e1](https://github.com/r3dz4r/datapulse-my/commit/fe8e6e1c94554cef8cc0e2b517287f0bbb35ac9c))
+
 ## [3.72.0](https://github.com/r3dz4r/datapulse-my/compare/v3.71.6...v3.72.0) (2026-12-17)
 
 
