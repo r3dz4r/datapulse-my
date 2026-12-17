@@ -164,7 +164,7 @@ def test_history_compaction_shape(tmp_path: Path) -> None:
     )
     snapshot.write_text(json.dumps(payload) + "\n", encoding="utf-8")
 
-    result = _run(tmp_path, snapshot, compact=True, retention_days=1)
+    result = _run(tmp_path, snapshot, compact=True, retention_days=1, now="2026-05-15T00:00:05+00:00")
 
     assert result.returncode == 0, result.stderr
     daily = json.loads((tmp_path / "history_daily.json").read_text(encoding="utf-8"))
