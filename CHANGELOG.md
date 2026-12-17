@@ -14,6 +14,13 @@ consumers kept resolving a superseded entry. Publishing above `3.4.6` is the onl
 registry provides. All earlier releases remain tagged and published; only the numbering continues
 from this point.
 
+## [3.72.2](https://github.com/r3dz4r/datapulse-my/compare/v3.72.1...v3.72.2) (2026-12-17)
+
+
+### Bug Fixes
+
+* **health:** keep health/history_daily.json below the 100 MiB ceiling ([#5415](https://github.com/r3dz4r/datapulse-my/issues/5415)) ([b51e20e](https://github.com/r3dz4r/datapulse-my/commit/b51e20eb7803c568ba8f7cba04812e0720188a36))
+
 ## [3.72.1](https://github.com/r3dz4r/datapulse-my/compare/v3.72.0...v3.72.1) (2026-12-17)
 
 
