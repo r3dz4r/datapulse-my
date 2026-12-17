@@ -506,9 +506,9 @@ def compact_upserted_history(
                 if day < recent_cutoff:
                     row = row.copy()
                     row.pop("latest_successful_observation", None)
-                    row.pop("latest_successful_evaluable_observation", None)
                     if day != newest_older[dataset_id]:
                         row.pop("latest_observation", None)
+                        row.pop("latest_successful_evaluable_observation", None)
                 aggregates.append(row)
             document = {
                 "schema": DAILY_SCHEMA,

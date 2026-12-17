@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from gen_drift import read_history
+from gen_trends import _daily_evaluable_rows
 from scripts.gen_health_history import (
     DAILY_DETAIL_DAYS,
     DAILY_RETENTION_DAYS,
@@ -22,7 +23,7 @@ NOW = datetime(2026, 12, 16, tzinfo=UTC)
 
 def _row(dataset_id: str, days_old: int) -> dict:
     day = (NOW.date() - timedelta(days=days_old)).isoformat()
-    evidence = {"observed_at": f"{day}T00:00:00Z", "cycle": f"{day}T00:00", "record_count": days_old}
+    evidence = {"observed_at": f"{day}T00:00:00Z", "cycle": f"{day}T00:00", "record_count": days_old, "probe_outcome": "success", "content_date": f"{day}T00:00:00Z"}
     return {
         "dataset_id": dataset_id,
         "date": day,
@@ -52,7 +53,7 @@ def test_retention_preserves_recent_detail_and_drift_baseline(tmp_path: Path) ->
     document = compact()
     rows = {(row["dataset_id"], row["date"]): row for row in document["aggregates"]}
     assert rows[("a", recent["date"])] == recent
-    assert rows[("a", baseline["date"])] == {key: value for key, value in baseline.items() if key not in {"latest_successful_observation", "latest_successful_evaluable_observation"}}
+    assert rows[("a", baseline["date"])] == {key: value for key, value in baseline.items() if key != "latest_successful_observation"}
     assert rows[("a", old["date"])] == {key: value for key, value in old.items() if not key.startswith("latest_")}
     assert rows[("b", other["date"])]["latest_observation"] == other["latest_observation"]
     assert "latest_observation" not in rows[("b", boundary["date"])]
@@ -61,6 +62,8 @@ def test_retention_preserves_recent_detail_and_drift_baseline(tmp_path: Path) ->
 
     daily_path.write_text(json.dumps(document), encoding="utf-8")
     assert compact() == document
+    evaluable = _daily_evaluable_rows(daily_path, generated_at=None, within_window=False)
+    assert {row["dataset_id"]: row["observed_at"] for row in evaluable}["b"] == other["latest_successful_evaluable_observation"]["observed_at"]
     observations = read_history(history_path, generated_at=NOW, daily=daily_path)
     assert observations["a"][0]["observed_at"] == baseline["latest_observation"]["observed_at"]
     assert observations["a"][0]["_in_window"] is False

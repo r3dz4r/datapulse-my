@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 import sys
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 
@@ -147,6 +148,16 @@ def test_compact_defaults_are_bounded_and_match_prechange_output(tmp_path: Path)
             _run([sys.executable, str(baseline_script), "--cycle", CYCLE, "--compact"], baseline)
             _run([sys.executable, str(baseline_drift_script)], baseline)
             golden = _outputs(baseline)
+            daily = json.loads(golden[1])
+            today = datetime.now(UTC).date()
+            retention_cutoff = (today - timedelta(days=180)).isoformat()
+            detail_cutoff = (today - timedelta(days=30)).isoformat()
+            daily["compacted_cycles"] = [cycle for cycle in daily["compacted_cycles"] if cycle[:10] >= retention_cutoff]
+            daily["aggregates"] = [row for row in daily["aggregates"] if row["date"] >= retention_cutoff]
+            for row in daily["aggregates"]:
+                if row["date"] < detail_cutoff:
+                    row.pop("latest_successful_observation", None)
+            golden = (golden[0], (json.dumps(daily, ensure_ascii=False, separators=(",", ":")) + "\n").encode(), golden[2])
             assert first == golden
 
     print(
