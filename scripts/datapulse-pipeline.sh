@@ -3549,6 +3549,51 @@ finally:
     os.close(fd)
 PYTHON
   log "quarantined orphaned observation commit=$commit path=$target"
+  # The spool root is private to the producer; still validate every entry and
+  # use fd-relative, symlink-resistant deletion so names cannot escape it.
+  if ! "$PYTHON_BIN" - "$spool_root" <<'PYTHON'
+import os
+import re
+import shutil
+import stat
+import sys
+
+root = sys.argv[1]
+pattern = re.compile(r'pending\.orphaned-[0-9]{8}T[0-9]{6}Z\Z')
+fd = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+try:
+    candidates = []
+    with os.scandir(fd) as entries:
+        for entry in entries:
+            if not pattern.fullmatch(entry.name):
+                continue
+            path = os.path.join(root, entry.name)
+            try:
+                info = entry.stat(follow_symlinks=False)
+                if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid():
+                    raise ValueError('not an owned directory')
+                candidates.append((entry.name, info.st_dev, info.st_ino))
+            except (OSError, ValueError) as exc:
+                print(f'skipped orphaned observation path={path}: {exc}', file=sys.stderr)
+    for name, dev, ino in sorted(candidates, reverse=True)[2:]:
+        path = os.path.join(root, name)
+        try:
+            info = os.stat(name, dir_fd=fd, follow_symlinks=False)
+            if (not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid()
+                    or (info.st_dev, info.st_ino) != (dev, ino)):
+                raise ValueError('directory changed since validation')
+            if not shutil.rmtree.avoids_symlink_attacks:
+                raise OSError('safe recursive deletion unavailable')
+            shutil.rmtree(name, dir_fd=fd)
+            print(f'pruned orphaned observation path={path}', file=sys.stderr)
+        except (OSError, ValueError) as exc:
+            print(f'failed to prune orphaned observation path={path}: {exc}', file=sys.stderr)
+finally:
+    os.close(fd)
+PYTHON
+  then
+    log "orphaned observation retention failed path=$spool_root"
+  fi
   run_dir="$repo"
   telemetry_file="${DATAPULSE_TELEMETRY_FILE:-$repo/var/log/stages.jsonl}"
   cycle="$(date -u +'%Y-%m-%dT%H:%M')"
