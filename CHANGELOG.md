@@ -14,6 +14,13 @@ consumers kept resolving a superseded entry. Publishing above `3.4.6` is the onl
 registry provides. All earlier releases remain tagged and published; only the numbering continues
 from this point.
 
+## [3.72.0](https://github.com/r3dz4r/datapulse-my/compare/v3.71.6...v3.72.0) (2026-12-17)
+
+
+### Features
+
+* **mcp:** DataPulse Pro isolated batch verification app ([#5409](https://github.com/r3dz4r/datapulse-my/issues/5409)) ([901d4ec](https://github.com/r3dz4r/datapulse-my/commit/901d4ec4eaa9a0ab3aaf48add02444a5e7dc6659))
+
 ## [3.71.6](https://github.com/r3dz4r/datapulse-my/compare/v3.71.5...v3.71.6) (2026-12-16)
 
 
