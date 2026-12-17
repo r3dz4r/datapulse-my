@@ -2738,3 +2738,100 @@ def test_http_entrypoint_runs_stateless() -> None:
     assert isinstance(keywords.get("stateless_http"), ast.Constant)
     assert keywords["stateless_http"].value is True
     assert "max_sessions" not in keywords
+
+
+async def test_pro_bulk_verify_datasets_returns_compact_records(monkeypatch):
+    entry = {"id": "fuelprice", "licence": "CC BY 4.0", "name": "Fuel prices", "source": "Test source", "steward": "Ministry of Finance Malaysia", "custodian": "mof", "url": "https://example.test/fuel", "health_report": "data/fuelprice.md"}
+    row = {"dataset_id": "fuelprice", "last_checked": "2026-08-30T08:06:09Z", "status": "fresh", "message": "HTTP 200", "request_url": "https://example.test/fuel", "access_method": "direct", "http_status": 200, "content_length": 1, "last_modified": None, "content_freshness_date": "2026-08-30", "first_record_timestamp": "2026-08-30", "record_count": 1, "record_count_within_tolerance": True, "freshness_signal": "content-date-parse", "freshness_signal_source": "content_date_parse"}
+    manifest = {"datasets": [entry, {**entry, "id": "pricecatcher", "name": "Price catcher"}]}
+    health = {"schema": "datapulse/v0.4/dataset-health", "checked_at": "2026-08-30T08:06:09Z", "datasets": [row, {**row, "dataset_id": "pricecatcher"}]}
+
+    async def load():
+        return manifest, health
+
+    monkeypatch.setattr(server, "_load_catalogue", load)
+    async with Client(server.pro_mcp) as client:
+        data = (await client.call_tool("bulk_verify_datasets", {"dataset_ids": ["fuelprice", "pricecatcher", "fuelprice"]})).data
+    assert data["schema"] == "datapulse/pro/bulk-verification/v1"
+    assert data["scope"] == "published_observations" and data["semantic_truth_claimed"] is False
+    assert data["snapshot_checked_at"] == health["checked_at"] and data["health_schema"] == health["schema"]
+    assert (data["requested_count"], data["verified_count"], data["error_count"]) == (3, 2, 0)
+    assert data["summary"] == {"by_status": {"fresh": 2}, "with_receipt_digest": 2}
+    assert [r["dataset_id"] for r in data["results"]] == ["fuelprice", "pricecatcher"]
+    keys = {"dataset_id", "name", "source", "steward", "custodian", "licence", "licence_url", "source_url", "status", "status_reason", "last_checked", "content_freshness_date", "freshness_signal_source", "staleness_days", "record_count", "expected_record_count", "content_shape_changed", "anomaly_detected", "message", "citation_text", "receipt_digest", "evidence_url", "receipt_bundle_url", "health_report"}
+    for record in data["results"]:
+        assert set(record) == keys and record["status"] == "fresh"
+        assert record["licence_url"] == "https://creativecommons.org/licenses/by/4.0/"
+        assert record["receipt_digest"].startswith("sha256:")
+        assert record["evidence_url"].endswith(f"/data/{record['dataset_id']}.receipt.evidence.json")
+        assert record["receipt_bundle_url"].endswith(f"/data/{record['dataset_id']}.receipt.sigstore.json")
+        assert record["name"] in record["citation_text"] and "2026-08-30T08:06:09Z" in record["citation_text"] and "published status fresh." in record["citation_text"]
+
+
+async def test_pro_bulk_verify_datasets_reports_unknown_and_missing_rows(monkeypatch):
+    entry = {"id": "fuelprice", "licence": "CC BY 4.0", "name": "Fuel prices", "source": "Test source", "steward": "Ministry of Finance Malaysia", "custodian": "mof", "url": "https://example.test/fuel", "health_report": "data/fuelprice.md"}
+    row = {"dataset_id": "fuelprice", "last_checked": "2026-08-30T08:06:09Z", "status": "fresh", "message": "HTTP 200", "request_url": "https://example.test/fuel", "access_method": "direct", "http_status": 200, "content_length": 1, "last_modified": None, "content_freshness_date": "2026-08-30", "first_record_timestamp": "2026-08-30", "record_count": 1, "record_count_within_tolerance": True, "freshness_signal": "content-date-parse", "freshness_signal_source": "content_date_parse"}
+    manifest = {"datasets": [entry, {**entry, "id": "pricecatcher", "name": "Price catcher"}]}
+    health = {"schema": "datapulse/v0.4/dataset-health", "checked_at": "2026-08-30T08:06:09Z", "datasets": [row, {**row, "dataset_id": "pricecatcher"}]}
+
+    async def load():
+        return manifest, health
+
+    monkeypatch.setattr(server, "_load_catalogue", load)
+    manifest["datasets"].append({**entry, "id": "no_health"})
+    async with Client(server.pro_mcp) as client:
+        data = (await client.call_tool("bulk_verify_datasets", {"dataset_ids": ["fuelprice", "unknown_id", "no_health"]})).data
+    assert [r["dataset_id"] for r in data["results"]] == ["fuelprice"]
+    assert data["errors"] == [{"dataset_id": "unknown_id", "error": "unknown_dataset_id"}, {"dataset_id": "no_health", "error": "no_published_health_row"}]
+    assert (data["requested_count"], data["verified_count"], data["error_count"]) == (3, 1, 2)
+
+
+async def test_pro_bulk_verify_datasets_rejects_more_than_fifty_ids(monkeypatch):
+    entry = {"id": "fuelprice", "licence": "CC BY 4.0", "name": "Fuel prices", "source": "Test source", "steward": "Ministry of Finance Malaysia", "custodian": "mof", "url": "https://example.test/fuel", "health_report": "data/fuelprice.md"}
+    row = {"dataset_id": "fuelprice", "last_checked": "2026-08-30T08:06:09Z", "status": "fresh", "message": "HTTP 200", "request_url": "https://example.test/fuel", "access_method": "direct", "http_status": 200, "content_length": 1, "last_modified": None, "content_freshness_date": "2026-08-30", "first_record_timestamp": "2026-08-30", "record_count": 1, "record_count_within_tolerance": True, "freshness_signal": "content-date-parse", "freshness_signal_source": "content_date_parse"}
+    manifest = {"datasets": [entry, {**entry, "id": "pricecatcher", "name": "Price catcher"}]}
+    health = {"schema": "datapulse/v0.4/dataset-health", "checked_at": "2026-08-30T08:06:09Z", "datasets": [row, {**row, "dataset_id": "pricecatcher"}]}
+
+    async def load():
+        return manifest, health
+
+    monkeypatch.setattr(server, "_load_catalogue", load)
+    async with Client(server.pro_mcp) as client:
+        with pytest.raises(ToolError):
+            await client.call_tool("bulk_verify_datasets", {"dataset_ids": [str(i) for i in range(51)]})
+
+
+async def test_pro_export_evidence_report_is_deterministic_and_digest_bound(monkeypatch):
+    entry = {"id": "fuelprice", "licence": "CC BY 4.0", "name": "Fuel prices", "source": "Test source", "steward": "Ministry of Finance Malaysia", "custodian": "mof", "url": "https://example.test/fuel", "health_report": "data/fuelprice.md"}
+    row = {"dataset_id": "fuelprice", "last_checked": "2026-08-30T08:06:09Z", "status": "fresh", "message": "HTTP 200", "request_url": "https://example.test/fuel", "access_method": "direct", "http_status": 200, "content_length": 1, "last_modified": None, "content_freshness_date": "2026-08-30", "first_record_timestamp": "2026-08-30", "record_count": 1, "record_count_within_tolerance": True, "freshness_signal": "content-date-parse", "freshness_signal_source": "content_date_parse"}
+    manifest = {"datasets": [entry, {**entry, "id": "pricecatcher", "name": "Price catcher"}]}
+    health = {"schema": "datapulse/v0.4/dataset-health", "checked_at": "2026-08-30T08:06:09Z", "datasets": [row, {**row, "dataset_id": "pricecatcher"}]}
+
+    async def load():
+        return manifest, health
+
+    monkeypatch.setattr(server, "_load_catalogue", load)
+    async with Client(server.pro_mcp) as client:
+        args = {"dataset_ids": ["fuelprice", "pricecatcher"], "title": "  Audit  "}
+        data = (await client.call_tool("export_evidence_report", args)).data
+        repeat = (await client.call_tool("export_evidence_report", args)).data
+        different = (await client.call_tool("export_evidence_report", {"dataset_ids": ["fuelprice"]})).data
+    assert data["schema"] == "datapulse/pro/evidence-report/v1" and data["title"] == "Audit"
+    assert data["semantic_truth_claimed"] is False and len(data["datasets"]) == 2
+    assert "not a new signature" in data["note"]
+    body = data.copy()
+    digest = body.pop("report_sha256")
+    expected = hashlib.sha256(json.dumps(body, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    assert digest == "sha256:" + expected == repeat["report_sha256"]
+    assert digest != different["report_sha256"]
+
+
+async def test_pro_tools_are_registered_only_on_pro_app():
+    free_tools = {tool.name: tool for tool in await server.mcp.list_tools()}
+    assert len(free_tools) == 19
+    assert not {"bulk_verify_datasets", "export_evidence_report"} & free_tools.keys()
+    pro_tools = {tool.name: tool for tool in await server.pro_mcp.list_tools()}
+    assert set(pro_tools) == {"bulk_verify_datasets", "export_evidence_report"}
+    for tool in pro_tools.values():
+        assert tool.annotations.model_dump(by_alias=True, exclude_none=True) == EXPECTED_TOOL_ANNOTATIONS
+        assert all(word in tool.description.lower() for word in ("read-only", "published", "semantic truth"))
