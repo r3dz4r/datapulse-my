@@ -1,25 +1,25 @@
 {
   "schema": "datapulse/v0.4/dataset-health",
-  "checked_at": "2026-12-18T19:51:31Z",
+  "checked_at": "2026-12-18T20:46:40Z",
   "_trust_summary": {
-    "checked_at": "2026-12-18T19:51:31Z",
+    "checked_at": "2026-12-18T20:46:40Z",
     "datasets_total": 448,
     "by_status": {
-      "fresh": 149,
-      "aging": 147,
-      "stale": 91,
+      "fresh": 150,
+      "aging": 146,
+      "stale": 92,
       "discontinued": 2,
       "degraded": 0,
       "browser_dependent": 0,
-      "unreachable": 5,
+      "unreachable": 4,
       "unknown": 0,
       "unknown_freshness": 11,
       "reference": 43
     },
     "datasets_health_signal_source": {
       "last_modified_header": 162,
-      "content_date_parse": 228,
-      "neither": 58
+      "content_date_parse": 229,
+      "neither": 57
     },
     "datasets_with_no_last_modified_header": 283,
     "datasets_with_no_record_count_extracted": 16,
@@ -368,30 +368,34 @@
       },
       {
         "dataset_id": "gtfs_realtime_mybas_kuching",
-        "days_since_modified": 0.3834606481481482
+        "days_since_modified": 0.4217592592592593
       },
       {
         "dataset_id": "gtfs_realtime_mybas_melaka",
-        "days_since_modified": 0.19273148148148148
+        "days_since_modified": 0.2310300925925926
       },
       {
         "dataset_id": "gtfs_realtime_mybas_kangar",
-        "days_since_modified": 0.14074074074074075
+        "days_since_modified": 0.17903935185185185
       },
       {
         "dataset_id": "gtfs_realtime_mybas_kota_bharu",
-        "days_since_modified": 0.14070601851851852
+        "days_since_modified": 0.17900462962962962
       },
       {
         "dataset_id": "gtfs_realtime_mybas_kuala_terengganu",
-        "days_since_modified": 0.14065972222222223
+        "days_since_modified": 0.17895833333333333
       },
       {
         "dataset_id": "gtfs_realtime_mybas_alor_setar",
-        "days_since_modified": 0.140625
+        "days_since_modified": 0.1789236111111111
+      },
+      {
+        "dataset_id": "gtfs_realtime_ktmb",
+        "days_since_modified": 0.0009953703703703704
       }
     ],
-    "pipeline_heartbeat_at": "2026-12-18T20:12:20Z"
+    "pipeline_heartbeat_at": "2026-12-18T21:42:17Z"
   },
   "datasets": [
     {
@@ -1224,18 +1228,18 @@
     },
     {
       "dataset_id": "eperolehan-diklankan",
-      "last_checked": "2026-12-18T19:51:31Z",
+      "last_checked": "2026-12-18T20:46:40Z",
       "namespace": "other",
       "url": "https://www.eperolehan.gov.my/quotation-tender-notice",
-      "status": "unreachable",
+      "status": "fresh",
       "status_reason": null,
-      "message": "HTTP 503",
+      "message": "HTTP 200",
       "request_url": "https://www.eperolehan.gov.my/quotation-tender-notice",
       "access_method": "direct curl GET",
-      "http_status": 503,
-      "content_length": null,
+      "http_status": 200,
+      "content_length": 163679,
       "last_modified": null,
-      "content_freshness_date": null,
+      "content_freshness_date": "2026-12-18",
       "first_record_timestamp": null,
       "registration_format_compatible": null,
       "legacy_registration_count": null,
@@ -1253,7 +1257,7 @@
       "incomplete": false,
       "column_count": null,
       "first_row_hash": null,
-      "shape_basis": null,
+      "shape_basis": "untyped",
       "schema_fingerprint": null,
       "sample_rows": null,
       "active_rows": null,
@@ -1262,10 +1266,10 @@
       "date_range": null,
       "newest_date": null,
       "oldest_date": null,
-      "distinct_dates": null,
+      "distinct_dates": 0,
       "rows_per_date": null,
       "largest_gap_days": null,
-      "dimension_cardinality": null,
+      "dimension_cardinality": {},
       "agency": null,
       "stops": null,
       "routes": null,
@@ -1277,11 +1281,11 @@
       "newest_vehicle_timestamp": null,
       "expected_record_count": null,
       "record_count_within_tolerance": null,
-      "staleness_days": null,
-      "staleness_status": "unknown-freshness",
+      "staleness_days": 0,
+      "staleness_status": "fresh",
       "access_dependency": "direct",
-      "freshness_signal": "no-header",
-      "freshness_signal_source": "none",
+      "freshness_signal": "content-date-parse",
+      "freshness_signal_source": "content_date_parse",
       "anomaly_detected": false,
       "anomaly_detection": {
         "metric": "freshness_delta_days",
@@ -1289,16 +1293,16 @@
         "sample_days": 5,
         "mean_days": null,
         "stdev_days": null,
-        "threshold_days": null,
-        "latest_days": null,
-        "mode": "not_evaluated"
+        "threshold_days": 0.125,
+        "latest_days": 0.0,
+        "mode": "cadence_fallback"
       },
       "quality_profile": {
         "profile_version": "datapulse-quality-profile/v1",
         "policy_id": "datapulse-quality-readiness/v1",
         "dimensions": {
           "fair": {
-            "state": "fail",
+            "state": "unknown",
             "checks": [
               {
                 "check_id": "fair.catalogue_metadata",
@@ -1326,9 +1330,9 @@
               },
               {
                 "check_id": "fair.observed_access",
-                "state": "fail",
+                "state": "pass",
                 "reason_codes": [
-                  "observed_access_unreachable"
+                  "observed_access_signal_present"
                 ],
                 "evidence_refs": [
                   {
@@ -1392,14 +1396,14 @@
             "coverage": {
               "applicable": 4,
               "evaluated": 3,
-              "passed": 2,
-              "failed": 1,
+              "passed": 3,
+              "failed": 0,
               "unknown": 1,
               "not_applicable": 0
             },
             "reason_codes": [
               "catalogue_metadata_declared",
-              "observed_access_unreachable",
+              "observed_access_signal_present",
               "shape_metadata_missing",
               "reuse_metadata_declared"
             ],
@@ -2038,7 +2042,7 @@
             "policy_basis": "datapulse-quality-readiness/v1"
           }
         },
-        "overall": "not_ready",
+        "overall": "indeterminate",
         "limitations": [
           "This is an evidence/readiness profile, not a universal quality score, semantic truth claim, certification, or admission decision."
         ]
@@ -4527,7 +4531,7 @@
     },
     {
       "dataset_id": "exchangerates_daily_1200",
-      "last_checked": "2026-12-18T18:56:40Z",
+      "last_checked": "2026-12-18T20:46:40Z",
       "namespace": "other",
       "url": "https://api.data.gov.my/data-catalogue?id=exchangerates_daily_1200",
       "status": "fresh",
@@ -7018,7 +7022,7 @@
     },
     {
       "dataset_id": "mbpp_weather_stations",
-      "last_checked": "2026-12-18T19:51:31Z",
+      "last_checked": "2026-12-18T20:46:40Z",
       "namespace": "weather",
       "url": "https://vip.mbpp.gov.my/vipserver/rest/services/Weather_Station/FeatureServer/50",
       "status": "stale",
@@ -7844,7 +7848,7 @@
     },
     {
       "dataset_id": "doe_apims",
-      "last_checked": "2026-12-18T19:51:31Z",
+      "last_checked": "2026-12-18T20:46:40Z",
       "namespace": "environment",
       "url": "https://eqms.doe.gov.my/APIMS/main",
       "status": "fresh",
@@ -7866,7 +7870,7 @@
       "wait_seconds": 30,
       "stations": 8,
       "timestamp": "19/12/2026, 03:00",
-      "snapshot_chars": 10270,
+      "snapshot_chars": 10349,
       "record_count": null,
       "estimated_record_count": null,
       "record_count_estimated": false,
@@ -8666,7 +8670,7 @@
     },
     {
       "dataset_id": "doe_rqims",
-      "last_checked": "2026-12-18T19:51:31Z",
+      "last_checked": "2026-12-18T20:46:40Z",
       "namespace": "environment",
       "url": "https://eqms.doe.gov.my/RQIMS/conti_river",
       "status": "stale",
@@ -8687,8 +8691,8 @@
       "appendix_resource_count": null,
       "wait_seconds": 30,
       "stations": 6,
-      "timestamp": "19/12/2026, 00:00",
-      "snapshot_chars": 40214,
+      "timestamp": "19/12/2026, 01:00",
+      "snapshot_chars": 40334,
       "record_count": null,
       "estimated_record_count": null,
       "record_count_estimated": false,
@@ -85702,16 +85706,16 @@
     },
     {
       "dataset_id": "gtfs_realtime_ktmb",
-      "last_checked": "2026-12-18T19:51:31Z",
+      "last_checked": "2026-12-18T20:46:40Z",
       "namespace": "transport",
       "url": "https://api.data.gov.my/gtfs-realtime/vehicle-position/ktmb",
-      "status": "aging",
+      "status": "stale",
       "status_reason": null,
-      "message": "HTTP 200; valid GTFS realtime protobuf (0 vehicles)",
+      "message": "HTTP 200; valid GTFS realtime protobuf (1 vehicles)",
       "request_url": "https://api.data.gov.my/gtfs-realtime/vehicle-position/ktmb",
       "access_method": "direct curl",
       "http_status": 200,
-      "content_length": 15,
+      "content_length": 74,
       "last_modified": null,
       "content_freshness_date": "2026-12-18",
       "first_record_timestamp": null,
@@ -85725,8 +85729,8 @@
       "stations": null,
       "timestamp": null,
       "snapshot_chars": null,
-      "record_count": 0,
-      "estimated_record_count": 0.125,
+      "record_count": 1,
+      "estimated_record_count": 0.6166666666666667,
       "record_count_estimated": false,
       "incomplete": false,
       "column_count": null,
@@ -85750,13 +85754,13 @@
       "trips": null,
       "stop_times": null,
       "calendar": null,
-      "vehicle_count": 0,
-      "header_timestamp": 1797623433,
-      "newest_vehicle_timestamp": null,
+      "vehicle_count": 1,
+      "header_timestamp": 1797626734,
+      "newest_vehicle_timestamp": 1797626714,
       "expected_record_count": null,
       "record_count_within_tolerance": null,
-      "staleness_days": 0.0006712962962962962,
-      "staleness_status": "aging",
+      "staleness_days": 0.0009953703703703704,
+      "staleness_status": "stale",
       "access_dependency": "direct",
       "freshness_signal": "content-date-parse",
       "freshness_signal_source": "content_date_parse",
@@ -85768,7 +85772,7 @@
         "mean_days": null,
         "stdev_days": null,
         "threshold_days": 0.0010416666666666667,
-        "latest_days": 0.0006712962962962962,
+        "latest_days": 0.0009953703703703704,
         "mode": "cadence_fallback"
       },
       "quality_profile": {
@@ -86524,7 +86528,7 @@
     },
     {
       "dataset_id": "gtfs_realtime_prasarana_bus_kl",
-      "last_checked": "2026-12-18T19:51:31Z",
+      "last_checked": "2026-12-18T20:46:40Z",
       "namespace": "transport",
       "url": "https://api.data.gov.my/gtfs-realtime/vehicle-position/prasarana?category=rapid-bus-kl",
       "status": "aging",
@@ -86573,11 +86577,11 @@
       "stop_times": null,
       "calendar": null,
       "vehicle_count": 0,
-      "header_timestamp": 1797623432,
+      "header_timestamp": 1797626734,
       "newest_vehicle_timestamp": null,
       "expected_record_count": null,
       "record_count_within_tolerance": null,
-      "staleness_days": 0.0006828703703703704,
+      "staleness_days": 0.0007638888888888889,
       "staleness_status": "aging",
       "access_dependency": "direct",
       "freshness_signal": "content-date-parse",
@@ -86590,7 +86594,7 @@
         "mean_days": null,
         "stdev_days": null,
         "threshold_days": 0.0010416666666666667,
-        "latest_days": 0.0006828703703703704,
+        "latest_days": 0.0007638888888888889,
         "mode": "cadence_fallback"
       },
       "quality_profile": {
@@ -87346,7 +87350,7 @@
     },
     {
       "dataset_id": "gtfs_realtime_prasarana_bus_penang",
-      "last_checked": "2026-12-18T19:51:31Z",
+      "last_checked": "2026-12-18T20:46:40Z",
       "namespace": "transport",
       "url": "https://api.data.gov.my/gtfs-realtime/vehicle-position/prasarana?category=rapid-bus-penang",
       "status": "aging",
@@ -87395,11 +87399,11 @@
       "stop_times": null,
       "calendar": null,
       "vehicle_count": 0,
-      "header_timestamp": 1797623432,
+      "header_timestamp": 1797626734,
       "newest_vehicle_timestamp": null,
       "expected_record_count": null,
       "record_count_within_tolerance": null,
-      "staleness_days": 0.0006828703703703704,
+      "staleness_days": 0.0007638888888888889,
       "staleness_status": "aging",
       "access_dependency": "direct",
       "freshness_signal": "content-date-parse",
@@ -87412,7 +87416,7 @@
         "mean_days": null,
         "stdev_days": null,
         "threshold_days": 0.0010416666666666667,
-        "latest_days": 0.0006828703703703704,
+        "latest_days": 0.0007638888888888889,
         "mode": "cadence_fallback"
       },
       "quality_profile": {
@@ -88168,7 +88172,7 @@
     },
     {
       "dataset_id": "gtfs_realtime_prasarana_bus_mrtfeeder",
-      "last_checked": "2026-12-18T19:51:31Z",
+      "last_checked": "2026-12-18T20:46:40Z",
       "namespace": "transport",
       "url": "https://api.data.gov.my/gtfs-realtime/vehicle-position/prasarana?category=rapid-bus-mrtfeeder",
       "status": "fresh",
@@ -88217,7 +88221,7 @@
       "stop_times": null,
       "calendar": null,
       "vehicle_count": 1,
-      "header_timestamp": 1797623432,
+      "header_timestamp": 1797626734,
       "newest_vehicle_timestamp": 1886017556,
       "expected_record_count": null,
       "record_count_within_tolerance": null,
@@ -88990,7 +88994,7 @@
     },
     {
       "dataset_id": "gtfs_realtime_mybas_kangar",
-      "last_checked": "2026-12-18T19:51:31Z",
+      "last_checked": "2026-12-18T20:46:40Z",
       "namespace": "transport",
       "url": "https://api.data.gov.my/gtfs-realtime/vehicle-position/mybas-kangar",
       "status": "stale",
@@ -89043,7 +89047,7 @@
       "newest_vehicle_timestamp": 1797611331,
       "expected_record_count": null,
       "record_count_within_tolerance": null,
-      "staleness_days": 0.14074074074074075,
+      "staleness_days": 0.17903935185185185,
       "staleness_status": "stale",
       "access_dependency": "direct",
       "freshness_signal": "content-date-parse",
@@ -89056,7 +89060,7 @@
         "mean_days": null,
         "stdev_days": null,
         "threshold_days": 0.0010416666666666667,
-        "latest_days": 0.14074074074074075,
+        "latest_days": 0.17903935185185185,
         "mode": "cadence_fallback"
       },
       "quality_profile": {
@@ -89812,7 +89816,7 @@
     },
     {
       "dataset_id": "gtfs_realtime_mybas_alor_setar",
-      "last_checked": "2026-12-18T19:51:31Z",
+      "last_checked": "2026-12-18T20:46:40Z",
       "namespace": "transport",
       "url": "https://api.data.gov.my/gtfs-realtime/vehicle-position/mybas-alor-setar",
       "status": "stale",
@@ -89865,7 +89869,7 @@
       "newest_vehicle_timestamp": 1797611341,
       "expected_record_count": null,
       "record_count_within_tolerance": null,
-      "staleness_days": 0.140625,
+      "staleness_days": 0.1789236111111111,
       "staleness_status": "stale",
       "access_dependency": "direct",
       "freshness_signal": "content-date-parse",
@@ -89878,7 +89882,7 @@
         "mean_days": null,
         "stdev_days": null,
         "threshold_days": 0.0010416666666666667,
-        "latest_days": 0.140625,
+        "latest_days": 0.1789236111111111,
         "mode": "cadence_fallback"
       },
       "quality_profile": {
@@ -90634,7 +90638,7 @@
     },
     {
       "dataset_id": "gtfs_realtime_mybas_kota_bharu",
-      "last_checked": "2026-12-18T19:51:31Z",
+      "last_checked": "2026-12-18T20:46:40Z",
       "namespace": "transport",
       "url": "https://api.data.gov.my/gtfs-realtime/vehicle-position/mybas-kota-bharu",
       "status": "stale",
@@ -90687,7 +90691,7 @@
       "newest_vehicle_timestamp": 1797611334,
       "expected_record_count": null,
       "record_count_within_tolerance": null,
-      "staleness_days": 0.14070601851851852,
+      "staleness_days": 0.17900462962962962,
       "staleness_status": "stale",
       "access_dependency": "direct",
       "freshness_signal": "content-date-parse",
@@ -90700,7 +90704,7 @@
         "mean_days": null,
         "stdev_days": null,
         "threshold_days": 0.0010416666666666667,
-        "latest_days": 0.14070601851851852,
+        "latest_days": 0.17900462962962962,
         "mode": "cadence_fallback"
       },
       "quality_profile": {
@@ -91456,7 +91460,7 @@
     },
     {
       "dataset_id": "gtfs_realtime_mybas_kuala_terengganu",
-      "last_checked": "2026-12-18T19:51:31Z",
+      "last_checked": "2026-12-18T20:46:40Z",
       "namespace": "transport",
       "url": "https://api.data.gov.my/gtfs-realtime/vehicle-position/mybas-kuala-terengganu",
       "status": "stale",
@@ -91509,7 +91513,7 @@
       "newest_vehicle_timestamp": 1797611338,
       "expected_record_count": null,
       "record_count_within_tolerance": null,
-      "staleness_days": 0.14065972222222223,
+      "staleness_days": 0.17895833333333333,
       "staleness_status": "stale",
       "access_dependency": "direct",
       "freshness_signal": "content-date-parse",
@@ -91522,7 +91526,7 @@
         "mean_days": null,
         "stdev_days": null,
         "threshold_days": 0.0010416666666666667,
-        "latest_days": 0.14065972222222223,
+        "latest_days": 0.17895833333333333,
         "mode": "cadence_fallback"
       },
       "quality_profile": {
@@ -92278,7 +92282,7 @@
     },
     {
       "dataset_id": "gtfs_realtime_mybas_ipoh",
-      "last_checked": "2026-12-18T19:51:31Z",
+      "last_checked": "2026-12-18T20:46:40Z",
       "namespace": "transport",
       "url": "https://api.data.gov.my/gtfs-realtime/vehicle-position/mybas-ipoh",
       "status": "aging",
@@ -92327,11 +92331,11 @@
       "stop_times": null,
       "calendar": null,
       "vehicle_count": 0,
-      "header_timestamp": 1797623422,
+      "header_timestamp": 1797626737,
       "newest_vehicle_timestamp": null,
       "expected_record_count": null,
       "record_count_within_tolerance": null,
-      "staleness_days": 0.0007986111111111112,
+      "staleness_days": 0.0007291666666666667,
       "staleness_status": "aging",
       "access_dependency": "direct",
       "freshness_signal": "content-date-parse",
@@ -92344,7 +92348,7 @@
         "mean_days": null,
         "stdev_days": null,
         "threshold_days": 0.0010416666666666667,
-        "latest_days": 0.0007986111111111112,
+        "latest_days": 0.0007291666666666667,
         "mode": "cadence_fallback"
       },
       "quality_profile": {
@@ -93100,7 +93104,7 @@
     },
     {
       "dataset_id": "gtfs_realtime_mybas_seremban_a",
-      "last_checked": "2026-12-18T19:51:31Z",
+      "last_checked": "2026-12-18T20:46:40Z",
       "namespace": "transport",
       "url": "https://api.data.gov.my/gtfs-realtime/vehicle-position/mybas-seremban-a",
       "status": "aging",
@@ -93149,11 +93153,11 @@
       "stop_times": null,
       "calendar": null,
       "vehicle_count": 0,
-      "header_timestamp": 1797623421,
+      "header_timestamp": 1797626745,
       "newest_vehicle_timestamp": null,
       "expected_record_count": null,
       "record_count_within_tolerance": null,
-      "staleness_days": 0.0008101851851851852,
+      "staleness_days": 0.0006365740740740741,
       "staleness_status": "aging",
       "access_dependency": "direct",
       "freshness_signal": "content-date-parse",
@@ -93166,7 +93170,7 @@
         "mean_days": null,
         "stdev_days": null,
         "threshold_days": 0.0010416666666666667,
-        "latest_days": 0.0008101851851851852,
+        "latest_days": 0.0006365740740740741,
         "mode": "cadence_fallback"
       },
       "quality_profile": {
@@ -93922,7 +93926,7 @@
     },
     {
       "dataset_id": "gtfs_realtime_mybas_seremban_b",
-      "last_checked": "2026-12-18T19:51:31Z",
+      "last_checked": "2026-12-18T20:46:40Z",
       "namespace": "transport",
       "url": "https://api.data.gov.my/gtfs-realtime/vehicle-position/mybas-seremban-b",
       "status": "aging",
@@ -93971,11 +93975,11 @@
       "stop_times": null,
       "calendar": null,
       "vehicle_count": 0,
-      "header_timestamp": 1797623424,
+      "header_timestamp": 1797626752,
       "newest_vehicle_timestamp": null,
       "expected_record_count": null,
       "record_count_within_tolerance": null,
-      "staleness_days": 0.0007754629629629629,
+      "staleness_days": 0.0005555555555555556,
       "staleness_status": "aging",
       "access_dependency": "direct",
       "freshness_signal": "content-date-parse",
@@ -93988,7 +93992,7 @@
         "mean_days": null,
         "stdev_days": null,
         "threshold_days": 0.0010416666666666667,
-        "latest_days": 0.0007754629629629629,
+        "latest_days": 0.0005555555555555556,
         "mode": "cadence_fallback"
       },
       "quality_profile": {
@@ -94744,7 +94748,7 @@
     },
     {
       "dataset_id": "gtfs_realtime_mybas_melaka",
-      "last_checked": "2026-12-18T19:51:31Z",
+      "last_checked": "2026-12-18T20:46:40Z",
       "namespace": "transport",
       "url": "https://api.data.gov.my/gtfs-realtime/vehicle-position/mybas-melaka",
       "status": "stale",
@@ -94797,7 +94801,7 @@
       "newest_vehicle_timestamp": 1797606839,
       "expected_record_count": null,
       "record_count_within_tolerance": null,
-      "staleness_days": 0.19273148148148148,
+      "staleness_days": 0.2310300925925926,
       "staleness_status": "stale",
       "access_dependency": "direct",
       "freshness_signal": "content-date-parse",
@@ -94810,7 +94814,7 @@
         "mean_days": null,
         "stdev_days": null,
         "threshold_days": 0.0010416666666666667,
-        "latest_days": 0.19273148148148148,
+        "latest_days": 0.2310300925925926,
         "mode": "cadence_fallback"
       },
       "quality_profile": {
@@ -95566,16 +95570,16 @@
     },
     {
       "dataset_id": "gtfs_realtime_mybas_johor",
-      "last_checked": "2026-12-18T19:51:31Z",
+      "last_checked": "2026-12-18T20:46:40Z",
       "namespace": "transport",
       "url": "https://api.data.gov.my/gtfs-realtime/vehicle-position/mybas-johor",
       "status": "aging",
       "status_reason": null,
-      "message": "HTTP 200; valid GTFS realtime protobuf (5 vehicles)",
+      "message": "HTTP 200; valid GTFS realtime protobuf (14 vehicles)",
       "request_url": "https://api.data.gov.my/gtfs-realtime/vehicle-position/mybas-johor",
       "access_method": "direct curl",
       "http_status": 200,
-      "content_length": 806,
+      "content_length": 2215,
       "last_modified": null,
       "content_freshness_date": "2026-12-18",
       "first_record_timestamp": null,
@@ -95589,8 +95593,8 @@
       "stations": null,
       "timestamp": null,
       "snapshot_chars": null,
-      "record_count": 5,
-      "estimated_record_count": 6.716666666666667,
+      "record_count": 14,
+      "estimated_record_count": 18.458333333333332,
       "record_count_estimated": false,
       "incomplete": false,
       "column_count": null,
@@ -95614,12 +95618,12 @@
       "trips": null,
       "stop_times": null,
       "calendar": null,
-      "vehicle_count": 5,
-      "header_timestamp": 1797623430,
-      "newest_vehicle_timestamp": 1797623429,
+      "vehicle_count": 14,
+      "header_timestamp": 1797626730,
+      "newest_vehicle_timestamp": 1797626729,
       "expected_record_count": null,
       "record_count_within_tolerance": null,
-      "staleness_days": 0.0007175925925925926,
+      "staleness_days": 0.0008217592592592593,
       "staleness_status": "aging",
       "access_dependency": "direct",
       "freshness_signal": "content-date-parse",
@@ -95632,7 +95636,7 @@
         "mean_days": null,
         "stdev_days": null,
         "threshold_days": 0.0010416666666666667,
-        "latest_days": 0.0007175925925925926,
+        "latest_days": 0.0008217592592592593,
         "mode": "cadence_fallback"
       },
       "quality_profile": {
@@ -96388,7 +96392,7 @@
     },
     {
       "dataset_id": "gtfs_realtime_mybas_kuching",
-      "last_checked": "2026-12-18T19:51:31Z",
+      "last_checked": "2026-12-18T20:46:40Z",
       "namespace": "transport",
       "url": "https://api.data.gov.my/gtfs-realtime/vehicle-position/mybas-kuching",
       "status": "stale",
@@ -96441,7 +96445,7 @@
       "newest_vehicle_timestamp": 1797590360,
       "expected_record_count": null,
       "record_count_within_tolerance": null,
-      "staleness_days": 0.3834606481481482,
+      "staleness_days": 0.4217592592592593,
       "staleness_status": "stale",
       "access_dependency": "direct",
       "freshness_signal": "content-date-parse",
@@ -96454,7 +96458,7 @@
         "mean_days": null,
         "stdev_days": null,
         "threshold_days": 0.0010416666666666667,
-        "latest_days": 0.3834606481481482,
+        "latest_days": 0.4217592592592593,
         "mode": "cadence_fallback"
       },
       "quality_profile": {
