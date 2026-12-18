@@ -8,7 +8,7 @@ sources:
   - {"id": "bnm","resource": "https://api.bnm.gov.my/public/interest-volume","title": "Bank Negara Malaysia"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-10T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-12-08T04:21:23Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-15T06:16:39Z"}
 status: "stable"
 datapulse:licence: "Open Government Licence (Malaysia)"
 datapulse:attribution: "Source: Bank Negara Malaysia"
@@ -16,7 +16,7 @@ datapulse:real_status: "fresh"
 datapulse:health_report: "/data/bnm_interest_volume.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: 3
-stale_after: "2027-01-22T12:00:00Z"
+stale_after: "2027-01-29T12:00:00Z"
 datapulse:stale_after_basis: "cadence"
 ---
 

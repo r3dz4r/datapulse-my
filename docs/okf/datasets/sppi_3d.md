@@ -3,7 +3,7 @@ type: "Dataset"
 title: "Quarterly Services Producer Price Index by Group"
 description: "DataPulse projection of Quarterly Services Producer Price Index by Group from Department of Statistics Malaysia."
 resource: "https://storage.dosm.gov.my/ppi/sppi_3d.csv"
-tags: ["OpenDOSM (also indexed by data.gov.my)","non-vertical","monthly"]
+tags: ["OpenDOSM (also indexed by data.gov.my)","non-vertical","quarterly"]
 sources:
   - {"id": "dosm","resource": "https://storage.dosm.gov.my/ppi/sppi_3d.csv","title": "Department of Statistics Malaysia"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-08T00:00:00Z"}
@@ -12,17 +12,17 @@ verified:
 status: "stable"
 datapulse:licence: "Creative Commons Attribution 4.0"
 datapulse:attribution: "Data source: Department of Statistics Malaysia"
-datapulse:real_status: "stale"
+datapulse:real_status: "aging"
 datapulse:health_report: "/data/sppi_3d.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: 3062
-stale_after: "2026-05-17T12:00:00Z"
+stale_after: "2026-08-17T00:00:00Z"
 datapulse:stale_after_basis: "cadence"
 ---
 
 # Summary
 
-Quarterly Services Producer Price Index by Group is published by Department of Statistics Malaysia and tracked by DataPulse. The latest published probe classifies it as `stale`.
+Quarterly Services Producer Price Index by Group is published by Department of Statistics Malaysia and tracked by DataPulse. The latest published probe classifies it as `aging`.
 
 # Schema
 
