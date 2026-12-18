@@ -3,31 +3,31 @@ type: "Dataset"
 title: "PriceCatcher (Grocery Prices)"
 description: "DataPulse projection of PriceCatcher (Grocery Prices) from KPDN."
 resource: "https://storage.data.gov.my/pricecatcher/pricecatcher_2026-12.parquet"
-tags: ["data.gov.my (KPDN)","non-vertical","monthly"]
+tags: ["data.gov.my (KPDN)","non-vertical","daily"]
 sources:
   - {"id": "kpdn","resource": "https://storage.data.gov.my/pricecatcher/pricecatcher_2026-12.parquet","title": "KPDN"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-04T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-12-13T13:17:31Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-17T08:34:21Z"}
 status: "stable"
 datapulse:licence: "Open Government Licence (Malaysia)"
 datapulse:attribution: "Ministry of Domestic Trade, Department of Statistics Malaysia"
-datapulse:real_status: "fresh"
+datapulse:real_status: "aging"
 datapulse:health_report: "/data/pricecatcher.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: null
-stale_after: "2027-01-28T12:00:00Z"
+stale_after: "2026-12-17T12:00:00Z"
 datapulse:stale_after_basis: "cadence"
 ---
 
 # Summary
 
-PriceCatcher (Grocery Prices) is published by KPDN and tracked by DataPulse. The latest published probe classifies it as `fresh`.
+PriceCatcher (Grocery Prices) is published by KPDN and tracked by DataPulse. The latest published probe classifies it as `aging`.
 
 # Schema
 
 - `column_count`: `4`
-- `record_count`: `585499`
+- `record_count`: `857765`
 
 # Quirks
 

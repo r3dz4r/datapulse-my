@@ -3,12 +3,12 @@ type: "Dataset"
 title: "COVID-19 Vaccination Registrations by Demographic Group"
 description: "DataPulse projection of COVID-19 Vaccination Registrations by Demographic Group from Ministry of Health Malaysia."
 resource: "https://storage.data.gov.my/healthcare/vaxreg_covid_demog.csv"
-tags: ["data.gov.my","non-vertical","annual"]
+tags: ["data.gov.my","non-vertical","daily"]
 sources:
   - {"id": "kkm","resource": "https://storage.data.gov.my/healthcare/vaxreg_covid_demog.csv","title": "Ministry of Health Malaysia"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-08T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-12-05T03:54:27Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-17T08:34:21Z"}
 status: "stable"
 datapulse:licence: "Creative Commons Attribution 4.0"
 datapulse:attribution: "Source: Ministry of Health Malaysia (Kementerian Kesihatan Malaysia)"
@@ -16,7 +16,7 @@ datapulse:real_status: "stale"
 datapulse:health_report: "/data/vaxreg_covid_demog.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: 198560
-stale_after: "2023-08-23T12:00:00Z"
+stale_after: "2022-02-23T12:00:00Z"
 datapulse:stale_after_basis: "cadence"
 ---
 
