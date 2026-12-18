@@ -175,3 +175,71 @@ def test_does_not_touch_tracked_workspace(tmp_path: Path) -> None:
     assert after_stat == before_stat
     assert after_files == before_files
     assert result.workdir.is_relative_to(tmp_path)
+
+
+@pytest.mark.parametrize(
+    ("oldest", "newest", "expected"),
+    [
+        ("2017-03-30", "2026-12-10", "2017-03-30 to 2026-12-10"),
+        (None, "2026-12-10", "2000-01-01 to 2000-02-01"),
+        ("2017-03-30", None, "2000-01-01 to 2000-02-01"),
+    ],
+)
+def test_date_range_uses_complete_snapshot(tmp_path: Path, oldest: str | None, newest: str | None, expected: str) -> None:
+    source = tmp_path / "source"
+    shutil.copytree(FIXTURE, source)
+    health_path = source / "health/latest.json"
+    health = json.loads(health_path.read_text())
+    health["datasets"][0].update(oldest_date=oldest, newest_date=newest)
+    health_path.write_text(json.dumps(health))
+    report_path = source / "data/alpha.md"
+    report_path.write_text(report_path.read_text().replace("schema_version:", "date_range: 2000-01-01 to 2000-02-01\nschema_version:"))
+    result = run_generator(source, GENERATOR, INPUTS, OUTPUTS, workdir_root=tmp_path / "run")
+    assert result.returncode == 0, result.stderr
+    assert f"date_range: {expected}\n" in _report(result)
+
+
+@pytest.mark.parametrize("existing", [True, False])
+def test_last_observed_refreshes_or_is_inserted(tmp_path: Path, existing: bool) -> None:
+    source = tmp_path / "source"
+    shutil.copytree(FIXTURE, source)
+    report_path = source / "data/alpha.md"
+    if existing:
+        report_path.write_text(report_path.read_text().replace("status: old status", "last_observed: 2000-01-01\nstatus: old status"))
+    result = run_generator(source, GENERATOR, INPUTS, OUTPUTS, workdir_root=tmp_path / "run")
+    assert result.returncode == 0, result.stderr
+    report = _report(result)
+    assert report.count("last_observed:") == 1
+    assert "last_checked: 2026-08-08T01:02:03Z\nlast_observed: 2026-08-08\n" in report
+
+
+@pytest.mark.parametrize(
+    ("frequency", "existing", "expected"),
+    [
+        ("daily", "2020-01-01", "2026-12-11"),
+        ("weekly", "2020-01-01T12:00:00Z", "2026-12-17"),
+        ("monthly", "2020-01-01", "2027-01-09"),
+        ("quarterly", "2020-01-01", "2027-03-10"),
+        ("annual", "2020-01-01", "2027-12-10"),
+        ("weekly", "monthly", "monthly"),
+        (None, "2020-01-01", "2020-01-01"),
+        ("unknown", "2020-01-01", "2020-01-01"),
+    ],
+)
+def test_next_expected_update_uses_known_cadence_for_dates(tmp_path: Path, frequency: str | None, existing: str, expected: str) -> None:
+    source = tmp_path / "source"
+    shutil.copytree(FIXTURE, source)
+    manifest_path = source / "datapulse.json"
+    manifest = json.loads(manifest_path.read_text())
+    if frequency is not None:
+        manifest["datasets"][0]["refresh_frequency"] = frequency
+    manifest_path.write_text(json.dumps(manifest))
+    health_path = source / "health/latest.json"
+    health = json.loads(health_path.read_text())
+    health["datasets"][0]["newest_date"] = "2026-12-10"
+    health_path.write_text(json.dumps(health))
+    report_path = source / "data/alpha.md"
+    report_path.write_text(report_path.read_text().replace("next_expected_update: every Monday", f"next_expected_update: {existing}"))
+    result = run_generator(source, GENERATOR, INPUTS, OUTPUTS, workdir_root=tmp_path / "run")
+    assert result.returncode == 0, result.stderr
+    assert f"next_expected_update: {expected}\n" in _report(result)

@@ -8,6 +8,7 @@ python3 - "$repo_root" "$health_file" <<'PY'
 import json
 import re
 import sys
+from datetime import date, timedelta
 from pathlib import Path
 
 
@@ -68,7 +69,7 @@ def split_frontmatter(text, dataset_id, row):
     raise ValueError("missing YAML front matter")
 
 
-def update_frontmatter(frontmatter, row):
+def update_frontmatter(frontmatter, row, frequency):
     replacements = {
         "last_checked": row.get("last_checked"),
         "status": row.get("status"),
@@ -80,6 +81,8 @@ def update_frontmatter(frontmatter, row):
         "record_count": row.get("record_count"),
         "column_count": row.get("column_count"),
     }
+    if row.get("oldest_date") is not None and row.get("newest_date") is not None:
+        replacements["date_range"] = f"{row['oldest_date']} to {row['newest_date']}"
     nullable_measurements = {
         "last_observed",
         "last_modified",
@@ -93,6 +96,16 @@ def update_frontmatter(frontmatter, row):
         if not match:
             continue
         key = match.group(1)
+        if key == "next_expected_update" and re.fullmatch(
+            r"\s*\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}Z)?\s*", match.group(2)
+        ):
+            days = {"daily": 1, "weekly": 7, "monthly": 30, "quarterly": 90, "annual": 365}.get(frequency)
+            if days is not None and row.get("newest_date"):
+                try:
+                    newest = date.fromisoformat(row["newest_date"])
+                    lines[index] = f"{key}: {newest + timedelta(days=days)}"
+                except (TypeError, ValueError, OverflowError):
+                    pass
         if key in replacements and (
             replacements[key] is not None or key in nullable_measurements
         ):
@@ -109,6 +122,9 @@ def update_frontmatter(frontmatter, row):
             if any(line.startswith(f"{predecessor}:") for predecessor in predecessors):
                 insert_at = index + 1
         lines.insert(insert_at, f"{key}: {yaml_scalar(replacements[key])}")
+    if row.get("content_freshness_date") is not None and "last_observed" not in seen:
+        insert_at = next(index + 1 for index, line in enumerate(lines) if line.startswith("last_checked:"))
+        lines.insert(insert_at, f"last_observed: {yaml_scalar(row['content_freshness_date'])}")
     return "\n".join(lines)
 
 
@@ -194,7 +210,7 @@ def refresh_report(row):
     frontmatter, body = split_frontmatter(original, dataset_id, row)
     updated = (
         "---\n"
-        + update_frontmatter(frontmatter, row)
+        + update_frontmatter(frontmatter, row, frequencies.get(dataset_id))
         + "\n---\n\n"
         + refresh_body(body, row).rstrip("\n")
         + "\n"
@@ -212,6 +228,15 @@ try:
         raise TypeError("health.datasets must be an array")
 except Exception as error:
     print(f"gen_data_reports: unable to read {HEALTH_PATH}: {error}", file=sys.stderr)
+    raise SystemExit(1)
+
+try:
+    manifest = json.loads((ROOT / "datapulse.json").read_text(encoding="utf-8"))
+    frequencies = {entry["id"]: entry.get("refresh_frequency") for entry in manifest["datasets"]}
+except FileNotFoundError:
+    frequencies = {}
+except (OSError, ValueError, KeyError, TypeError) as error:
+    print(f"gen_data_reports: unable to read manifest: {error}", file=sys.stderr)
     raise SystemExit(1)
 
 refreshed = 0
