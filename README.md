@@ -9,6 +9,7 @@
 [![mcpgrade](https://img.shields.io/badge/mcpgrade-100%2F100%20(Grade%20A)-success?style=flat&logo=anthropic)](https://www.npmjs.com/package/mcpgrade)
 <!-- m8ven-verify: d1505f0f7e0429963789e95995216ca3 -->
 [![DataPulse on AI Agents Listing](https://aiagentslisting.com/datapulse/badge.svg?claim=f7674e98d6181beb9f1824fe47cd5082)](https://aiagentslisting.com/mcp/datapulse)
+[![DataPulse — listed on Serverdex](https://serverdex.io/brand/badge.svg)](https://serverdex.io/server/io-github-r3dz4r-datapulse-my?utm_source=badge)
 
 > **🤖 AI-agent-ready** — Wire DataPulse into Claude Desktop, Cursor, Cline, or
 > any MCP-compatible client with one config block. Your agent gets
@@ -131,7 +132,7 @@ frozen at the last known content date. This is not a freshness failure — it's 
 publisher decision.
 
 <!-- BEGIN readme-health -->
-Current distribution (`_trust_summary`): [153 fresh](badges/status-fresh.svg) · [147 aging](badges/status-aging.svg) · [90 stale](badges/status-stale.svg) · [2 discontinued](badges/status-discontinued.svg) · [4 unreachable](badges/status-unreachable.svg) · [9 unknown-freshness](badges/status-unknown-freshness.svg) · [43 reference](badges/status-reference.svg)
+Current distribution (`_trust_summary`): [150 fresh](badges/status-fresh.svg) · [140 aging](badges/status-aging.svg) · [97 stale](badges/status-stale.svg) · [2 discontinued](badges/status-discontinued.svg) · [5 unreachable](badges/status-unreachable.svg) · [11 unknown-freshness](badges/status-unknown-freshness.svg) · [43 reference](badges/status-reference.svg)
 <!-- END readme-health -->
 
 **Subscribe:** [RSS feed](feed.xml) — get notified when dataset health changes.
