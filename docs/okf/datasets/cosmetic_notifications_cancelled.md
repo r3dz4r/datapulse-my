@@ -3,12 +3,12 @@ type: "Dataset"
 title: "Cancelled Cosmetic Product Notifications"
 description: "DataPulse projection of Cancelled Cosmetic Product Notifications from National Pharmaceutical Regulatory Agency."
 resource: "https://storage.data.gov.my/healthcare/cosmetic_notifications_cancelled.csv"
-tags: ["data.gov.my","vertical","monthly"]
+tags: ["data.gov.my","vertical","daily"]
 sources:
   - {"id": "npra","resource": "https://storage.data.gov.my/healthcare/cosmetic_notifications_cancelled.csv","title": "National Pharmaceutical Regulatory Agency"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-08T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-12-13T13:17:31Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-17T08:34:21Z"}
 status: "stable"
 datapulse:licence: "Creative Commons Attribution 4.0"
 datapulse:attribution: "National Pharmaceutical Regulatory Agency, Ministry of Health Malaysia"

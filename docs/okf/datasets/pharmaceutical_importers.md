@@ -3,12 +3,12 @@ type: "Dataset"
 title: "Licensed Pharmaceutical Importers"
 description: "DataPulse projection of Licensed Pharmaceutical Importers from National Pharmaceutical Regulatory Agency."
 resource: "https://storage.data.gov.my/healthcare/pharmaceutical_importers.csv"
-tags: ["data.gov.my","vertical","monthly"]
+tags: ["data.gov.my","vertical","daily"]
 sources:
   - {"id": "npra","resource": "https://storage.data.gov.my/healthcare/pharmaceutical_importers.csv","title": "National Pharmaceutical Regulatory Agency"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-08T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-12-13T13:17:31Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-17T08:34:21Z"}
 status: "stable"
 datapulse:licence: "Creative Commons Attribution 4.0"
 datapulse:attribution: "National Pharmaceutical Regulatory Agency, Ministry of Health Malaysia"
@@ -26,7 +26,7 @@ Licensed Pharmaceutical Importers is published by National Pharmaceutical Regula
 
 - `column_count`: `8`
 - `first_row_hash`: `shape-v1:4146f8c1aeda43e51fdd693f691b5a5e0b01e1b3709d12111e6b7dc16e7b41fc`
-- `record_count`: `844`
+- `record_count`: `863`
 
 # Quirks
 
