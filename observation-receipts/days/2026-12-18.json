@@ -2062,7 +2062,47 @@
       },
       "receipt_id": "fb0fb35e0fd54c656be4530b51d7653495cd9a3380a2853c43ceebad991a4d7a",
       "signature_base64": "YR4yxQbHeZuBNEuvLRygVDgleSfwRsMqphP/QHws7nHOkxoF8cdUfGverGVMR346HOtx3auL0b6Q7g8ocZoYDA=="
+    },
+    {
+      "payload": {
+        "schema": "datapulse/v1/observation-receipt",
+        "observed_at": "2026-12-19T00:33:37Z",
+        "cycle_date": "2026-12-18",
+        "health_artifact_sha256": "a6fdf868fd0484e9be4cdbc5b7e1d9c8c1c054a5c63010e8dfef6d1eb7e3f897",
+        "artifact_path": "health/latest.json",
+        "artifact_commit": "c0687b2fa573455c2f6698ef87c3867b5d1a4bf5",
+        "normalization": "excluded _trust_summary.pipeline_heartbeat_at before canonical hashing",
+        "dataset_count": 448,
+        "freshness_status_counts": {
+          "fresh": 150,
+          "stale": 93,
+          "unknown-freshness": 11,
+          "aging": 145,
+          "discontinued": 2,
+          "reference": 43,
+          "unreachable": 4
+        },
+        "verification_profile_version": "257494e9163a37cf68e0c91dc86c81888d61c43ddd9d603c74d8ae421dd361b0",
+        "policy_version": null,
+        "key_id": "ed25519-e075218fa8086893",
+        "sequence_number": 5876,
+        "previous_receipt_id": "fb0fb35e0fd54c656be4530b51d7653495cd9a3380a2853c43ceebad991a4d7a",
+        "valid_until": "2026-12-20T02:33:37Z",
+        "limitations": [
+          "operator-produced evidence: the observing host signs its own observation at execution time",
+          "timestamps rely on the host clock and are not independently witnessed",
+          "upstream truth is not asserted; freshness statuses reflect this observation only"
+        ],
+        "observer_attestation": {
+          "key_id": "ed25519-a4ac279ec3354508",
+          "signature_base64": "vsImqWkBsepI01fponU2XevUfiXDi0/zrCzmoQbFXAIl42+bO4+7GpTOfBH92iKuWjeK5KZf2kY4g/j6j+/5Cg==",
+          "signed_at": "2026-12-19T00:33:37Z",
+          "statement_sha256": "4993df01eb32b11bd9d3027e08a55ce17cca153f4811a51ae4e6519871630090"
+        }
+      },
+      "receipt_id": "65bff7db609520fd97bf5075054d40dae6ce9025800ac07aa82b99dd590f5f2f",
+      "signature_base64": "31GMl0GZioy10YPWYTR57bXmUTa2vq7EXmsNnK8seZ8R12HD9HA5PIHigdXsLlkiUNl15swm28KHzmb1+q9WDQ=="
     }
   ],
-  "updated_at": "2026-12-19T00:10:09Z"
+  "updated_at": "2026-12-19T00:33:37Z"
 }
