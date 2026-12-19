@@ -88,6 +88,22 @@ def test_shared_http_template_with_headers_is_valid(schema: dict, policy: dict) 
     assert errors_for(schema, configured) == []
 
 
+def test_http_version_1_1_is_valid_and_checked_in(schema: dict, policy: dict) -> None:
+    assert policy["templates"]["bnm-open-api"]["http-version"] == "1.1"
+
+    configured = copy.deepcopy(policy)
+    configured["templates"]["bnm-open-api"]["http-version"] = "1.1"
+    assert errors_for(schema, configured) == []
+
+
+@pytest.mark.parametrize("value", ["3", "2", 1.1, 3, ""])
+def test_unsupported_http_version_fails(schema: dict, policy: dict, value: object) -> None:
+    configured = copy.deepcopy(policy)
+    configured["templates"]["bnm-open-api"]["http-version"] = value
+
+    assert errors_for(schema, configured)
+
+
 def test_header_values_with_newlines_fail(schema: dict, policy: dict) -> None:
     configured = copy.deepcopy(policy)
     configured["templates"] = {

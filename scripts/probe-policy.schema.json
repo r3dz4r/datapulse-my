@@ -147,6 +147,7 @@
       "properties": {
         "type": {"const": "http"},
         "headers": {"$ref": "#/$defs/headers"},
+        "http-version": {"enum": ["1.1"]},
         "freshness": {"$ref": "#/$defs/freshness"}
       }
     },
