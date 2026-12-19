@@ -14,6 +14,14 @@ consumers kept resolving a superseded entry. Publishing above `3.4.6` is the onl
 registry provides. All earlier releases remain tagged and published; only the numbering continues
 from this point.
 
+## [3.73.0](https://github.com/r3dz4r/datapulse-my/compare/v3.72.6...v3.73.0) (2026-12-19)
+
+
+### Features
+
+* **probe:** force HTTP/1.1 for bnm-open-api via http-version option ([f3c31b0](https://github.com/r3dz4r/datapulse-my/commit/f3c31b0a2ac10fd3e0f5a5cabc473af793ab590f))
+* **probe:** force HTTP/1.1 for bnm-open-api via http-version option ([cc43b1b](https://github.com/r3dz4r/datapulse-my/commit/cc43b1b54590ec6f3cc7de5201e707b86c9a7d3f))
+
 ## [3.72.6](https://github.com/r3dz4r/datapulse-my/compare/v3.72.5...v3.72.6) (2026-12-19)
 
 
