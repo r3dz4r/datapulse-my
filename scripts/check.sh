@@ -191,6 +191,18 @@ probe_policy_headers() {
   ' "$probe_policy"
 }
 
+probe_policy_http_version() {
+  local dataset_id="$1"
+
+  jq -r --arg id "$dataset_id" '
+    . as $policy
+    | ($policy.datasets[$id] // {}) as $dataset
+    | ($dataset.template // "") as $template
+    | ((($policy.templates // {})[$template] // {}) * $dataset)
+    | if has("http-version") then (.["http-version"] | tojson) else empty end
+  ' "$probe_policy"
+}
+
 respect_robots_txt() {
   local dataset_id="$1"
   local url="$2"
@@ -1037,12 +1049,24 @@ check_direct_dataset() {
   local probe_status probe_message registration_metrics
   local registration_format_compatible legacy_registration_count
   local transition_registration_count invalid_registration_count special_validator
-  local header_name header_value
+  local header_name header_value http_version
   local -a request_header_args=()
+  local -a http_version_args=()
 
   while IFS=$'\t' read -r header_name header_value; do
     request_header_args+=(--header "$header_name: $header_value")
   done < <(probe_policy_headers "$dataset_id")
+
+  http_version="$(probe_policy_http_version "$dataset_id")"
+  case "$http_version" in
+    "") ;;
+    '"1.1"') http_version_args=(--http1.1) ;;
+    *)
+      printf 'Probe policy error: %s unsupported http-version %s (supported: "1.1")\n' \
+        "$dataset_id" "$http_version" >&2
+      return 1
+      ;;
+  esac
 
   date_field="$(probe_policy_value "$dataset_id" '.freshness["content-date-field"]' 2>/dev/null || true)"
   extraction_mode="$(probe_policy_value "$dataset_id" '.freshness["extraction-mode"]' 2>/dev/null || true)"
@@ -1068,7 +1092,7 @@ check_direct_dataset() {
   : > "$headers_file"
   if ! http_status="$(curl --location --silent --show-error \
     --max-time "$curl_timeout" \
-    "${request_header_args[@]}" \
+    "${request_header_args[@]}" ${http_version_args[@]+"${http_version_args[@]}"} \
     --dump-header "$headers_file" \
     --output "$body_file" --write-out '%{http_code}' "$request_url" 2>/dev/null)"; then
     details="$(jq -cn --arg request_url "$request_url" \
@@ -1084,7 +1108,7 @@ check_direct_dataset() {
     : > "$headers_file"
     if ! http_status="$(curl --location --silent --show-error \
       --max-time "$curl_timeout" \
-      "${request_header_args[@]}" \
+      "${request_header_args[@]}" ${http_version_args[@]+"${http_version_args[@]}"} \
       --dump-header "$headers_file" \
       --output "$body_file" --write-out '%{http_code}' "$request_url" 2>/dev/null)"; then
       details="$(jq -cn --arg request_url "$request_url" \
@@ -1189,7 +1213,7 @@ check_direct_dataset() {
       DATAPULSE_PROBE_POLICY="$probe_policy" \
       "$script_dir/extract_content_freshness.sh" "$request_url" "$dataset_id")"
   elif [[ -n "$content_request_url" ]] && curl --location --silent --show-error --fail \
-    --max-time "$curl_timeout" "${request_header_args[@]}" \
+    --max-time "$curl_timeout" "${request_header_args[@]}" ${http_version_args[@]+"${http_version_args[@]}"} \
     --output "$content_body_file" "$content_request_url" 2>/dev/null; then
     if [[ "$extraction_mode" == "min" ]]; then
       content_freshness_date="$(extract_min_date "$content_body_file" "$date_field")"
