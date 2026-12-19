@@ -30,8 +30,8 @@ SLOW_FREQUENCIES = {
 
 TIER_DUE_SECONDS = {
     "realtime": 15 * 60,
-    "daily": 24 * 60 * 60,
-    "weekly-monthly": 7 * 24 * 60 * 60,
+    "daily": 60 * 60,
+    "weekly-monthly": 24 * 60 * 60,
     "slow": 30 * 24 * 60 * 60,
 }
 
@@ -120,12 +120,12 @@ def frequency_to_tier(frequency: object, manifest_id: str | None = None) -> str:
 
 
 def due_interval(tier: str, frequency: object | None = None) -> int:
-    """Return a tier's probe interval, including the weekday-daily override."""
+    """Return a tier's probe interval, including the weekly override."""
     if tier not in TIER_DUE_SECONDS:
         raise ValueError(f"unsupported health scheduling tier {tier!r}")
-    if tier == "daily" and frequency is not None:
+    if frequency is not None and tier in {"daily", "weekly-monthly"}:
         normalized = _normalized_frequency(frequency)
-        if normalized in WEEKDAY_DAILY_FREQUENCIES:
+        if tier == "weekly-monthly" and normalized == "weekly":
             return 60 * 60
     return TIER_DUE_SECONDS[tier]
 

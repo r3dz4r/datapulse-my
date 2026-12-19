@@ -107,7 +107,8 @@ def due_policy(check_source: str, timer: Path) -> str:
         "30 seconds; hourly",
         "daily (weekdays…)",
         "daily",
-        "weekly; monthly; quarterly",
+        "weekly",
+        "monthly; quarterly",
         "annual; survey-year; as-required",
     )
     rows = "\n".join(

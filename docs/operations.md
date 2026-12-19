@@ -51,8 +51,9 @@ health/signature/key/count/time parity.
 | --- | --- | ---: |
 | realtime | `30 seconds`, `hourly` | 5 minutes |
 | daily | weekday publication times | 60 minutes |
-| daily | `daily` | 1 day |
-| weekly-monthly | weekly, monthly, quarterly | 7 days |
+| daily | `daily` | 60 minutes |
+| weekly-monthly | weekly | 60 minutes |
+| weekly-monthly | monthly, quarterly | 1 day |
 | slow | annual, survey-year, as-required | 30 days |
 
 The Sunday 00:00 UTC GitHub Actions workflow runs a full, non-tiered probe and

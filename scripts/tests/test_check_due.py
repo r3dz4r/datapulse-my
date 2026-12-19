@@ -25,15 +25,15 @@ NOW = datetime(2026, 10, 31, 12, tzinfo=timezone.utc)
 SCHEDULE_MINUTES = {
     "30 seconds": 0.5,
     "hourly": 15,
-    "daily": 1440,
+    "daily": 60,
     "daily (weekdays)": 60,
     "daily (weekdays, 0900 MYT)": 60,
     "daily (weekdays, 1130 MYT)": 60,
     "daily (weekdays, 1200 MYT)": 60,
     "daily (weekdays, 1700 MYT)": 60,
-    "weekly": 10080,
-    "monthly": 10080,
-    "quarterly": 10080,
+    "weekly": 60,
+    "monthly": 1440,
+    "quarterly": 1440,
     "annual": 43200,
     "biennial to triennial (survey years)": 43200,
     "as-required": 43200,
@@ -110,10 +110,20 @@ def test_unreachable_retried_within_cadence_at_fixed_time(
     assert all(row["status"] == "unreachable" for row in rows)
     daily = next(row for row in previous if row["dataset_id"] == "dataset_2_due")
     daily_age = NOW - datetime.fromisoformat(daily["last_checked"])
-    assert daily_age <= timedelta(hours=24)
+    assert daily_age <= timedelta(hours=1)
     if retry_minutes is None and cadence_override is None:
-        assert daily_age == timedelta(hours=4)
+        assert daily_age == timedelta(hours=1)
     assert "dataset_2_due" in retried
+
+
+@pytest.mark.parametrize(("frequency", "seconds"), [
+    ("daily", 3600), ("weekly", 3600), ("monthly", 86400), ("quarterly", 86400),
+])
+def test_healthy_schedule_boundary(frequency: str, seconds: int) -> None:
+    for age, expected in ((seconds - 1, False), (seconds, True), (seconds + 1, True)):
+        manifest = [{"id": "dataset", "refresh_frequency": frequency}]
+        previous = [{"dataset_id": "dataset", "status": "fresh", "last_checked": _ago(age)}]
+        assert bool(select_due(manifest, previous, NOW)) is expected
 
 
 # --- Declared-cadence selection through scripts/health_policy.py -------------
@@ -126,8 +136,8 @@ def _ago(seconds: float) -> str:
 def test_operator_approved_tiers() -> None:
     assert TIER_DUE_SECONDS == {
         "realtime": 900,
-        "daily": 86400,
-        "weekly-monthly": 604800,
+        "daily": 3600,
+        "weekly-monthly": 86400,
         "slow": 2592000,
     }
     assert frequency_to_tier("30 seconds") == "realtime"
@@ -197,8 +207,8 @@ MIXED_PREVIOUS = [
     {"dataset_id": "hourly_wait", "status": "fresh", "last_checked": _ago(61)},
     {"dataset_id": "hourly_due", "status": "fresh", "last_checked": _ago(901)},
     {"dataset_id": "weekday_due", "status": "fresh", "last_checked": _ago(3600)},
-    {"dataset_id": "daily_wait", "status": "fresh", "last_checked": _ago(23 * 3600)},
-    {"dataset_id": "monthly_wait", "status": "fresh", "last_checked": _ago(6 * 86400)},
+    {"dataset_id": "daily_wait", "status": "fresh", "last_checked": _ago(3599)},
+    {"dataset_id": "monthly_wait", "status": "fresh", "last_checked": _ago(86399)},
     {"dataset_id": "annual_wait", "status": "stale", "last_checked": _ago(29 * 86400)},
     {"dataset_id": "annual_due", "status": "fresh", "last_checked": _ago(30 * 86400)},
     {"dataset_id": "unreachable_annual", "status": "unreachable", "last_checked": _ago(4 * 3600)},
