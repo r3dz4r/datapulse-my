@@ -80,8 +80,9 @@ The due policy in `scripts/check.sh` uses these cadence thresholds:
 | --- | --- | ---: |
 | 30 seconds; hourly | `realtime` | 15 |
 | daily (weekdays…) | `daily` | 60 |
-| daily | `daily` | 1440 |
-| weekly; monthly; quarterly | `weekly-monthly` | 10080 |
+| daily | `daily` | 60 |
+| weekly | `weekly-monthly` | 60 |
+| monthly; quarterly | `weekly-monthly` | 1440 |
 | annual; survey-year; as-required | `slow` | 43200 |
 <!-- END EXTRACTED: probe-cadence -->
 
