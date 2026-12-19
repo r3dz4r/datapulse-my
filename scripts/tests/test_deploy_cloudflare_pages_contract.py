@@ -925,7 +925,11 @@ def test_health_cycle_classifier_fails_closed_outside_generated_ownership(disall
 def test_native_pages_uses_only_canonical_health_input_and_regenerates_embed() -> None:
     steps = yaml.safe_load(_workflow())["jobs"]["deploy"]["steps"]
     embed = _deploy_step("Embed canonical health dashboard (health-only path)")
+    reports = _deploy_step("Regenerate canonical data reports (health-only path)")
     release = _deploy_step("Consume verified release build (non-health path)")
+    assert reports["if"] == "needs.sign_health.outputs.health_only == 'true'"
+    assert reports["run"] == "bash scripts/gen_data_reports.sh"
+    assert steps.index(embed) < steps.index(reports) < steps.index(_deploy_step("Assemble canonical Pages artifact"))
     assert embed["if"] == "needs.sign_health.outputs.health_only == 'true'"
     fast_path = "\n".join(
         step.get("run", "")
