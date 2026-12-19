@@ -14,6 +14,14 @@ consumers kept resolving a superseded entry. Publishing above `3.4.6` is the onl
 registry provides. All earlier releases remain tagged and published; only the numbering continues
 from this point.
 
+## [3.72.6](https://github.com/r3dz4r/datapulse-my/compare/v3.72.5...v3.72.6) (2026-12-19)
+
+
+### Bug Fixes
+
+* shorten dataset probe scheduling intervals ([cf37366](https://github.com/r3dz4r/datapulse-my/commit/cf37366eb700ef4e20bea906cd12af71c7f5e948))
+* shorten dataset probe scheduling intervals ([349bb7f](https://github.com/r3dz4r/datapulse-my/commit/349bb7f0a8da7c8581d1819fe421d35aed19c2a0))
+
 ## [3.72.5](https://github.com/r3dz4r/datapulse-my/compare/v3.72.4...v3.72.5) (2026-12-19)
 
 
