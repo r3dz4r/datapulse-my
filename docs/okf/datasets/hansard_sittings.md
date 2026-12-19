@@ -8,7 +8,7 @@ sources:
   - {"id": "parliament","resource": "https://hansard.parlimen.gov.my/_next/data/Zlu4qRDxrOCEM-7h59E5o/katalog/dewan-rakyat.json","title": "Parliament of Malaysia"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-10T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-12-17T08:34:21Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-17T08:49:17Z"}
 status: "stable"
 datapulse:licence: "Open Government Licence (Malaysia)"
 datapulse:attribution: "Data and information are subject to the Malaysian Government Open Data Terms of Use 1.0"
