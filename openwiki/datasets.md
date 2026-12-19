@@ -79,7 +79,7 @@ flowchart TD
 
 ## Freshness and the ten health statuses
 
-`scripts/health_policy.py` normalizes the supported cadence vocabulary into realtime, daily, weekly-monthly, and slow scheduling tiers. Due intervals are 15 minutes, 24 hours, seven days, and 30 days respectively; weekday-daily rows use a one-hour interval. Bounded aliases such as `yearly`, `one-off`, and `infrequent` are accepted, while unsupported cadence values fail closed. Scheduling policy is not a claim that a publisher delivered new content.
+`scripts/health_policy.py` normalizes the supported cadence vocabulary into realtime, daily, weekly-monthly, and slow scheduling tiers. Due intervals are 15 minutes for realtime, one hour for daily and weekly, one day for monthly and quarterly, and 30 days for slow frequencies. Bounded aliases such as `yearly`, `one-off`, and `infrequent` are accepted, while unsupported cadence values fail closed. Scheduling policy is not a claim that a publisher delivered new content.
 
 Freshness evaluation uses a configured content date first and `Last-Modified` as the configured fallback. Future or invalid signals are not turned into invented timestamps. For clocked data, age within 1.5 times the cadence is `fresh`, up to three times is `aging`, and beyond three times is `stale`. Transport failure takes precedence; versioned reference data is classified as `reference`; configured degradation, missing or invalid checks, browser access, and freshness are then handled by policy.
 
