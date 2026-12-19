@@ -35,6 +35,7 @@ def test_shared_template_applies_headers_and_nested_freshness_path(tmp_path: Pat
         "templates": {
             "bnm-open-api": {
                 "type": "http",
+                "http-version": "1.1",
                 "headers": {
                     "Accept": "application/vnd.BNM.API.v1+json",
                     "User-Agent": "Mozilla/5.0 (compatible; DataPulseMY/1.0)",
@@ -63,6 +64,7 @@ headers_path=""
 request_url=""
 accept_seen=false
 user_agent_seen=false
+http11_seen=false
 while (( $# > 0 )); do
   case "$1" in
     --output) output_path="$2"; shift 2 ;;
@@ -73,10 +75,14 @@ while (( $# > 0 )); do
       [[ "$2" == 'User-Agent: Mozilla/5.0 (compatible; DataPulseMY/1.0)' ]] && user_agent_seen=true
       shift 2
       ;;
+    --http1.1) http11_seen=true; shift ;;
     http*) request_url="$1"; shift ;;
     *) shift ;;
   esac
 done
+if [[ "$output_path" != "-" && -n "$request_url" ]]; then
+  printf '%s %s\\n' "$request_url" "$http11_seen" >> "$CURL_LOG"
+fi
 if [[ "$output_path" == "-" ]]; then
   exit 0
 fi
@@ -95,6 +101,8 @@ printf '200'
     environment = os.environ.copy()
     environment["PATH"] = f"{fake_bin}:{environment['PATH']}"
     environment["DATAPULSE_PROBE_POLICY"] = str(policy_path)
+    curl_log = tmp_path / "curl.log"
+    environment["CURL_LOG"] = str(curl_log)
     completed = subprocess.run(
         [
             "bash",
@@ -117,6 +125,54 @@ printf '200'
     assert rows["bnm_opr"]["http_status"] == 200
     assert rows["bnm_opr"]["content_freshness_date"] == "2026-08-10"
     assert rows["plain_dataset"]["http_status"] == 200
+
+    calls = [line.split() for line in curl_log.read_text(encoding="utf-8").splitlines()]
+    bnm_calls = [flag for url, flag in calls if "api.bnm.gov.my" in url]
+    plain_calls = [flag for url, flag in calls if "example.invalid" in url]
+    assert bnm_calls and all(flag == "true" for flag in bnm_calls)
+    assert plain_calls and all(flag == "false" for flag in plain_calls)
+
+
+def test_unsupported_http_version_fails_closed(tmp_path: Path) -> None:
+    manifest = {
+        "datasets": [
+            {
+                "id": "bnm_opr",
+                "url": "https://api.bnm.gov.my/public/opr",
+                "refresh_frequency": "as-required",
+                "namespace": "government_open_data",
+            }
+        ]
+    }
+    policy = {
+        "version": 1,
+        "defaults": {"adapter": "direct", "freshness-fallback": "last-modified"},
+        "templates": {"bnm-open-api": {"type": "http", "http-version": "3"}},
+        "datasets": {"bnm_opr": {"template": "bnm-open-api"}},
+    }
+    (tmp_path / "datapulse.json").write_text(json.dumps(manifest) + "\n", encoding="utf-8")
+    policy_path = tmp_path / "probe-policy.json"
+    policy_path.write_text(json.dumps(policy) + "\n", encoding="utf-8")
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    fake_curl = fake_bin / "curl"
+    fake_curl.write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8")
+    fake_curl.chmod(0o755)
+    environment = os.environ.copy()
+    environment["PATH"] = f"{fake_bin}:{environment['PATH']}"
+    environment["DATAPULSE_PROBE_POLICY"] = str(policy_path)
+    completed = subprocess.run(
+        ["bash", str(CHECK_SCRIPT), "--due", "--cadence-minutes", "999999", "datapulse.json"],
+        cwd=tmp_path,
+        env=environment,
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+
+    assert completed.returncode != 0
+    assert "Probe policy error: bnm_opr unsupported http-version" in completed.stderr
 
 
 def test_operational_identity_templates_use_canonical_website_origin() -> None:
