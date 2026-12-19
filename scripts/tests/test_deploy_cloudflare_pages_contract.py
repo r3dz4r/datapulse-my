@@ -925,11 +925,7 @@ def test_health_cycle_classifier_fails_closed_outside_generated_ownership(disall
 def test_native_pages_uses_only_canonical_health_input_and_regenerates_embed() -> None:
     steps = yaml.safe_load(_workflow())["jobs"]["deploy"]["steps"]
     embed = _deploy_step("Embed canonical health dashboard (health-only path)")
-    reports = _deploy_step("Regenerate canonical data reports (health-only path)")
     release = _deploy_step("Consume verified release build (non-health path)")
-    assert reports["if"] == "needs.sign_health.outputs.health_only == 'true'"
-    assert reports["run"] == "bash scripts/gen_data_reports.sh"
-    assert steps.index(embed) < steps.index(reports) < steps.index(_deploy_step("Assemble canonical Pages artifact"))
     assert embed["if"] == "needs.sign_health.outputs.health_only == 'true'"
     fast_path = "\n".join(
         step.get("run", "")
@@ -942,6 +938,16 @@ def test_native_pages_uses_only_canonical_health_input_and_regenerates_embed() -
     assert "health/drift.json" not in fast_path
     assert "health/reconciliation.json" not in fast_path
     assert "curl " not in fast_path
+
+
+def test_native_pages_refreshes_reports_after_binding() -> None:
+    steps = yaml.safe_load(_workflow())["jobs"]["deploy"]["steps"]
+    bind = _deploy_step("Bind built dashboard to accepted sign-time trust plane")
+    reports = _deploy_step("Refresh canonical data reports from the accepted health snapshot")
+    evidence = _deploy_step("Generate per-dataset evidence statements (release artifact)")
+    assert "if" not in reports
+    assert reports["run"] == "bash scripts/gen_data_reports.sh"
+    assert steps.index(bind) < steps.index(reports) < steps.index(evidence)
 
 
 def test_native_pages_preserves_full_release_build_and_surface_contract() -> None:
