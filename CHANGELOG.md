@@ -14,6 +14,13 @@ consumers kept resolving a superseded entry. Publishing above `3.4.6` is the onl
 registry provides. All earlier releases remain tagged and published; only the numbering continues
 from this point.
 
+## [3.72.4](https://github.com/r3dz4r/datapulse-my/compare/v3.72.3...v3.72.4) (2026-12-19)
+
+
+### Bug Fixes
+
+* refresh dataset evidence on health deployments ([#5525](https://github.com/r3dz4r/datapulse-my/issues/5525)) ([53ce0b0](https://github.com/r3dz4r/datapulse-my/commit/53ce0b084a06ed9486fcc57628fe0ebf15e48de3))
+
 ## [3.72.3](https://github.com/r3dz4r/datapulse-my/compare/v3.72.2...v3.72.3) (2026-12-17)
 
 
