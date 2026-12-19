@@ -1,0 +1,47 @@
+{
+  "schema": "datapulse/v1/observation-day",
+  "cycle_date": "2026-12-19",
+  "receipts": [
+    {
+      "payload": {
+        "schema": "datapulse/v1/observation-receipt",
+        "observed_at": "2026-12-19T00:58:41Z",
+        "cycle_date": "2026-12-19",
+        "health_artifact_sha256": "19dcfd13271024983006596216087bb4de463a059fa5ae28115164722b221f25",
+        "artifact_path": "health/latest.json",
+        "artifact_commit": "77fa284f955310e896655785665c4e4547ce3c00",
+        "normalization": "excluded _trust_summary.pipeline_heartbeat_at before canonical hashing",
+        "dataset_count": 448,
+        "freshness_status_counts": {
+          "fresh": 132,
+          "stale": 93,
+          "aging": 163,
+          "unknown-freshness": 11,
+          "discontinued": 2,
+          "reference": 43,
+          "unreachable": 4
+        },
+        "verification_profile_version": "257494e9163a37cf68e0c91dc86c81888d61c43ddd9d603c74d8ae421dd361b0",
+        "policy_version": null,
+        "key_id": "ed25519-e075218fa8086893",
+        "sequence_number": 5877,
+        "previous_receipt_id": "65bff7db609520fd97bf5075054d40dae6ce9025800ac07aa82b99dd590f5f2f",
+        "valid_until": "2026-12-20T02:58:41Z",
+        "limitations": [
+          "operator-produced evidence: the observing host signs its own observation at execution time",
+          "timestamps rely on the host clock and are not independently witnessed",
+          "upstream truth is not asserted; freshness statuses reflect this observation only"
+        ],
+        "observer_attestation": {
+          "key_id": "ed25519-a4ac279ec3354508",
+          "signature_base64": "M70fAc/p47qnrFIhYihPrNWfDz7I7AxaTNKhgC4stSRkynPEDfBkmw8F8mvv8yPOrGliBrGJrUWzr+8kwUl3CQ==",
+          "signed_at": "2026-12-19T00:58:41Z",
+          "statement_sha256": "931e69bb4096669fc393d99614001af3cdd0dcbe4c5df5a276ea443f7925f7db"
+        }
+      },
+      "receipt_id": "b120fff3b07a5887c55e7cff70cde9270928025c1e5c298d086683a1f91fa337",
+      "signature_base64": "iETjNazMve4WRmHkHRUDdmt4W7EEXLHoRh+LoPCjCzmK7bcvETa1HlWGrxTh9wNQYOYE1N2u0lCn1rffW+sXBw=="
+    }
+  ],
+  "updated_at": "2026-12-19T00:58:41Z"
+}
