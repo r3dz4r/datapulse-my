@@ -8,7 +8,7 @@ sources:
   - {"id": "jpj","resource": "https://storage.data.gov.my/transportation/registrations_type_fuel.csv","title": "Road Transport Department Malaysia"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-04T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-12-13T13:17:31Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-19T13:20:41Z"}
 status: "stable"
 datapulse:licence: "Creative Commons Attribution 4.0"
 datapulse:attribution: "Road Transport Department, Ministry of Transport"

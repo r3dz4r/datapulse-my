@@ -8,7 +8,7 @@ sources:
   - {"id": "energy_commission","resource": "https://meih.st.gov.my/statistics","title": "Suruhanjaya Tenaga (Malaysia Energy Commission)"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-09-05T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-12-13T22:51:03Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-19T13:20:41Z"}
 status: "stable"
 datapulse:licence: "Open Government Licence (Malaysia)"
 datapulse:attribution: "Suruhanjaya Tenaga (ST) via meih.st.gov.my"
