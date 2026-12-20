@@ -306,6 +306,27 @@ rt_case noresp "30 seconds" null "$((rt_checked_epoch - 10))"; rt_expect noresp 
 rt_case nosel "30 seconds" "$rt_checked_epoch" null; rt_expect nosel unknown-freshness
 rt_case zero "30 seconds" "$rt_checked_epoch" 0; rt_expect zero unknown-freshness
 
+# Non-realtime hourly / 30 second rows: only Last-Modified, no realtime evidence
+# field. The Last-Modified fallback must still apply and classify stale.
+lm_case() { # name freq
+  local name="$1" freq="$2" dir="$fixture_dir/rt-$1" json
+  mkdir "$dir"
+  printf '{"datasets":[{"id":"gtfs_realtime_mybas_ipoh","url":"https://example.invalid/rt.pb","refresh_frequency":"%s","namespace":"test"}]}\n' "$freq" > "$dir/manifest.json"
+  json='{"dataset_id":"gtfs_realtime_mybas_ipoh","url":"https://example.invalid/rt.pb","request_url":"https://example.invalid/rt.pb","access_method":"direct curl","http_status":200,"content_length":1200,"status":"fresh","message":"HTTP 200","last_modified":"2026-05-01T00:00:00Z"}'
+  (
+    cd "$dir"
+    PATH="$fixture_dir/realtime-bin:$PATH" REAL_PYTHON3="$real_python3" RT_PROBE_JSON="$json" \
+      DATAPULSE_CHECKED_AT="$rt_checked" bash "$repo_root/scripts/check.sh" manifest.json
+  ) > "$dir/out.json"
+}
+lm_case lmhourly hourly
+lm_case lm30 "30 seconds"
+for c in lmhourly lm30; do
+  jq -e '.datasets[0] | .staleness_status == "stale" and (.staleness_days | type) == "number" and .staleness_days >= 30' \
+    "$fixture_dir/rt-$c/out.json" >/dev/null \
+    || { printf 'Last-Modified fallback case %s failed: %s\n' "$c" "$(jq -c '.datasets[0]' "$fixture_dir/rt-$c/out.json")" >&2; exit 1; }
+done
+
 # Carried rows (--due, other tier): validated selection is preserved and aged
 # from the checked clock; a legacy row without validated fields fails closed.
 mkdir "$fixture_dir/rt-carry" "$fixture_dir/rt-carry/health"

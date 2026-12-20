@@ -1914,7 +1914,10 @@ build_health_snapshot() {
            else null
            end) as $realtime_epoch
       | (($entry.refresh_frequency // "" | ascii_downcase) as $freq
-         | ($freq == "30 seconds" or $freq == "hourly")) as $is_realtime
+         | ($freq == "30 seconds" or $freq == "hourly")
+           and ([$probe.response_timestamp, $probe.realtime_timestamp,
+                 $probe.header_timestamp, $probe.newest_vehicle_timestamp]
+                | any(. != null))) as $is_realtime
       | (if $is_realtime then
            (if $realtime_epoch != null then (($checked_epoch - $realtime_epoch) / 86400) else null end)
          elif $realtime_epoch != null then
@@ -2114,7 +2117,10 @@ build_health_snapshot() {
              else null
              end)) as $carry_realtime_epoch
         | (($entry.refresh_frequency // "" | ascii_downcase) as $freq
-           | ($freq == "30 seconds" or $freq == "hourly")) as $carry_is_realtime
+           | ($freq == "30 seconds" or $freq == "hourly")
+             and ([$carried.response_timestamp, $carried.realtime_timestamp,
+                   $carried.header_timestamp, $carried.newest_vehicle_timestamp]
+                  | any(. != null))) as $carry_is_realtime
         | (if $carry_is_realtime then
              (if $carry_realtime_epoch != null then (($checked_epoch - $carry_realtime_epoch) / 86400) else null end)
            elif $carry_realtime_epoch != null then
