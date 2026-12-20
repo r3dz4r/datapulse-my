@@ -8,7 +8,7 @@ sources:
   - {"id": "bnm","resource": "https://api.bnm.gov.my/public/interest-volume","title": "Bank Negara Malaysia"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-10T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-12-15T06:16:39Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-19T22:21:38Z"}
 status: "stable"
 datapulse:licence: "Open Government Licence (Malaysia)"
 datapulse:attribution: "Source: Bank Negara Malaysia"
@@ -16,7 +16,7 @@ datapulse:real_status: "fresh"
 datapulse:health_report: "/data/bnm_interest_volume.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: 3
-stale_after: "2027-01-29T12:00:00Z"
+stale_after: "2027-02-02T12:00:00Z"
 datapulse:stale_after_basis: "cadence"
 ---
 
@@ -27,7 +27,7 @@ Interest Volume: Banking Institutions is published by Bank Negara Malaysia and t
 # Schema
 
 - `column_count`: `9`
-- `first_row_hash`: `shape-v1:b617ddb02d29075b4e2d2abf93cca0cc31451e036bb8e68104caf56058347a17`
+- `first_row_hash`: `shape-v1:24b148cc534d1b5154f9739cfc35acf02d882c174e5a07b68457f48a0aa1d1c2`
 - `record_count`: `3`
 
 # Quirks
