@@ -215,7 +215,9 @@ def classify(
     return "stable", slope, span, "slope is within the stable band or latest freshness remains on time"
 
 
-def dataset_trend(entry: dict[str, Any], rows: list[dict[str, Any]]) -> dict[str, Any]:
+def dataset_trend(
+    entry: dict[str, Any], rows: list[dict[str, Any]], generated_at: datetime
+) -> dict[str, Any]:
     cadence = cadence_days(entry.get("refresh_frequency"))
     points = [
         (parse_time(row["observed_at"]), row["_staleness_days"])
@@ -229,8 +231,13 @@ def dataset_trend(entry: dict[str, Any], rows: list[dict[str, Any]]) -> dict[str
 
     # Reliability rests on independent probes, not on snapshot days: a row's
     # probed_at says when the dataset was last probed, and a row that carries
-    # one old probe forward must not be counted again.
-    probe_points: dict[datetime, tuple[datetime, float]] = {}
+    # one old probe forward must not be counted again. A probe counts only when
+    # window_start <= probed_at <= generated_at (inclusive) and it does not
+    # postdate the observation that reports it. The window is anchored to the
+    # generation time, never to each row's own observed_at.
+    window_start = generated_at - timedelta(days=WINDOW_DAYS)
+    # One sample per probe calendar day: that day's earliest observation.
+    day_samples: dict[Any, tuple[datetime, float]] = {}
     probed_times: list[datetime] = []
     missing_probed_at = 0
     for row, point in zip(rows, points, strict=True):
@@ -239,17 +246,24 @@ def dataset_trend(entry: dict[str, Any], rows: list[dict[str, Any]]) -> dict[str
             missing_probed_at += 1
             continue
         probed_times.append(probed)
-        if point[0] is not None and point[0] - timedelta(days=WINDOW_DAYS) < probed <= point[0]:
-            probe_points.setdefault(probed, (point[0], point[1]))
-    probe_days = {probed.date() for probed in probe_points}
+        observed = point[0]
+        if observed is None or not (window_start <= probed <= generated_at) or probed > observed:
+            continue
+        previous = day_samples.get(probed.date())
+        if previous is None or observed < previous[0]:
+            day_samples[probed.date()] = (observed, point[1])
+    probe_days = set(day_samples)
     last_probed = max(probed_times) if probed_times else None
-    reliability_points = sorted(probe_points.values())
+    reliability_points = sorted(day_samples.values())
+    # A row without a usable probed_at cannot be attributed to a probe, so it
+    # makes the whole reliability evidence non-evaluable, not just smaller.
     evaluable = (
         cadence is not None
         and latest_status not in INELIGIBLE_STATUSES
         and len(typed_points) >= MIN_SAMPLE_DAYS
         and span >= MIN_HISTORY_SPAN_DAYS
         and len(probe_days) >= MIN_PROBE_DAYS
+        and missing_probed_at == 0
     )
     on_time_pct: float | None = None
     if evaluable:
@@ -295,7 +309,7 @@ def generate(manifest: dict[str, Any], history: Path, now: datetime | None = Non
     generated_at = now or history_end(history, daily_path)
     daily = latest_daily_rows(history, generated_at=generated_at, daily=daily_path)
     datasets = [
-        dataset_trend(entry, daily.get(entry["id"], []))
+        dataset_trend(entry, daily.get(entry["id"], []), generated_at)
         for entry in manifest.get("datasets", [])
         if isinstance(entry, dict) and isinstance(entry.get("id"), str)
     ]
@@ -312,7 +326,7 @@ def generate(manifest: dict[str, Any], history: Path, now: datetime | None = Non
             "minimum_sample_days": MIN_SAMPLE_DAYS,
             "minimum_history_span_days": MIN_HISTORY_SPAN_DAYS,
             "reliability_minimum_distinct_probe_days": MIN_PROBE_DAYS,
-            "reliability_evidence": "distinct_probed_at_within_window",
+            "reliability_evidence": "one_sample_per_distinct_probe_day_within_window",
             "slope_threshold_days_per_day": SLOPE_THRESHOLD,
             "deteriorating_requires_latest_above_cadence_multiplier": ON_TIME_CADENCE_MULTIPLIER,
             "publish_on_time_cadence_multiplier": ON_TIME_CADENCE_MULTIPLIER,

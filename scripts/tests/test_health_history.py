@@ -509,6 +509,8 @@ def test_probe_counts_exact_cutoff_boundary(tmp_path: Path) -> None:
             _history_row("edge", "2026-07-29T18:00:05Z", "2026-07-29T18:00:05Z"),
             # One second older: pruned.
             older,
+            # Recent observation: the ledger must be current to be complete.
+            _history_row("edge", "2026-08-12T12:00:00Z", "2026-08-12T12:00:00Z"),
         ],
     )
     snapshot = _snapshot(tmp_path, count=0, checked_at="2026-07-01T00:00:05Z")
@@ -517,8 +519,11 @@ def test_probe_counts_exact_cutoff_boundary(tmp_path: Path) -> None:
 
     assert result.returncode == 0, result.stderr
     document = _probe_counts(tmp_path)
-    assert document["counts"]["edge"]["d14"] == 1
-    assert document["ledger"]["probes"]["edge"] == ["2026-07-29T18:00:05+00:00"]
+    assert document["counts"]["edge"]["d14"] == 2
+    assert document["ledger"]["probes"]["edge"] == [
+        "2026-07-29T18:00:05+00:00",
+        "2026-08-12T12:00:00+00:00",
+    ]
 
 
 def test_probe_counts_deduplicate_probe_times(tmp_path: Path) -> None:
@@ -590,3 +595,105 @@ def test_probe_count_consumers_read_unchanged_fields(tmp_path: Path) -> None:
     assert document["schema"] == "datapulse/v1/probe-counts"
     assert document["window_days"] == 14
     assert gen_attestations.probe_counts_for_dataset(document["counts"], "solo") == (15, 2)
+
+
+# --- observation lag, covers_to and flag/null agreement ---------------------
+
+
+def _compact_at(tmp_path: Path, now: str) -> dict:
+    snapshot = _snapshot(tmp_path, count=0, checked_at="2026-07-01T00:00:05Z")
+    assert _run(tmp_path, snapshot, compact=True, now=now).returncode == 0
+    return _probe_counts(tmp_path)
+
+
+def test_lag_constant_is_36_hours() -> None:
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import gen_health_history
+
+    assert gen_health_history.PROBE_COUNTS_MAX_OBSERVATION_LAG == timedelta(hours=36)
+
+
+def test_stale_snapshot_is_incomplete_with_null_counts(tmp_path: Path) -> None:
+    _write_history(
+        tmp_path,
+        [
+            _history_row("a", "2026-07-20T00:00:00Z", "2026-07-20T00:00:00Z"),
+            _history_row("a", "2026-08-05T00:00:00Z", "2026-08-05T00:00:00Z"),
+        ],
+    )
+    document = _compact_at(tmp_path, "2026-08-12T18:00:05+00:00")
+    assert document["counts"]["a"] == {"d1": None, "d14": None}
+    assert document["window_complete"] == {"d1": False, "d14": False}
+    assert document["ledger"]["covers_to"] == "2026-08-05T00:00:00+00:00"
+
+
+def test_zero_rows_never_completes_with_zero_counts(tmp_path: Path) -> None:
+    document = _compact_at(tmp_path, "2026-08-12T18:00:05+00:00")
+    assert document["counts"] == {}
+    assert document["window_complete"] == {"d1": False, "d14": False}
+    assert document["ledger"]["covers_from"] is None
+    assert document["ledger"]["covers_to"] is None
+
+
+def test_observation_lag_boundary_is_inclusive_at_36_hours(tmp_path: Path) -> None:
+    rows = [
+        _history_row("a", "2026-07-20T00:00:00Z", "2026-07-20T00:00:00Z"),
+        # Exactly 36 hours before now.
+        _history_row("a", "2026-08-11T06:00:05Z", "2026-08-11T06:00:05Z"),
+    ]
+    _write_history(tmp_path, rows)
+    inside = _compact_at(tmp_path, "2026-08-12T18:00:05+00:00")
+    assert inside["window_complete"] == {"d1": True, "d14": True}
+    assert inside["counts"]["a"] == {"d1": 0, "d14": 1}
+
+    # One second later the newest observation is 36h01s old.
+    _write_history(tmp_path, rows)
+    (tmp_path / "probe_counts.json").unlink()
+    outside = _compact_at(tmp_path, "2026-08-12T18:00:06+00:00")
+    assert outside["window_complete"] == {"d1": False, "d14": False}
+    assert outside["counts"]["a"] == {"d1": None, "d14": None}
+
+
+def test_prior_covers_to_is_read_and_stale_when_no_new_rows(tmp_path: Path) -> None:
+    _daily_probe_days(tmp_path, 16)
+    first = _probe_counts(tmp_path)
+    assert first["ledger"]["covers_to"] == "2026-08-16T12:00:00+00:00"
+    # No new rows and 3 days later: proof carried over but now too old.
+    (tmp_path / "history.jsonl").write_text("", encoding="utf-8")
+    later = _compact_at(tmp_path, "2026-08-19T12:00:00+00:00")
+    assert later["ledger"]["covers_to"] == "2026-08-16T12:00:00+00:00"
+    assert later["window_complete"] == {"d1": False, "d14": False}
+    assert later["counts"]["solo"] == {"d1": None, "d14": None}
+
+
+def test_unattributed_dataset_makes_global_flag_false(tmp_path: Path) -> None:
+    _write_history(
+        tmp_path,
+        [
+            _history_row("ok", "2026-07-20T00:00:00Z", "2026-07-20T00:00:00Z"),
+            _history_row("ok", "2026-08-12T12:00:05Z", "2026-08-12T12:00:05Z"),
+            _history_row("gap", "2026-08-05T18:00:05Z", None),
+            _history_row("gap", "2026-08-12T12:00:05Z", "2026-08-12T12:00:05Z"),
+        ],
+    )
+    document = _compact_at(tmp_path, "2026-08-12T18:00:05+00:00")
+    assert document["counts"]["gap"] == {"d1": 1, "d14": None}
+    assert document["counts"]["ok"] == {"d1": 1, "d14": 1}
+    # d14 holds an unattributed row for one dataset: the flag must say so.
+    assert document["window_complete"] == {"d1": True, "d14": False}
+    assert document["ledger"]["complete"] == document["window_complete"]
+
+
+def test_unattributed_inside_d1_makes_both_flags_false(tmp_path: Path) -> None:
+    _write_history(
+        tmp_path,
+        [
+            _history_row("ok", "2026-07-20T00:00:00Z", "2026-07-20T00:00:00Z"),
+            _history_row("gap", "2026-08-12T12:00:05Z", None),
+        ],
+    )
+    document = _compact_at(tmp_path, "2026-08-12T18:00:05+00:00")
+    assert document["counts"]["gap"] == {"d1": None, "d14": None}
+    assert document["window_complete"] == {"d1": False, "d14": False}
+    for counts in document["counts"].values():
+        assert (counts["d1"] is None) <= (not document["window_complete"]["d1"])
