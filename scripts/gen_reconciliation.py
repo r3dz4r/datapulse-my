@@ -71,6 +71,34 @@ def granularity_signature(entry: dict[str, Any]) -> tuple[str, ...]:
     words = set(normalise_words(f"{entry.get('id', '')} {entry.get('name', '')}").split())
     return tuple(term for term in GRANULARITY_TERMS if term in words)
 
+COVERAGE_STOPWORDS = {"of", "the", "and", "for", "in", "all", "only"}
+
+
+def coverage_signature(entry: dict[str, Any]) -> str:
+    """Recognised granularity terms plus a normalised place qualifier.
+
+    Text outside parentheses carries the coverage name (e.g. "Selangor state" -> "state selangor");
+    parenthetical text is a generic qualifier ("Malaysia (national banking system)") and is used only
+    when nothing remains outside the parentheses.
+    """
+    known: set[str] = set()
+    place: set[str] = set()
+    for field in ("granularity", "geo_coverage"):
+        raw = str(entry.get(field) or "")
+        outside = re.sub(r"\([^)]*\)", " ", raw)
+        inside = " ".join(re.findall(r"\(([^)]*)\)", raw))
+        for text, is_primary in ((outside, True), (inside, False)):
+            for word in normalise_words(text).split():
+                term = "national" if word == "malaysia" else word
+                if term in GRANULARITY_TERMS:
+                    known.add(term)
+                elif is_primary and word not in COVERAGE_STOPWORDS:
+                    place.add(word)
+    if not place and not known:
+        place = set(normalise_words(f"{entry.get('granularity', '')} {entry.get('geo_coverage', '')}").split()) - COVERAGE_STOPWORDS
+    return " ".join(sorted(known) + sorted(place))
+
+
 RESOURCE_ID_FIELDS = ("resource_id", "table_id", "series_code")
 RESOURCE_FILE = re.compile(r"\.(?:csv|tsv|json|jsonl|parquet|xlsx?|xml|zip|geojson)$", re.I)
 RESOURCE_QUERY_KEYS = {"id", "resource_id", "table_id", "table", "dataset", "dataset_id", "series"}
@@ -90,10 +118,7 @@ def series_identity(entry: dict[str, Any]) -> dict[str, Any]:
     parsed = urlsplit(url) if url else None
     explicit = {f: str(entry[f]).strip() for f in RESOURCE_ID_FIELDS if str(entry.get(f) or "").strip()}
     concrete_url = bool(parsed and (RESOURCE_FILE.search(parsed.path) or RESOURCE_QUERY_KEYS & {k.casefold() for k, _ in parse_qsl(parsed.query)}))
-    words = set(normalise_words(f"{entry.get('granularity', '')} {entry.get('geo_coverage', '')}").split())
-    known = {"national" if t == "malaysia" else t for t in GRANULARITY_TERMS if t in words}
-    # Unrecognised coverage names (e.g. Selangor vs Johor) stay distinct rather than collapsing to "".
-    granularity = " ".join(sorted(known)) or normalise_words(f"{entry.get('granularity', '')} {entry.get('geo_coverage', '')}")
+    granularity = coverage_signature(entry)
     measure, unit = _first_text(entry, ("measure", "metric")), _first_text(entry, ("unit", "units"))
     if explicit:
         resource, basis = "ids:" + json.dumps(explicit, sort_keys=True, separators=(",", ":")), "explicit_id"

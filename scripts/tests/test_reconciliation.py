@@ -153,13 +153,33 @@ def test_methodology_no_longer_claims_url_alone():
 
 def test_group_key_distinct_for_same_url_different_granularity():
     url = "https://x.test/d.csv"
-    common = {"measure": "energy", "unit": "MW"}
-    rows = [decorated("a1", "A1", url, geo_coverage="Selangor", **common), decorated("a2", "A2", url, geo_coverage="Selangor", **common),
-            decorated("b1", "B1", url, geo_coverage="Johor", **common), decorated("b2", "B2", url, geo_coverage="Johor", **common)]
+    rows = [decorated("a1", "A1", url, granularity="national"), decorated("a2", "A2", url, granularity="national"),
+            decorated("b1", "B1", url, granularity="state"), decorated("b2", "B2", url, granularity="state")]
+    for row in rows:
+        assert not row.get("measure") and not row.get("unit")
     result = MODULE.generate({"datasets": rows}, snapshot(*(health(r["id"]) for r in rows)), seeds())
     keys = [g["group_key"] for g in result["groups"]]
     assert len(keys) == 2 and len(set(keys)) == 2
     assert sorted(sorted(m["id"] for m in g["members"]) for g in result["groups"]) == [["a1", "a2"], ["b1", "b2"]]
+    # Old formula omitted granularity from the digest: with empty measure/unit the two groups would collide.
+    old = {MODULE.group_key_digest(tuple(MODULE.identity_key(MODULE.series_identity(r))[:4])) for r in (rows[0], rows[2])}
+    assert len(old) == 1
+
+
+def test_same_portal_table_selangor_vs_johor_state_conflict():
+    a = decorated("a", "A", PORTAL, table_id="t1", geo_coverage="Selangor state")
+    b = decorated("b", "B", PORTAL, table_id="t1", geo_coverage="Johor state")
+    assert MODULE.series_identity(a)["granularity"] != MODULE.series_identity(b)["granularity"]
+    result = MODULE.generate({"datasets": [a, b]}, snapshot(health("a", 10), health("b", 10)), seeds())
+    assert result["groups"] == []
+
+
+def test_equivalent_coverage_variants_match():
+    a = decorated("a", "A", PORTAL, table_id="t1", geo_coverage="Malaysia")
+    b = decorated("b", "B", PORTAL, table_id="t1", geo_coverage="Malaysia (national banking system)")
+    assert MODULE.series_identity(a)["granularity"] == MODULE.series_identity(b)["granularity"]
+    result = MODULE.generate({"datasets": [a, b]}, snapshot(health("a", 10), health("b", 10)), seeds())
+    assert result["summary"]["groups_total"] == 1
 
 
 def test_group_key_digest_covers_every_field():
