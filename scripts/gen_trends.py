@@ -26,6 +26,9 @@ SCHEMA = "datapulse/v1/dataset-trends"
 WINDOW_DAYS = 14
 MIN_SAMPLE_DAYS = 3
 MIN_HISTORY_SPAN_DAYS = 2.0
+# Reliability needs this many distinct days on which the dataset was itself
+# probed; snapshot days that merely carry one old probe forward do not count.
+MIN_PROBE_DAYS = 3
 SLOPE_THRESHOLD = 0.25
 ON_TIME_CADENCE_MULTIPLIER = 1.5
 INELIGIBLE_STATUSES = {"reference", "discontinued"}
@@ -212,7 +215,9 @@ def classify(
     return "stable", slope, span, "slope is within the stable band or latest freshness remains on time"
 
 
-def dataset_trend(entry: dict[str, Any], rows: list[dict[str, Any]]) -> dict[str, Any]:
+def dataset_trend(
+    entry: dict[str, Any], rows: list[dict[str, Any]], generated_at: datetime
+) -> dict[str, Any]:
     cadence = cadence_days(entry.get("refresh_frequency"))
     points = [
         (parse_time(row["observed_at"]), row["_staleness_days"])
@@ -224,16 +229,46 @@ def dataset_trend(entry: dict[str, Any], rows: list[dict[str, Any]]) -> dict[str
         typed_points, cadence=cadence, latest_status=latest_status
     )
 
+    # Reliability rests on independent probes, not on snapshot days: a row's
+    # probed_at says when the dataset was last probed, and a row that carries
+    # one old probe forward must not be counted again. A probe counts only when
+    # window_start <= probed_at <= generated_at (inclusive) and it does not
+    # postdate the observation that reports it. The window is anchored to the
+    # generation time, never to each row's own observed_at.
+    window_start = generated_at - timedelta(days=WINDOW_DAYS)
+    # One sample per probe calendar day: that day's earliest observation.
+    day_samples: dict[Any, tuple[datetime, float]] = {}
+    probed_times: list[datetime] = []
+    missing_probed_at = 0
+    for row, point in zip(rows, points, strict=True):
+        probed = parse_time(row.get("probed_at"))
+        if probed is None:
+            missing_probed_at += 1
+            continue
+        probed_times.append(probed)
+        observed = point[0]
+        if observed is None or not (window_start <= probed <= generated_at) or probed > observed:
+            continue
+        previous = day_samples.get(probed.date())
+        if previous is None or observed < previous[0]:
+            day_samples[probed.date()] = (observed, point[1])
+    probe_days = set(day_samples)
+    last_probed = max(probed_times) if probed_times else None
+    reliability_points = sorted(day_samples.values())
+    # A row without a usable probed_at cannot be attributed to a probe, so it
+    # makes the whole reliability evidence non-evaluable, not just smaller.
     evaluable = (
         cadence is not None
         and latest_status not in INELIGIBLE_STATUSES
         and len(typed_points) >= MIN_SAMPLE_DAYS
         and span >= MIN_HISTORY_SPAN_DAYS
+        and len(probe_days) >= MIN_PROBE_DAYS
+        and missing_probed_at == 0
     )
     on_time_pct: float | None = None
     if evaluable:
-        on_time = sum(value <= cadence * ON_TIME_CADENCE_MULTIPLIER for _, value in typed_points)
-        on_time_pct = round(100 * on_time / len(typed_points), 1)
+        on_time = sum(value <= cadence * ON_TIME_CADENCE_MULTIPLIER for _, value in reliability_points)
+        on_time_pct = round(100 * on_time / len(reliability_points), 1)
 
     anomaly_values = [
         row["anomaly_detected"]
@@ -260,7 +295,10 @@ def dataset_trend(entry: dict[str, Any], rows: list[dict[str, Any]]) -> dict[str
         "slope_days_per_week": round(slope * 7, 3) if slope is not None else None,
         "publish_on_time_pct": on_time_pct,
         "reliability_grade": reliability_grade(on_time_pct),
-        "reliability_sample_days": len(typed_points) if evaluable else 0,
+        "reliability_sample_days": len(reliability_points) if evaluable else 0,
+        "distinct_probe_days": len(probe_days),
+        "last_probed_at": last_probed.isoformat().replace("+00:00", "Z") if last_probed else None,
+        "probed_at_missing_days": missing_probed_at,
         "anomaly_rate_pct": anomaly_rate,
         "anomaly_sample_days": len(anomaly_values),
     }
@@ -271,7 +309,7 @@ def generate(manifest: dict[str, Any], history: Path, now: datetime | None = Non
     generated_at = now or history_end(history, daily_path)
     daily = latest_daily_rows(history, generated_at=generated_at, daily=daily_path)
     datasets = [
-        dataset_trend(entry, daily.get(entry["id"], []))
+        dataset_trend(entry, daily.get(entry["id"], []), generated_at)
         for entry in manifest.get("datasets", [])
         if isinstance(entry, dict) and isinstance(entry.get("id"), str)
     ]
@@ -287,6 +325,8 @@ def generate(manifest: dict[str, Any], history: Path, now: datetime | None = Non
             "regression": "ordinary_least_squares",
             "minimum_sample_days": MIN_SAMPLE_DAYS,
             "minimum_history_span_days": MIN_HISTORY_SPAN_DAYS,
+            "reliability_minimum_distinct_probe_days": MIN_PROBE_DAYS,
+            "reliability_evidence": "one_sample_per_distinct_probe_day_within_window",
             "slope_threshold_days_per_day": SLOPE_THRESHOLD,
             "deteriorating_requires_latest_above_cadence_multiplier": ON_TIME_CADENCE_MULTIPLIER,
             "publish_on_time_cadence_multiplier": ON_TIME_CADENCE_MULTIPLIER,

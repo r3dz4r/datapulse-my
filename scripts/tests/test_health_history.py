@@ -353,7 +353,8 @@ def test_probe_counts_do_not_count_carried_forward_rows(tmp_path: Path) -> None:
     cycle with the snapshot's time and was counted once per cycle.
     """
     cycles = [f"2026-08-12T{hour:02d}:00:05Z" for hour in range(0, 18, 2)]
-    rows = []
+    # Anchor: history reaching past the 14-day cutoff proves window coverage.
+    rows = [_history_row("anchor", "2026-07-20T00:00:05Z", "2026-07-20T00:00:05Z")]
     for observed_at in cycles:
         # Probed every cycle.
         rows.append(_history_row("busy", observed_at, observed_at))
@@ -385,6 +386,10 @@ def test_probe_counts_come_from_snapshot_last_checked(tmp_path: Path) -> None:
     ]
     snapshot = tmp_path / "latest.json"
     snapshot.write_text(json.dumps(payload) + "\n", encoding="utf-8")
+    # Anchor: history reaching past the 14-day cutoff proves window coverage.
+    _write_history(
+        tmp_path, [_history_row("anchor", "2026-07-20T00:00:05Z", "2026-07-20T00:00:05Z")]
+    )
 
     result = _run(tmp_path, snapshot, compact=True, now="2026-08-12T18:00:05+00:00")
 
@@ -433,3 +438,262 @@ def test_probe_counts_artifact_only_written_with_compaction(tmp_path: Path) -> N
 
     assert result.returncode == 0, result.stderr
     assert not (tmp_path / "probe_counts.json").exists()
+
+
+# --- durable 14-day probe ledger -------------------------------------------
+
+
+def _probe_cycle(tmp_path: Path, when: str, *, retention_days: int = 7, probed: str | None = None) -> None:
+    """Run one compacting cycle in which dataset 'solo' is probed at ``probed``."""
+    payload = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    payload["checked_at"] = when
+    template = payload["datasets"][0]
+    payload["datasets"] = [{**template, "dataset_id": "solo", "last_checked": probed or when}]
+    snapshot = tmp_path / "latest.json"
+    snapshot.write_text(json.dumps(payload) + "\n", encoding="utf-8")
+    result = _run(
+        tmp_path, snapshot, cycle=when[:16], compact=True,
+        retention_days=retention_days, now=when,
+    )
+    assert result.returncode == 0, result.stderr
+
+
+def _daily_probe_days(tmp_path: Path, last_day: int, *, first_day: int = 1) -> None:
+    for day in range(first_day, last_day + 1):
+        _probe_cycle(tmp_path, f"2026-08-{day:02d}T12:00:00Z")
+
+
+def test_compaction_keeps_every_probe_in_window(tmp_path: Path) -> None:
+    """16 days, one probe a day, 7-day raw retention: no prior-window probe is lost."""
+    _daily_probe_days(tmp_path, 16)
+
+    document = _probe_counts(tmp_path)
+    # Cutoff is 08-02T12:00; the probe exactly at the cutoff is counted: 02..16.
+    # d1 cutoff is 08-15T12:00: the probe exactly on it and the latest probe.
+    assert document["counts"]["solo"] == {"d1": 2, "d14": 15}
+    assert document["window_complete"] == {"d1": True, "d14": True}
+    assert document["ledger"]["complete"] == {"d1": True, "d14": True}
+    assert len(document["ledger"]["probes"]["solo"]) == 15
+    # The raw file kept only the retention window, so the ledger did the work.
+    assert len(_history(tmp_path)) <= 8
+
+
+def test_probe_counts_null_until_window_is_proven(tmp_path: Path) -> None:
+    _daily_probe_days(tmp_path, 10)
+
+    document = _probe_counts(tmp_path)
+    assert document["counts"]["solo"] == {"d1": 2, "d14": None}
+    assert document["window_complete"] == {"d1": True, "d14": False}
+
+
+def test_repeated_due_cycle_and_restart_do_not_double_count(tmp_path: Path) -> None:
+    _daily_probe_days(tmp_path, 16)
+    before = _probe_counts(tmp_path)["counts"]
+    for _ in range(3):
+        # Same cycle re-run (overlapping due cycles) and restart from the ledger.
+        _probe_cycle(tmp_path, "2026-08-16T12:00:00Z")
+    assert _probe_counts(tmp_path)["counts"] == before
+    # A fresh process continuing from the persisted ledger still counts the window.
+    _probe_cycle(tmp_path, "2026-08-17T12:00:00Z")
+    assert _probe_counts(tmp_path)["counts"]["solo"] == {"d1": 2, "d14": 15}
+
+
+def test_probe_counts_exact_cutoff_boundary(tmp_path: Path) -> None:
+    older = _history_row("edge", "2026-07-30T00:00:00Z", "2026-07-29T18:00:04Z")
+    older["cycle"] = "2026-07-30T00:00"
+    _write_history(
+        tmp_path,
+        [
+            _history_row("edge", "2026-07-20T00:00:00Z", "2026-07-20T00:00:00Z"),
+            # Exactly 14 days before now: counted.
+            _history_row("edge", "2026-07-29T18:00:05Z", "2026-07-29T18:00:05Z"),
+            # One second older: pruned.
+            older,
+            # Recent observation: the ledger must be current to be complete.
+            _history_row("edge", "2026-08-12T12:00:00Z", "2026-08-12T12:00:00Z"),
+        ],
+    )
+    snapshot = _snapshot(tmp_path, count=0, checked_at="2026-07-01T00:00:05Z")
+
+    result = _run(tmp_path, snapshot, compact=True, now="2026-08-12T18:00:05+00:00")
+
+    assert result.returncode == 0, result.stderr
+    document = _probe_counts(tmp_path)
+    assert document["counts"]["edge"]["d14"] == 2
+    assert document["ledger"]["probes"]["edge"] == [
+        "2026-07-29T18:00:05+00:00",
+        "2026-08-12T12:00:00+00:00",
+    ]
+
+
+def test_probe_counts_deduplicate_probe_times(tmp_path: Path) -> None:
+    probe = "2026-08-12T10:00:00Z"
+    _write_history(
+        tmp_path,
+        [
+            _history_row("dup", "2026-07-20T00:00:00Z", "2026-07-20T00:00:00Z"),
+            _history_row("dup", "2026-08-12T10:05:00Z", probe),
+            _history_row("dup", "2026-08-12T12:05:00Z", probe),
+            # Same instant, different offset spelling.
+            _history_row("dup", "2026-08-12T14:05:00Z", "2026-08-12T18:00:00+08:00"),
+        ],
+    )
+    snapshot = _snapshot(tmp_path, count=0, checked_at="2026-07-01T00:00:05Z")
+
+    assert _run(tmp_path, snapshot, compact=True, now="2026-08-12T18:00:05+00:00").returncode == 0
+
+    assert _probe_counts(tmp_path)["counts"]["dup"]["d14"] == 1
+
+
+def test_probe_ledger_gap_resets_coverage(tmp_path: Path) -> None:
+    """History that does not overlap the prior ledger cannot bridge the gap."""
+    _daily_probe_days(tmp_path, 16)
+    (tmp_path / "history.jsonl").unlink()
+    (tmp_path / "history_daily.json").unlink()
+    # Next run happens long after the ledger was generated: rows do not overlap.
+    _probe_cycle(tmp_path, "2026-08-30T12:00:00Z")
+
+    document = _probe_counts(tmp_path)
+    # One lone row proves neither window: unproven means null, not a partial 1.
+    assert document["counts"]["solo"] == {"d1": None, "d14": None}
+    assert document["window_complete"] == {"d1": False, "d14": False}
+
+
+def test_probe_counts_ignore_corrupt_prior_ledger(tmp_path: Path) -> None:
+    (tmp_path / "probe_counts.json").write_text('{"ledger": 3}', encoding="utf-8")
+    _probe_cycle(tmp_path, "2026-08-12T12:00:00Z")
+
+    document = _probe_counts(tmp_path)
+    assert document["counts"]["solo"] == {"d1": None, "d14": None}
+
+
+def test_legacy_missing_probed_at_stays_null_with_ledger(tmp_path: Path) -> None:
+    _write_history(
+        tmp_path,
+        [
+            _history_row("legacy", "2026-07-20T00:00:00Z", "2026-07-20T00:00:00Z"),
+            _history_row("legacy", "2026-08-05T18:00:05Z", None),
+            _history_row("legacy", "2026-08-12T12:00:05Z", "2026-08-12T12:00:05Z"),
+        ],
+    )
+    snapshot = _snapshot(tmp_path, count=0, checked_at="2026-07-01T00:00:05Z")
+    assert _run(tmp_path, snapshot, compact=True, now="2026-08-12T18:00:05+00:00").returncode == 0
+    assert _probe_counts(tmp_path)["counts"]["legacy"] == {"d1": 1, "d14": None}
+
+    # The gap is remembered in the ledger after the raw legacy row is compacted away.
+    (tmp_path / "history.jsonl").write_text("", encoding="utf-8")
+    assert _run(tmp_path, snapshot, compact=True, now="2026-08-13T18:00:05+00:00").returncode == 0
+    assert _probe_counts(tmp_path)["counts"]["legacy"]["d14"] is None
+
+
+def test_probe_count_consumers_read_unchanged_fields(tmp_path: Path) -> None:
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import gen_attestations
+
+    _daily_probe_days(tmp_path, 16)
+    document = _probe_counts(tmp_path)
+    assert document["schema"] == "datapulse/v1/probe-counts"
+    assert document["window_days"] == 14
+    assert gen_attestations.probe_counts_for_dataset(document["counts"], "solo") == (15, 2)
+
+
+# --- observation lag, covers_to and flag/null agreement ---------------------
+
+
+def _compact_at(tmp_path: Path, now: str) -> dict:
+    snapshot = _snapshot(tmp_path, count=0, checked_at="2026-07-01T00:00:05Z")
+    assert _run(tmp_path, snapshot, compact=True, now=now).returncode == 0
+    return _probe_counts(tmp_path)
+
+
+def test_lag_constant_is_36_hours() -> None:
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import gen_health_history
+
+    assert gen_health_history.PROBE_COUNTS_MAX_OBSERVATION_LAG == timedelta(hours=36)
+
+
+def test_stale_snapshot_is_incomplete_with_null_counts(tmp_path: Path) -> None:
+    _write_history(
+        tmp_path,
+        [
+            _history_row("a", "2026-07-20T00:00:00Z", "2026-07-20T00:00:00Z"),
+            _history_row("a", "2026-08-05T00:00:00Z", "2026-08-05T00:00:00Z"),
+        ],
+    )
+    document = _compact_at(tmp_path, "2026-08-12T18:00:05+00:00")
+    assert document["counts"]["a"] == {"d1": None, "d14": None}
+    assert document["window_complete"] == {"d1": False, "d14": False}
+    assert document["ledger"]["covers_to"] == "2026-08-05T00:00:00+00:00"
+
+
+def test_zero_rows_never_completes_with_zero_counts(tmp_path: Path) -> None:
+    document = _compact_at(tmp_path, "2026-08-12T18:00:05+00:00")
+    assert document["counts"] == {}
+    assert document["window_complete"] == {"d1": False, "d14": False}
+    assert document["ledger"]["covers_from"] is None
+    assert document["ledger"]["covers_to"] is None
+
+
+def test_observation_lag_boundary_is_inclusive_at_36_hours(tmp_path: Path) -> None:
+    rows = [
+        _history_row("a", "2026-07-20T00:00:00Z", "2026-07-20T00:00:00Z"),
+        # Exactly 36 hours before now.
+        _history_row("a", "2026-08-11T06:00:05Z", "2026-08-11T06:00:05Z"),
+    ]
+    _write_history(tmp_path, rows)
+    inside = _compact_at(tmp_path, "2026-08-12T18:00:05+00:00")
+    assert inside["window_complete"] == {"d1": True, "d14": True}
+    assert inside["counts"]["a"] == {"d1": 0, "d14": 1}
+
+    # One second later the newest observation is 36h01s old.
+    _write_history(tmp_path, rows)
+    (tmp_path / "probe_counts.json").unlink()
+    outside = _compact_at(tmp_path, "2026-08-12T18:00:06+00:00")
+    assert outside["window_complete"] == {"d1": False, "d14": False}
+    assert outside["counts"]["a"] == {"d1": None, "d14": None}
+
+
+def test_prior_covers_to_is_read_and_stale_when_no_new_rows(tmp_path: Path) -> None:
+    _daily_probe_days(tmp_path, 16)
+    first = _probe_counts(tmp_path)
+    assert first["ledger"]["covers_to"] == "2026-08-16T12:00:00+00:00"
+    # No new rows and 3 days later: proof carried over but now too old.
+    (tmp_path / "history.jsonl").write_text("", encoding="utf-8")
+    later = _compact_at(tmp_path, "2026-08-19T12:00:00+00:00")
+    assert later["ledger"]["covers_to"] == "2026-08-16T12:00:00+00:00"
+    assert later["window_complete"] == {"d1": False, "d14": False}
+    assert later["counts"]["solo"] == {"d1": None, "d14": None}
+
+
+def test_unattributed_dataset_makes_global_flag_false(tmp_path: Path) -> None:
+    _write_history(
+        tmp_path,
+        [
+            _history_row("ok", "2026-07-20T00:00:00Z", "2026-07-20T00:00:00Z"),
+            _history_row("ok", "2026-08-12T12:00:05Z", "2026-08-12T12:00:05Z"),
+            _history_row("gap", "2026-08-05T18:00:05Z", None),
+            _history_row("gap", "2026-08-12T12:00:05Z", "2026-08-12T12:00:05Z"),
+        ],
+    )
+    document = _compact_at(tmp_path, "2026-08-12T18:00:05+00:00")
+    assert document["counts"]["gap"] == {"d1": 1, "d14": None}
+    assert document["counts"]["ok"] == {"d1": 1, "d14": 1}
+    # d14 holds an unattributed row for one dataset: the flag must say so.
+    assert document["window_complete"] == {"d1": True, "d14": False}
+    assert document["ledger"]["complete"] == document["window_complete"]
+
+
+def test_unattributed_inside_d1_makes_both_flags_false(tmp_path: Path) -> None:
+    _write_history(
+        tmp_path,
+        [
+            _history_row("ok", "2026-07-20T00:00:00Z", "2026-07-20T00:00:00Z"),
+            _history_row("gap", "2026-08-12T12:00:05Z", None),
+        ],
+    )
+    document = _compact_at(tmp_path, "2026-08-12T18:00:05+00:00")
+    assert document["counts"]["gap"] == {"d1": None, "d14": None}
+    assert document["window_complete"] == {"d1": False, "d14": False}
+    for counts in document["counts"].values():
+        assert (counts["d1"] is None) <= (not document["window_complete"]["d1"])

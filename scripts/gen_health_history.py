@@ -33,6 +33,9 @@ DAILY_RETENTION_DAYS = 180
 DAILY_SCHEMA = "datapulse/v1/health-history-daily"
 PROBE_COUNTS_SCHEMA = "datapulse/v1/probe-counts"
 PROBE_COUNTS_WINDOW_DAYS = 14
+# The newest observation the ledger proves must be this recent, or a window is
+# not complete: a stale or truncated snapshot proves nothing about the present.
+PROBE_COUNTS_MAX_OBSERVATION_LAG = timedelta(hours=36)
 STATUSES = (
     "fresh",
     "aging",
@@ -337,7 +340,53 @@ def write_upserted_history(path: Path, current: list[dict[str, Any]]) -> int:
             database.close()
 
 
-def probe_counts_document(database: sqlite3.Connection, *, now: datetime) -> dict[str, Any]:
+def _utc_iso(value: Any) -> str | None:
+    if not isinstance(value, str):
+        return None
+    try:
+        return parse_datetime(value, field="probed_at").astimezone(UTC).isoformat()
+    except ValueError:
+        return None
+
+
+def read_probe_ledger(path: Path | None) -> dict[str, Any] | None:
+    """Read the retained ledger from a prior probe-count artifact, or None.
+
+    A missing, unreadable or pre-ledger artifact proves no coverage, so it is
+    treated as absent rather than as an empty-but-complete ledger.
+    """
+    if path is None or not path.exists():
+        return None
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+        ledger = document["ledger"]
+        covers_from = _utc_iso(ledger["covers_from"])
+        generated = _utc_iso(document["generated_at"])
+        if covers_from is None or generated is None:
+            return None
+        parsed: dict[str, dict[str, set[str]]] = {"probes": {}, "unattributed": {}}
+        for key in parsed:
+            for dataset_id, values in ledger.get(key, {}).items():
+                parsed[key][dataset_id] = {
+                    iso for iso in (_utc_iso(value) for value in values) if iso is not None
+                }
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+    covers_to = _utc_iso(ledger.get("covers_to"))  # absent in pre-covers_to ledgers
+    return {
+        "covers_from": covers_from,
+        "covers_to": covers_to,
+        "generated_at": generated,
+        **parsed,
+    }
+
+
+def probe_counts_document(
+    database: sqlite3.Connection,
+    *,
+    now: datetime,
+    prior: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     """Count each dataset's own probes for the windows the attestation signs.
 
     A probe is one distinct ``probed_at`` (the dataset's ``last_checked``) whose
@@ -345,50 +394,118 @@ def probe_counts_document(database: sqlite3.Connection, *, now: datetime) -> dic
     snapshot cycles, which every dataset shares, so a dataset that has not been
     probed for months would sign the same counts as one probed every cycle.
 
-    A window that holds a row with no ``probed_at`` (history written before the
-    field existed, or a snapshot row without ``last_checked``) cannot be counted
-    honestly, so that window's count is null rather than a guess. Null is the
-    attestation's existing honest-unknown value.
+    The distinct probe times of the 14-day window are kept in a ledger written
+    with the counts. Each run merges the prior ledger with the rows it can see,
+    deduplicates, and prunes entries older than the cutoff, so compaction
+    dropping raw rows (retention is shorter than the window) loses nothing and
+    repeated or overlapping runs cannot double-count.
 
-    The counts are read from the whole upserted row set before compaction drops
-    expired rows, so a 14-day window still answers for a history file whose
-    retention is shorter than that window.
+    A window is only counted when the ledger proves coverage back to its
+    cutoff: ``ledger.covers_from`` is the earliest instant the evidence is
+    known complete from. Without a prior ledger that is the oldest row seen; a
+    prior ledger is extended only when the rows overlap its generation time.
+    An unproven window is null for every dataset rather than a partial count.
+    ``ledger.covers_to`` is the newest observation proven; a window is complete
+    only if it is also within ``PROBE_COUNTS_MAX_OBSERVATION_LAG`` of now, so a
+    stale or empty snapshot never reads as complete zero counts.
+    Null is also kept for a dataset whose window holds a row with no
+    ``probed_at`` (history written before the field existed, or a snapshot row
+    without ``last_checked``); that also marks the whole window incomplete.
     """
-    cutoff_1 = now.astimezone(UTC) - timedelta(days=1)
-    cutoff_14 = now.astimezone(UTC) - timedelta(days=PROBE_COUNTS_WINDOW_DAYS)
-    windows = {"d1": cutoff_1, "d14": cutoff_14}
-    probes: dict[str, dict[str, set[str]]] = {}
+    now_utc = now.astimezone(UTC)
+    windows = {
+        "d1": now_utc - timedelta(days=1),
+        "d14": now_utc - timedelta(days=PROBE_COUNTS_WINDOW_DAYS),
+    }
+    cutoff_14 = windows["d14"]
+    probes: dict[str, set[str]] = {}
     unattributed: dict[str, set[str]] = {}
+    oldest_row: datetime | None = None
+    newest_row: datetime | None = None
+    if prior is not None:
+        for target, key in ((probes, "probes"), (unattributed, "unattributed")):
+            for dataset_id, values in prior[key].items():
+                target[dataset_id] = {
+                    iso for iso in values if datetime.fromisoformat(iso) >= cutoff_14
+                }
     for dataset_id, observed_utc, payload in database.execute(
         "SELECT dataset_id, observed_utc, payload FROM rows ORDER BY dataset_id, observed_utc"
     ):
-        seen = probes.setdefault(dataset_id, {name: set() for name in windows})
+        seen = probes.setdefault(dataset_id, set())
+        unseen = unattributed.setdefault(dataset_id, set())
         observed = datetime.fromisoformat(observed_utc)
-        probed_value = json.loads(payload).get("probed_at")
-        probed: datetime | None = None
-        if isinstance(probed_value, str):
-            try:
-                probed = parse_datetime(probed_value, field="probed_at").astimezone(UTC)
-            except ValueError:
-                probed = None
-        for name, cutoff in windows.items():
-            if probed is None:
-                if observed >= cutoff:
-                    unattributed.setdefault(dataset_id, set()).add(name)
-            elif probed >= cutoff:
-                seen[name].add(probed.isoformat())
+        if oldest_row is None or observed < oldest_row:
+            oldest_row = observed
+        if newest_row is None or observed > newest_row:
+            newest_row = observed
+        probed_iso = _utc_iso(json.loads(payload).get("probed_at"))
+        if probed_iso is None:
+            if observed >= cutoff_14:
+                unseen.add(observed.isoformat())
+        elif datetime.fromisoformat(probed_iso) >= cutoff_14:
+            seen.add(probed_iso)
+    # Coverage: bridge the prior ledger only when this run's rows overlap it.
+    covers_from = oldest_row
+    covers_to = newest_row
+    if prior is not None:
+        prior_from = datetime.fromisoformat(prior["covers_from"])
+        prior_to = datetime.fromisoformat(prior["covers_to"]) if prior.get("covers_to") else None
+        prior_generated = datetime.fromisoformat(prior["generated_at"])
+        if oldest_row is None:
+            covers_from = prior_from
+            covers_to = prior_to
+        elif oldest_row <= prior_generated:
+            covers_from = min(prior_from, oldest_row)
+            if prior_to is not None and (covers_to is None or prior_to > covers_to):
+                covers_to = prior_to
+    if covers_from is not None and covers_from < cutoff_14:
+        covers_from = cutoff_14  # older proof is equivalent; keep the field bounded
+    fresh_enough = covers_to is not None and covers_to >= now_utc - PROBE_COUNTS_MAX_OBSERVATION_LAG
+    coverage = {
+        name: fresh_enough and covers_from is not None and covers_from <= cutoff
+        for name, cutoff in windows.items()
+    }
+    dataset_gaps: dict[str, set[str]] = {
+        dataset_id: {
+            name
+            for name, cutoff in windows.items()
+            if any(datetime.fromisoformat(iso) >= cutoff for iso in unattributed.get(dataset_id, ()))
+        }
+        for dataset_id in probes
+    }
+    # The flag must agree with the per-dataset nulls: any unattributed gap in a
+    # window makes that window incomplete, not just that dataset's count.
+    complete = {
+        name: coverage[name] and not any(name in gaps for gaps in dataset_gaps.values())
+        for name in windows
+    }
     counts: dict[str, dict[str, int | None]] = {}
+    ledger_unattributed: dict[str, list[str]] = {}
     for dataset_id in sorted(probes):
-        unknown = unattributed.get(dataset_id, set())
+        gaps = dataset_gaps[dataset_id]
         counts[dataset_id] = {
-            name: None if name in unknown else len(probes[dataset_id][name])
+            name: None
+            if name in gaps or not coverage[name]
+            else sum(1 for iso in probes[dataset_id] if datetime.fromisoformat(iso) >= windows[name])
             for name in ("d1", "d14")
         }
+        if unattributed.get(dataset_id):
+            ledger_unattributed[dataset_id] = sorted(unattributed[dataset_id])
     return {
         "schema": PROBE_COUNTS_SCHEMA,
-        "generated_at": now.astimezone(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
+        "generated_at": now_utc.replace(microsecond=0).isoformat().replace("+00:00", "Z"),
         "window_days": PROBE_COUNTS_WINDOW_DAYS,
         "counts": counts,
+        "window_complete": complete,
+        "ledger": {
+            "covers_from": covers_from.isoformat() if covers_from is not None else None,
+            "covers_to": covers_to.isoformat() if covers_to is not None else None,
+            "complete": complete,
+            "probes": {
+                dataset_id: sorted(values) for dataset_id, values in sorted(probes.items()) if values
+            },
+            "unattributed": ledger_unattributed,
+        },
     }
 
 
@@ -400,6 +517,7 @@ def compact_upserted_history(
     retention_days: int,
     archives_dir: Path,
     now: datetime,
+    probe_counts_path: Path | None = None,
 ) -> tuple[dict[str, Any], int, int, int, dict[str, Any]]:
     """Compact an upserted history without retaining its raw rows in memory."""
     cutoff = now - timedelta(days=retention_days)
@@ -538,7 +656,9 @@ def compact_upserted_history(
                 except OSError:
                     pass
                 raise
-            probe_counts = probe_counts_document(database, now=now)
+            probe_counts = probe_counts_document(
+                database, now=now, prior=read_probe_ledger(probe_counts_path)
+            )
             return document, retained, expired_count, archived_count, probe_counts
         finally:
             database.close()
@@ -599,7 +719,7 @@ def _mean_summary(values: list[int | float]) -> dict[str, Any]:
 EVIDENCE_FIELDS = (
     "observed_at", "cycle", "status", "freshness_signal", "last_modified",
     "content_date", "record_count", "latency_ms", "probe_outcome", "message",
-    "shape_hash", "column_count", "anomaly_detected",
+    "shape_hash", "column_count", "anomaly_detected", "probed_at",
 )
 
 
@@ -861,6 +981,7 @@ def main() -> None:
                 retention_days=args.retention_days,
                 archives_dir=args.archives_dir,
                 now=now,
+                probe_counts_path=args.probe_counts,
             )
             atomic_write(
                 args.daily,
