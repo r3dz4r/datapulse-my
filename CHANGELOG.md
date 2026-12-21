@@ -14,6 +14,15 @@ consumers kept resolving a superseded entry. Publishing above `3.4.6` is the onl
 registry provides. All earlier releases remain tagged and published; only the numbering continues
 from this point.
 
+## [3.73.2](https://github.com/r3dz4r/datapulse-my/compare/v3.73.1...v3.73.2) (2026-12-21)
+
+
+### Bug Fixes
+
+* **health:** bound probe evidence to the trend window, track covers_to, align completeness flags ([fb78263](https://github.com/r3dz4r/datapulse-my/commit/fb782634487791acf3247cce4b0c66689a20a8d0))
+* **health:** durable 14-day probe ledger and probe-evidence reliability grading ([7c92e64](https://github.com/r3dz4r/datapulse-my/commit/7c92e643622274364dbbf94516841f9cb9c8d927))
+* **health:** durable probe ledger and probe-evidence grading ([e8102e2](https://github.com/r3dz4r/datapulse-my/commit/e8102e2cb7116708166d930ff722c0085d550edc))
+
 ## [3.73.1](https://github.com/r3dz4r/datapulse-my/compare/v3.73.0...v3.73.1) (2026-12-21)
 
 
