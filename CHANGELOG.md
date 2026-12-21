@@ -14,6 +14,15 @@ consumers kept resolving a superseded entry. Publishing above `3.4.6` is the onl
 registry provides. All earlier releases remain tagged and published; only the numbering continues
 from this point.
 
+## [3.73.1](https://github.com/r3dz4r/datapulse-my/compare/v3.73.0...v3.73.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **health:** apply strict realtime validation only with realtime evidence; keep Last-Modified fallback ([3aca73a](https://github.com/r3dz4r/datapulse-my/commit/3aca73ae321f0033caa14438844f51f6e1bac0ce))
+* **health:** validate GTFS realtime clocks against response time ([6f725cd](https://github.com/r3dz4r/datapulse-my/commit/6f725cde08c4bbedeca6f07bdb3b254696c55735))
+* **health:** validate realtime feed clocks against response time with exact boundaries ([880990d](https://github.com/r3dz4r/datapulse-my/commit/880990d792d060edbd899a90ad44bb354e515dce))
+
 ## [3.73.0](https://github.com/r3dz4r/datapulse-my/compare/v3.72.6...v3.73.0) (2026-12-19)
 
 
