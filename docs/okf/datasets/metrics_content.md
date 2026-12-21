@@ -8,7 +8,7 @@ sources:
   - {"id": "jdn","resource": "https://api.data.gov.my/data-catalogue?id=metrics_content","title": "National Digital Department and Ministry of Digital"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-09T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-12-19T13:20:41Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-20T14:05:42Z"}
 status: "stable"
 datapulse:licence: "Open Government Licence (Malaysia)"
 datapulse:attribution: "Jabatan Digital Negara, Ministry of Digital"
