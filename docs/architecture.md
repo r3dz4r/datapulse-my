@@ -64,7 +64,7 @@ unreliable-publishing, and reliability-summary MCP tools and resources. Reliabil
 measures publish timeliness, not uptime.
 `gen_drift.py` then publishes structural and record-count evidence to
 `health/drift.json`.
-`gen_reconciliation.py` then applies reviewed seed → exact canonical URL → guarded exact semantic title precedence and publishes `health/reconciliation.json`; differences require human review and are not proof either source is wrong.
+`gen_reconciliation.py` then applies reviewed seed → exact canonical URL with an established series identity (resource/table/series id plus matching measure, unit and granularity) → guarded exact semantic title precedence and publishes `health/reconciliation.json`; differences require human review and are not proof either source is wrong.
 
 ## Generation profiles
 
