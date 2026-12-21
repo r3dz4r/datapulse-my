@@ -29,6 +29,8 @@ def _row(dataset_id: str, day: int, staleness: int, **extra: object) -> dict:
         "status": extra.pop("status", "fresh"),
         "probe_outcome": "success",
         "content_date": f"2026-08-{content_day:02d}T12:00:00Z",
+        # Each fixture day is its own probe unless a test overrides probed_at.
+        "probed_at": f"2026-08-{observed_day:02d}T11:59:00Z",
         **extra,
     }
 
@@ -254,3 +256,96 @@ def test_cli_writes_complete_artifact_and_skips_malformed_lines(tmp_path: Path) 
     second = subprocess.run(completed.args, capture_output=True, text=True, check=False)
     assert second.returncode == 0, second.stderr
     assert destination.read_bytes() == first
+
+
+def _grade_manifest() -> dict:
+    return {"datasets": [{"id": "x", "name": "X", "refresh_frequency": "daily"}]}
+
+
+def test_one_repeated_probe_is_not_reliability_evidence(tmp_path: Path) -> None:
+    """Five snapshot days all carrying one old probe: trend yes, grade no."""
+    rows = [
+        _row("x", day, 1, probed_at="2026-08-10T01:00:00Z") for day in range(5)
+    ]
+    result = MODULE.generate(
+        _grade_manifest(), _history(tmp_path, rows), MODULE.parse_time("2026-08-14T12:00:00Z")
+    )
+    row = result["datasets"][0]
+    assert row["trend_sample_days"] == 5
+    assert row["trend"] == "stable"
+    assert row["distinct_probe_days"] == 1
+    assert row["last_probed_at"] == "2026-08-10T01:00:00Z"
+    assert row["reliability_grade"] == "insufficient_data"
+    assert row["publish_on_time_pct"] is None
+    assert row["reliability_sample_days"] == 0
+
+
+def test_three_genuine_probes_support_a_grade(tmp_path: Path) -> None:
+    rows = [_row("x", day, 1) for day in range(3)]
+    result = MODULE.generate(
+        _grade_manifest(), _history(tmp_path, rows), MODULE.parse_time("2026-08-12T12:00:00Z")
+    )
+    row = result["datasets"][0]
+    assert row["distinct_probe_days"] == 3
+    assert row["last_probed_at"] == "2026-08-12T11:59:00Z"
+    assert row["publish_on_time_pct"] == 100.0
+    assert row["reliability_grade"] == "A"
+    assert row["reliability_sample_days"] == 3
+
+
+def test_two_probe_days_are_below_the_threshold(tmp_path: Path) -> None:
+    rows = [
+        _row("x", 0, 1),
+        _row("x", 1, 1),
+        _row("x", 2, 1, probed_at="2026-08-11T11:59:00Z"),
+        _row("x", 3, 1, probed_at="2026-08-11T11:59:00Z"),
+    ]
+    result = MODULE.generate(
+        _grade_manifest(), _history(tmp_path, rows), MODULE.parse_time("2026-08-13T12:00:00Z")
+    )
+    row = result["datasets"][0]
+    assert row["distinct_probe_days"] == 2
+    assert row["reliability_grade"] == "insufficient_data"
+    assert row["publish_on_time_pct"] is None
+    assert row["trend_sample_days"] == 4
+
+
+def test_missing_probed_at_is_reported_not_graded(tmp_path: Path) -> None:
+    rows = []
+    for day in range(4):
+        row = _row("x", day, 1)
+        del row["probed_at"]
+        rows.append(row)
+    result = MODULE.generate(
+        _grade_manifest(), _history(tmp_path, rows), MODULE.parse_time("2026-08-13T12:00:00Z")
+    )
+    row = result["datasets"][0]
+    assert row["trend"] == "stable"
+    assert row["distinct_probe_days"] == 0
+    assert row["last_probed_at"] is None
+    assert row["probed_at_missing_days"] == 4
+    assert row["reliability_grade"] == "insufficient_data"
+    assert row["publish_on_time_pct"] is None
+
+
+def test_compacted_daily_evidence_retains_probed_at(tmp_path: Path) -> None:
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import gen_health_history
+
+    kept = gen_health_history.evidence_row(_row("x", 0, 1))
+    assert kept["probed_at"] == "2026-08-10T11:59:00Z"
+
+    aggregates = [
+        _daily_evaluable("x", day, 1, probed_at=f"2026-08-{10 + day:02d}T11:59:00Z")
+        for day in range(3)
+    ]
+    history = _history(tmp_path, [])
+    daily = _daily(tmp_path, aggregates)
+    result = MODULE.generate(
+        _grade_manifest(), history, MODULE.parse_time("2026-08-12T12:00:00Z"), daily
+    )
+    row = result["datasets"][0]
+    assert row["distinct_probe_days"] == 3
+    assert row["last_probed_at"] == "2026-08-12T11:59:00Z"
+    assert row["reliability_grade"] == "A"
+    assert result["methodology"]["reliability_minimum_distinct_probe_days"] == 3
