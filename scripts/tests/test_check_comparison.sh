@@ -217,7 +217,7 @@ for arg in "$@"; do
     *probe_gtfs.py)
       now="$(date -u +%s)"
       ts=$(( now - GTFS_AGE_SECONDS ))
-      printf '{"dataset_id":"gtfs_realtime_mybas_ipoh","url":"https://example.invalid/rt.pb","request_url":"https://example.invalid/rt.pb","access_method":"direct curl","http_status":200,"content_length":1200,"status":"fresh","message":"HTTP 200; valid GTFS realtime protobuf (22 vehicles)","vehicle_count":22,"record_count":22,"header_timestamp":%s,"newest_vehicle_timestamp":%s,"content_freshness_date":"2000-01-01","shape_basis":"untyped"}\n' "$ts" "$ts"
+      printf '{"dataset_id":"gtfs_realtime_mybas_ipoh","url":"https://example.invalid/rt.pb","request_url":"https://example.invalid/rt.pb","access_method":"direct curl","http_status":200,"content_length":1200,"status":"fresh","message":"HTTP 200; valid GTFS realtime protobuf (22 vehicles)","vehicle_count":22,"record_count":22,"header_timestamp":%s,"newest_vehicle_timestamp":%s,"response_timestamp":%s,"realtime_timestamp":%s,"realtime_timestamp_source":"header","rejected_timestamp_count":0,"content_freshness_date":"2000-01-01","shape_basis":"untyped"}\n' "$ts" "$ts" "$now" "$ts"
       exit 0
       ;;
   esac
@@ -258,6 +258,103 @@ jq -e '
   and .datasets[0].staleness_status == "stale"
   and .datasets[0].staleness_days > 0.0009
 ' "$fixture_dir/realtime-stale-output.json" >/dev/null
+
+
+# Exact realtime boundaries and clock validation, using a fixed checked_at and
+# a stub probe that emits caller-supplied clocks.
+rt_checked="2026-06-01T12:00:00Z"
+rt_checked_epoch="$(date -u -d "$rt_checked" +%s)"
+cat > "$fixture_dir/realtime-bin/python3" <<'SH'
+#!/usr/bin/env bash
+set -euo pipefail
+for arg in "$@"; do
+  case "$arg" in
+    *probe_gtfs.py)
+      printf '%s\n' "$RT_PROBE_JSON"
+      exit 0
+      ;;
+  esac
+done
+exec "$REAL_PYTHON3" "$@"
+SH
+rt_case() { # name freq response_ts realtime_ts
+  local name="$1" freq="$2" resp="$3" rt="$4" dir="$fixture_dir/rt-$1" json
+  mkdir "$dir"
+  printf '{"datasets":[{"id":"gtfs_realtime_mybas_ipoh","url":"https://example.invalid/rt.pb","refresh_frequency":"%s","namespace":"test"}]}\n' "$freq" > "$dir/manifest.json"
+  json="$(jq -nc --argjson resp "$resp" --argjson rt "$rt" '{dataset_id:"gtfs_realtime_mybas_ipoh",url:"https://example.invalid/rt.pb",request_url:"https://example.invalid/rt.pb",access_method:"direct curl",http_status:200,content_length:1200,status:"fresh",message:"HTTP 200; valid GTFS realtime protobuf (22 vehicles)",vehicle_count:22,record_count:22,header_timestamp:$rt,newest_vehicle_timestamp:$rt,response_timestamp:$resp,realtime_timestamp:$rt,realtime_timestamp_source:"header",rejected_timestamp_count:0,content_freshness_date:"2000-01-01",shape_basis:"untyped"}')"
+  (
+    cd "$dir"
+    PATH="$fixture_dir/realtime-bin:$PATH" REAL_PYTHON3="$real_python3" RT_PROBE_JSON="$json" \
+      DATAPULSE_CHECKED_AT="$rt_checked" bash "$repo_root/scripts/check.sh" manifest.json
+  ) > "$dir/out.json"
+}
+rt_expect() { # name expected_status
+  jq -e --arg s "$2" '.datasets[0].staleness_status == $s' "$fixture_dir/rt-$1/out.json" >/dev/null \
+    || { printf 'realtime case %s: expected %s, got %s\n' "$1" "$2" "$(jq -c '.datasets[0] | [.staleness_status, .staleness_days]' "$fixture_dir/rt-$1/out.json")" >&2; exit 1; }
+}
+rt_case b45 "30 seconds" "$rt_checked_epoch" "$((rt_checked_epoch - 45))"; rt_expect b45 fresh
+rt_case b46 "30 seconds" "$rt_checked_epoch" "$((rt_checked_epoch - 46))"; rt_expect b46 aging
+rt_case b90 "30 seconds" "$rt_checked_epoch" "$((rt_checked_epoch - 90))"; rt_expect b90 aging
+rt_case b91 "30 seconds" "$rt_checked_epoch" "$((rt_checked_epoch - 91))"; rt_expect b91 stale
+rt_case h5400 hourly "$rt_checked_epoch" "$((rt_checked_epoch - 5400))"; rt_expect h5400 fresh
+rt_case h5401 hourly "$rt_checked_epoch" "$((rt_checked_epoch - 5401))"; rt_expect h5401 aging
+# A timestamp later than the response clock is rejected even though checked_at is later.
+rt_case future "30 seconds" "$((rt_checked_epoch - 100))" "$((rt_checked_epoch - 50))"
+rt_expect future unknown-freshness
+jq -e '.datasets[0].staleness_days == null' "$fixture_dir/rt-future/out.json" >/dev/null
+rt_case noresp "30 seconds" null "$((rt_checked_epoch - 10))"; rt_expect noresp unknown-freshness
+rt_case nosel "30 seconds" "$rt_checked_epoch" null; rt_expect nosel unknown-freshness
+rt_case zero "30 seconds" "$rt_checked_epoch" 0; rt_expect zero unknown-freshness
+
+# Non-realtime hourly / 30 second rows: only Last-Modified, no realtime evidence
+# field. The Last-Modified fallback must still apply and classify stale.
+lm_case() { # name freq
+  local name="$1" freq="$2" dir="$fixture_dir/rt-$1" json
+  mkdir "$dir"
+  printf '{"datasets":[{"id":"gtfs_realtime_mybas_ipoh","url":"https://example.invalid/rt.pb","refresh_frequency":"%s","namespace":"test"}]}\n' "$freq" > "$dir/manifest.json"
+  json='{"dataset_id":"gtfs_realtime_mybas_ipoh","url":"https://example.invalid/rt.pb","request_url":"https://example.invalid/rt.pb","access_method":"direct curl","http_status":200,"content_length":1200,"status":"fresh","message":"HTTP 200","last_modified":"2026-05-01T00:00:00Z"}'
+  (
+    cd "$dir"
+    PATH="$fixture_dir/realtime-bin:$PATH" REAL_PYTHON3="$real_python3" RT_PROBE_JSON="$json" \
+      DATAPULSE_CHECKED_AT="$rt_checked" bash "$repo_root/scripts/check.sh" manifest.json
+  ) > "$dir/out.json"
+}
+lm_case lmhourly hourly
+lm_case lm30 "30 seconds"
+for c in lmhourly lm30; do
+  jq -e '.datasets[0] | .staleness_status == "stale" and (.staleness_days | type) == "number" and .staleness_days >= 30' \
+    "$fixture_dir/rt-$c/out.json" >/dev/null \
+    || { printf 'Last-Modified fallback case %s failed: %s\n' "$c" "$(jq -c '.datasets[0]' "$fixture_dir/rt-$c/out.json")" >&2; exit 1; }
+done
+
+# Carried rows (--due, other tier): validated selection is preserved and aged
+# from the checked clock; a legacy row without validated fields fails closed.
+mkdir "$fixture_dir/rt-carry" "$fixture_dir/rt-carry/health"
+cat > "$fixture_dir/rt-carry/manifest.json" <<'JSON'
+{"datasets":[
+{"id":"gtfs_realtime_carry","url":"https://example.invalid/a.pb","refresh_frequency":"30 seconds","namespace":"test"},
+{"id":"gtfs_realtime_legacy","url":"https://example.invalid/b.pb","refresh_frequency":"30 seconds","namespace":"test"},
+{"id":"captured-daily","url":"https://example.invalid/c.json","refresh_frequency":"daily","namespace":"test"}]}
+JSON
+carry_rt=$((rt_checked_epoch - 60))
+jq -n --argjson rt "$carry_rt" --argjson resp "$((rt_checked_epoch - 20))" '{checked_at:"2026-06-01T11:00:00Z",datasets:[
+ {dataset_id:"gtfs_realtime_carry",status:"fresh",staleness_status:"fresh",response_timestamp:$resp,realtime_timestamp:$rt,realtime_timestamp_source:"header",header_timestamp:$rt,newest_vehicle_timestamp:$rt},
+ {dataset_id:"gtfs_realtime_legacy",status:"fresh",staleness_status:"fresh",header_timestamp:$rt,newest_vehicle_timestamp:$rt}]}' > "$fixture_dir/rt-carry/health/latest.json"
+(
+  cd "$fixture_dir/rt-carry"
+  PATH="$fixture_dir/bin:$PATH" DATAPULSE_CHECKED_AT="$rt_checked" \
+    bash "$repo_root/scripts/check.sh" --due --tier daily manifest.json
+) > "$fixture_dir/rt-carry/out.json"
+jq -e --argjson rt "$carry_rt" '
+  (.datasets[] | select(.dataset_id == "gtfs_realtime_carry")) as $c
+  | $c.realtime_timestamp == $rt
+  and $c.staleness_days == (60 / 86400)
+  and $c.staleness_status == "aging"
+' "$fixture_dir/rt-carry/out.json" >/dev/null
+jq -e '
+  (.datasets[] | select(.dataset_id == "gtfs_realtime_legacy"))
+  | .staleness_days == null and .staleness_status == "unknown-freshness"
+' "$fixture_dir/rt-carry/out.json" >/dev/null
 
 cat > "$fixture_dir/bad-manifest.json" <<'JSON'
 {"datasets":[{"id":"captured-daily","refresh_frequency":"fortnightly"}]}

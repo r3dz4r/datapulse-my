@@ -1807,12 +1807,17 @@ build_health_snapshot() {
       elif $frequency == "monthly" then 30
       elif $frequency == "quarterly" then 90
       elif $frequency == "annual" then 365
-      elif $frequency == "hourly" then 0.04
-      elif $frequency == "30 seconds" then 0.0003
+      elif $frequency == "hourly" then (1 / 24)
+      elif $frequency == "30 seconds" then (30 / 86400)
       elif $frequency | startswith("biennial") then 730
       elif $frequency | startswith("as-required") then null
       else null
       end;
+  # Parser-selected realtime_timestamp, valid only when positive and not later than
+  # the feed response clock. Batch checked_at never validates a feed timestamp.
+  def valid_realtime($ts; $resp):
+    if (($ts | type) == "number") and (($resp | type) == "number")
+       and $ts > 0 and $resp > 0 and $ts <= $resp then $ts else null end;
   def status_key($status):
     $status | gsub("-"; "_");
   def content_epoch($value):
@@ -1905,14 +1910,17 @@ build_health_snapshot() {
            end) as $content_freshness_age
       | (($entry.refresh_frequency // "" | ascii_downcase) as $freq
          | if ($freq == "30 seconds" or $freq == "hourly") then
-             ($probe.newest_vehicle_timestamp // null) as $newest_vehicle
-             | ($probe.header_timestamp // null) as $header_ts
-             | (if (($newest_vehicle | type) == "number") and ($newest_vehicle > 0) then $newest_vehicle
-                elif (($header_ts | type) == "number") and ($header_ts > 0) then $header_ts
-                else null end)
+             valid_realtime($probe.realtime_timestamp // null; $probe.response_timestamp // null)
            else null
            end) as $realtime_epoch
-      | (if $realtime_epoch != null then
+      | (($entry.refresh_frequency // "" | ascii_downcase) as $freq
+         | ($freq == "30 seconds" or $freq == "hourly")
+           and ([$probe.response_timestamp, $probe.realtime_timestamp,
+                 $probe.header_timestamp, $probe.newest_vehicle_timestamp]
+                | any(. != null))) as $is_realtime
+      | (if $is_realtime then
+           (if $realtime_epoch != null then (($checked_epoch - $realtime_epoch) / 86400) else null end)
+         elif $realtime_epoch != null then
            ([0, (($checked_epoch - $realtime_epoch) / 86400)] | max)
          else
            ([$last_modified_age, $content_freshness_age] | map(select(. != null)) | max // null)
@@ -1937,7 +1945,8 @@ build_health_snapshot() {
          end) as $within_tolerance
       | ([$probe.http_status, $probe.last_modified, $probe.content_freshness_date,
           $probe.first_record_timestamp, $probe.snapshot_chars, $probe.record_count,
-          $probe.timestamp, $probe.header_timestamp, $probe.newest_vehicle_timestamp]
+          $probe.timestamp, $probe.header_timestamp, $probe.newest_vehicle_timestamp,
+          $probe.response_timestamp, $probe.realtime_timestamp]
           | any(. != null)) as $probe_measured
       | (if $staleness_days != null and $cadence != null then
            if $staleness_days <= ($cadence * 1.5) then "fresh"
@@ -2051,6 +2060,10 @@ build_health_snapshot() {
           vehicle_count: ($probe.vehicle_count // null),
           header_timestamp: ($probe.header_timestamp // null),
           newest_vehicle_timestamp: ($probe.newest_vehicle_timestamp // null),
+          response_timestamp: ($probe.response_timestamp // null),
+          realtime_timestamp: ($probe.realtime_timestamp // null),
+          realtime_timestamp_source: ($probe.realtime_timestamp_source // null),
+          rejected_timestamp_count: ($probe.rejected_timestamp_count // null),
           expected_record_count: $expected_record_count,
           record_count_within_tolerance: $within_tolerance,
           staleness_days: $staleness_days,
@@ -2100,14 +2113,17 @@ build_health_snapshot() {
              end) as $carry_content_age
         | ((($entry.refresh_frequency // "" | ascii_downcase) as $freq
            | if ($freq == "30 seconds" or $freq == "hourly") then
-               ($carried.newest_vehicle_timestamp // null) as $newest_vehicle
-               | ($carried.header_timestamp // null) as $header_ts
-               | (if (($newest_vehicle | type) == "number") and ($newest_vehicle > 0) then $newest_vehicle
-                  elif (($header_ts | type) == "number") and ($header_ts > 0) then $header_ts
-                  else null end)
+               valid_realtime($carried.realtime_timestamp // null; $carried.response_timestamp // null)
              else null
              end)) as $carry_realtime_epoch
-        | (if $carry_realtime_epoch != null then
+        | (($entry.refresh_frequency // "" | ascii_downcase) as $freq
+           | ($freq == "30 seconds" or $freq == "hourly")
+             and ([$carried.response_timestamp, $carried.realtime_timestamp,
+                   $carried.header_timestamp, $carried.newest_vehicle_timestamp]
+                  | any(. != null))) as $carry_is_realtime
+        | (if $carry_is_realtime then
+             (if $carry_realtime_epoch != null then (($checked_epoch - $carry_realtime_epoch) / 86400) else null end)
+           elif $carry_realtime_epoch != null then
              ([0, (($checked_epoch - $carry_realtime_epoch) / 86400)] | max)
            else
              ([$carry_lm_age, $carry_content_age] | map(select(. != null)) | max // null)

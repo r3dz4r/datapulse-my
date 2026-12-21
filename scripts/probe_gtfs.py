@@ -148,25 +148,40 @@ def _archive_member_headers(archive: zipfile.ZipFile) -> list[tuple[str, str]]:
     return members
 
 
+def select_realtime_candidate(
+    header_timestamp: int,
+    vehicle_timestamps: list[int],
+    response_timestamp: int,
+) -> tuple[int, str | None, int]:
+    """Return (timestamp, source, rejected_count) for the newest valid candidate.
+
+    A candidate is valid when 0 < candidate <= response_timestamp. Header wins
+    only ties; a newer valid vehicle timestamp overrides it.
+    """
+    candidates = []
+    if header_timestamp:
+        candidates.append((header_timestamp, "header"))
+    candidates.extend((timestamp, "vehicle") for timestamp in vehicle_timestamps if timestamp)
+    valid = [c for c in candidates if 0 < c[0] <= response_timestamp]
+    rejected = len(candidates) - len(valid)
+    if not valid:
+        return 0, None, rejected
+    best = max(c[0] for c in valid)
+    source = "header" if (best, "header") in valid else "vehicle"
+    return best, source, rejected
+
+
 def select_realtime_timestamp(
     header_timestamp: int,
     vehicle_timestamps: list[int],
     *,
     now: datetime | None = None,
+    response_timestamp: int | None = None,
 ) -> int:
-    """Use the feed timestamp, falling back to the newest non-future vehicle."""
-    if header_timestamp:
-        return header_timestamp
-
-    current_timestamp = int((now or datetime.now(timezone.utc)).timestamp())
-    return max(
-        (
-            timestamp
-            for timestamp in vehicle_timestamps
-            if 0 < timestamp <= current_timestamp
-        ),
-        default=0,
-    )
+    """Newest header/vehicle timestamp that is positive and not after the response clock."""
+    if response_timestamp is None:
+        response_timestamp = int((now or datetime.now(timezone.utc)).timestamp())
+    return select_realtime_candidate(header_timestamp, vehicle_timestamps, response_timestamp)[0]
 
 
 def check_gtfs_static_dataset(
@@ -253,6 +268,8 @@ def check_gtfs_realtime_dataset(
     response = _curl(
         ["--output", "-", "--write-out", "%{http_code}", "--", url], timeout
     )
+    # Feed clock: captured when the payload is fully received, before parsing.
+    response_timestamp = int(datetime.now(timezone.utc).timestamp())
     if response.returncode != 0:
         return details | {
             "http_status": 0,
@@ -289,7 +306,9 @@ def check_gtfs_realtime_dataset(
     vehicle_count = sum(entity.HasField("vehicle") for entity in feed.entity)
     header_timestamp = feed.header.timestamp if feed.header.HasField("timestamp") else 0
     newest_vehicle_timestamp = max(vehicle_timestamps, default=0)
-    newest_timestamp = select_realtime_timestamp(header_timestamp, vehicle_timestamps)
+    newest_timestamp, timestamp_source, rejected_count = select_realtime_candidate(
+        header_timestamp, vehicle_timestamps, response_timestamp
+    )
     content_date = (
         datetime.fromtimestamp(newest_timestamp, tz=timezone.utc).date().isoformat()
         if newest_timestamp
@@ -302,6 +321,10 @@ def check_gtfs_realtime_dataset(
         "record_count": vehicle_count,
         "header_timestamp": header_timestamp or None,
         "newest_vehicle_timestamp": newest_vehicle_timestamp or None,
+        "response_timestamp": response_timestamp,
+        "realtime_timestamp": newest_timestamp or None,
+        "realtime_timestamp_source": timestamp_source,
+        "rejected_timestamp_count": rejected_count,
         "content_freshness_date": content_date,
     }
 
