@@ -151,8 +151,51 @@ def test_methodology_no_longer_claims_url_alone():
     assert "series_identity_rule" in methodology
 
 
-def test_committed_artifact_has_no_portal_only_discrepancy():
-    artifact = json.loads((ROOT / "health/reconciliation.json").read_text(encoding="utf-8"))
-    for group in artifact["groups"]:
-        if group["grouping_method"] == "exact_url" and "identity" in group:
-            assert group["identity"]["resource_basis"] != "generic_portal_url"
+def test_group_key_distinct_for_same_url_different_granularity():
+    url = "https://x.test/d.csv"
+    common = {"measure": "energy", "unit": "MW"}
+    rows = [decorated("a1", "A1", url, geo_coverage="Selangor", **common), decorated("a2", "A2", url, geo_coverage="Selangor", **common),
+            decorated("b1", "B1", url, geo_coverage="Johor", **common), decorated("b2", "B2", url, geo_coverage="Johor", **common)]
+    result = MODULE.generate({"datasets": rows}, snapshot(*(health(r["id"]) for r in rows)), seeds())
+    keys = [g["group_key"] for g in result["groups"]]
+    assert len(keys) == 2 and len(set(keys)) == 2
+    assert sorted(sorted(m["id"] for m in g["members"]) for g in result["groups"]) == [["a1", "a2"], ["b1", "b2"]]
+
+
+def test_group_key_digest_covers_every_field():
+    base = ("u", "url", "m", "unit", "g")
+    digests = {MODULE.group_key_digest(base)}
+    for i in range(len(base)):
+        digests.add(MODULE.group_key_digest(base[:i] + ("x",) + base[i + 1:]))
+    assert len(digests) == len(base) + 1
+
+
+def test_unrecognised_coverage_names_stay_distinct_on_one_table():
+    a = decorated("a", "A", PORTAL, table_id="t1", geo_coverage="Selangor")
+    b = decorated("b", "B", PORTAL, table_id="t1", geo_coverage="Johor")
+    assert MODULE.series_identity(a)["granularity"] != MODULE.series_identity(b)["granularity"]
+    result = MODULE.generate({"datasets": [a, b]}, snapshot(health("a", 10), health("b", 99)), seeds())
+    assert result["groups"] == []
+
+
+def test_national_aliases_still_agree():
+    a = decorated("a", "A", PORTAL, table_id="t1", geo_coverage="Malaysia")
+    b = decorated("b", "B", PORTAL, table_id="t1", granularity="national")
+    assert MODULE.series_identity(a)["granularity"] == MODULE.series_identity(b)["granularity"] == "national"
+
+
+def test_generated_output_for_worktree_manifest_has_sound_identity():
+    manifest = json.loads((ROOT / "datapulse.json").read_text(encoding="utf-8"))
+    health_doc = json.loads((ROOT / "health/latest.json").read_text(encoding="utf-8"))
+    seed_doc = json.loads((ROOT / "reconciliation_groups.json").read_text(encoding="utf-8"))
+    result = MODULE.generate(manifest, health_doc, seed_doc)
+    exact = [g for g in result["groups"] if g["grouping_method"] == "exact_url"]
+    assert exact
+    keys = [g["group_key"] for g in result["groups"]]
+    assert len(keys) == len(set(keys))
+    for group in exact:
+        assert group.get("identity"), group["group_key"]
+        assert group["identity"]["resource_basis"] != "generic_portal_url"
+    assert result["summary"]["by_verdict"]["discrepancy"] == 0
+    for group in result["groups"]:
+        assert not any(m["id"].startswith("st_") for m in group["members"])

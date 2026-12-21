@@ -91,7 +91,9 @@ def series_identity(entry: dict[str, Any]) -> dict[str, Any]:
     explicit = {f: str(entry[f]).strip() for f in RESOURCE_ID_FIELDS if str(entry.get(f) or "").strip()}
     concrete_url = bool(parsed and (RESOURCE_FILE.search(parsed.path) or RESOURCE_QUERY_KEYS & {k.casefold() for k, _ in parse_qsl(parsed.query)}))
     words = set(normalise_words(f"{entry.get('granularity', '')} {entry.get('geo_coverage', '')}").split())
-    granularity = " ".join(sorted({"national" if t == "malaysia" else t for t in GRANULARITY_TERMS if t in words}))
+    known = {"national" if t == "malaysia" else t for t in GRANULARITY_TERMS if t in words}
+    # Unrecognised coverage names (e.g. Selangor vs Johor) stay distinct rather than collapsing to "".
+    granularity = " ".join(sorted(known)) or normalise_words(f"{entry.get('granularity', '')} {entry.get('geo_coverage', '')}")
     measure, unit = _first_text(entry, ("measure", "metric")), _first_text(entry, ("unit", "units"))
     if explicit:
         resource, basis = "ids:" + json.dumps(explicit, sort_keys=True, separators=(",", ":")), "explicit_id"
@@ -108,6 +110,12 @@ def series_identity(entry: dict[str, Any]) -> dict[str, Any]:
 
 def identity_key(identity: dict[str, Any]) -> tuple[str, ...]:
     return (identity["url"], identity["resource"] or "", identity["measure"], identity["unit"], identity["granularity"])
+
+
+def group_key_digest(identity_tuple: tuple[str, ...]) -> str:
+    """Stable digest over the full identity tuple (url, resource, measure, unit, granularity)."""
+    payload = json.dumps(list(identity_tuple), ensure_ascii=True, separators=(",", ":"))
+    return hashlib.sha256(payload.encode()).hexdigest()[:16]
 
 
 def parse_date(value: Any) -> date | None:
@@ -195,10 +203,8 @@ def discover_groups(manifest: dict[str, Any], seeds: dict[str, Any]) -> list[dic
         member_ids = sorted(row["id"] for row in members)
         claimed.update(member_ids)
         identity = {k: v for k, v in identities[member_ids[0]].items() if k != "established"}
-        extras = () if key[1] == "url" and not any(key[2:4]) else key[1:]
-        digest_input = url if not extras else url + "|" + json.dumps(extras, ensure_ascii=True, separators=(",", ":"))
         groups.append({
-            "group_key": f"url:{hashlib.sha256(digest_input.encode()).hexdigest()[:16]}",
+            "group_key": f"url:{group_key_digest(key)}",
             "logical_name": min(members, key=lambda row: row["id"])["name"],
             "grouping_method": "exact_url", "relationship": "equivalent",
             "confidence": "high", "member_ids": member_ids,
