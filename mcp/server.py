@@ -2205,6 +2205,10 @@ RECEIPT_COVERAGE_SCHEMA = "datapulse/v1/receipt-coverage"
 # Machine-readable verify_dataset outcomes.
 RECEIPT_VERIFIED = "verified"
 RECEIPT_STATEMENT_SUPERSEDED = "receipt_statement_superseded"
+RECEIPT_STATEMENT_EQUAL_TIME = "receipt_statement_equal_time"
+RECEIPT_STATEMENT_REVERSED = "receipt_statement_reversed"
+RECEIPT_STATEMENT_IDENTITY_MISMATCH = "receipt_statement_identity_mismatch"
+RECEIPT_STATEMENT_CHRONOLOGY_UNAVAILABLE = "receipt_statement_chronology_unavailable"
 RECEIPT_VERIFICATION_FAILED = "verification_failed"
 RECEIPT_NOT_PUBLISHED = "receipt_not_published"
 RECEIPT_COVERAGE_UNAVAILABLE = "coverage_manifest_unavailable"
@@ -2240,6 +2244,77 @@ async def _load_receipt_coverage() -> dict[str, Any] | None:
         # Reasons are a closed vocabulary upstream; bound them anyway.
         "unsigned": {item["id"]: item["reason"][:64] for item in unsigned},
     }
+
+# Closed vocabulary for verify_dataset's observation_relation field.
+OBSERVATION_EXACT_MATCH = "exact_match"
+OBSERVATION_CURRENT_LATER = "current_later"
+OBSERVATION_EQUAL_TIME_CHANGE = "equal_time_change"
+OBSERVATION_REVERSED_TIMESTAMPS = "reversed_timestamps"
+OBSERVATION_DIFFERENT_DATASET = "different_dataset"
+OBSERVATION_UNAVAILABLE = "unavailable"
+
+
+def _parse_observation_time(value: Any) -> datetime | None:
+    """Parse a timezone-aware ISO-8601 observation timestamp, else ``None``."""
+    if not isinstance(value, str) or not value:
+        return None
+    text = value[:-1] + "+00:00" if value[-1] in "Zz" else value
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        return None
+    return parsed
+
+
+def _signed_statement_identity_matches(
+    dataset_id: str, published: dict[str, Any], published_evidence: dict[str, Any]
+) -> bool:
+    """True when the signed statement names the requested dataset everywhere it names one."""
+    if published_evidence.get("dataset_id") != dataset_id:
+        return False
+    if "subject" in published:
+        subjects = published["subject"]
+        if not isinstance(subjects, list) or not subjects:
+            return False
+        expected = f"data/{dataset_id}.receipt.evidence.json"
+        for subject in subjects:
+            if not isinstance(subject, dict):
+                return False
+            if "name" in subject and subject["name"] != expected:
+                return False
+    return True
+
+
+def _classify_observation_relation(
+    dataset_id: str,
+    published: dict[str, Any],
+    published_evidence: dict[str, Any],
+    current_evidence: dict[str, Any],
+    *,
+    statement_bytes_match: bool,
+) -> str:
+    """Relate a readable signed statement to the current generated one.
+
+    Pure content comparison; it says nothing about the signature. Only
+    ``current_later`` licenses a "superseded" claim.
+    """
+    if not _signed_statement_identity_matches(dataset_id, published, published_evidence):
+        return OBSERVATION_DIFFERENT_DATASET
+    if statement_bytes_match and receipt_statement_bytes(published_evidence) == receipt_statement_bytes(
+        current_evidence
+    ):
+        return OBSERVATION_EXACT_MATCH
+    signed_time = _parse_observation_time(published_evidence.get("last_checked"))
+    current_time = _parse_observation_time(current_evidence.get("last_checked"))
+    if signed_time is None or current_time is None:
+        return OBSERVATION_UNAVAILABLE
+    if current_time == signed_time:
+        return OBSERVATION_EQUAL_TIME_CHANGE
+    if current_time < signed_time:
+        return OBSERVATION_REVERSED_TIMESTAMPS
+    return OBSERVATION_CURRENT_LATER
 
 
 def _verify_sigstore_receipt(
@@ -2320,6 +2395,9 @@ async def verify_dataset(
     provenance_artifact_url: str | None = f"{DATA_BASE}/data/{dataset_id}.receipt.evidence.json"
     verifier_output = ""
     signed = False
+    signed_digest: str | None = None
+    observation_relation = OBSERVATION_UNAVAILABLE
+    statement_bytes_match = False
 
     # The coverage manifest says which receipts this publication carries, so an
     # absent receipt is reported as absent instead of as a failed signature.
@@ -2397,6 +2475,15 @@ async def verify_dataset(
                 published_evidence = published["predicate"].get("health")
                 if not isinstance(published_evidence, dict):
                     raise BundleError("published statement lacks evidence")
+                signed_digest = f"sha256:{hashlib.sha256(receipt_statement_bytes(published_evidence)).hexdigest()}"
+                statement_bytes_match = receipt_statement_bytes(statement) == published_statement
+                observation_relation = _classify_observation_relation(
+                    dataset_id,
+                    published,
+                    published_evidence,
+                    canonical_evidence,
+                    statement_bytes_match=statement_bytes_match,
+                )
             except (json.JSONDecodeError, UnicodeDecodeError, BundleError) as exc:
                 verifier_output = f"receipt verification failed closed: {exc.__class__.__name__}"
                 message = (
@@ -2425,17 +2512,41 @@ async def verify_dataset(
                 else:
                     signed = signed is True
                     if signed:
-                        if receipt_statement_bytes(statement) != published_statement:
-                            code = RECEIPT_STATEMENT_SUPERSEDED
-                            message = (
-                                "The signature is valid over a statement that has since been "
-                                "superseded by a newer observation."
-                            )
-                        else:
+                        if observation_relation == OBSERVATION_EXACT_MATCH:
                             code = RECEIPT_VERIFIED
                             message = (
                                 "The published receipt binds the canonical per-dataset statement and its "
                                 "Sigstore signature verified for the expected identity and issuer."
+                            )
+                        elif observation_relation == OBSERVATION_CURRENT_LATER:
+                            code = RECEIPT_STATEMENT_SUPERSEDED
+                            message = (
+                                "The signature is valid over a statement that has since been "
+                                "superseded by a strictly later observation of the same dataset."
+                            )
+                        elif observation_relation == OBSERVATION_EQUAL_TIME_CHANGE:
+                            code = RECEIPT_STATEMENT_EQUAL_TIME
+                            message = (
+                                "The signature is valid, but the current evidence differs from the signed "
+                                "statement at the same observation time; this is not a newer observation."
+                            )
+                        elif observation_relation == OBSERVATION_REVERSED_TIMESTAMPS:
+                            code = RECEIPT_STATEMENT_REVERSED
+                            message = (
+                                "The signature is valid, but the current observation is earlier than the "
+                                "signed one; the signed statement is not superseded."
+                            )
+                        elif observation_relation == OBSERVATION_DIFFERENT_DATASET:
+                            code = RECEIPT_STATEMENT_IDENTITY_MISMATCH
+                            message = (
+                                "The signature is valid, but the signed statement names a different "
+                                "dataset than the one requested; it is not a receipt for this dataset."
+                            )
+                        else:
+                            code = RECEIPT_STATEMENT_CHRONOLOGY_UNAVAILABLE
+                            message = (
+                                "The signature is valid, but the current and signed observation times "
+                                "cannot both be read, so no chronology between them is claimed."
                             )
                     elif verifier_output == _COSIGN_UNAVAILABLE_OUTPUT:
                         code = RECEIPT_VERIFIER_UNAVAILABLE
@@ -2473,6 +2584,16 @@ async def verify_dataset(
         "evidence": _project_evidence(health_row, EVIDENCE_FIELDS),
         "receipt_digest": receipt_digest,
         "signed": signed,
+        "signature_valid": signed,
+        "current_row_match": bool(
+            signed
+            and statement_bytes_match
+            and observation_relation == OBSERVATION_EXACT_MATCH
+            and signed_digest == receipt_digest
+        ),
+        "signed_digest": signed_digest,
+        "current_digest": receipt_digest,
+        "observation_relation": observation_relation,
         # Always present, independent of include_proof_steps, which governs
         # only the verbose verifier_output diagnostics below.
         "reason": {"code": code, "message": message},
