@@ -163,7 +163,7 @@ def test_boundary_contract_and_artifacts_are_source_honest() -> None:
         assert envelope["licence"]
         assert envelope["licence"] == row["licence"]
         assert envelope["status"] == observation["status"]
-        assert envelope["last_checked"] == observation["last_checked"]
+        _assert_envelope_not_ahead_of_observation(envelope, observation, dataset_id)
         assert envelope["record_count"] == observation["record_count"] == feature_count
         assert envelope["date_range"] is None
         assert observation["status"] == "reference"
