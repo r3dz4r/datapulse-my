@@ -14,6 +14,16 @@ consumers kept resolving a superseded entry. Publishing above `3.4.6` is the onl
 registry provides. All earlier releases remain tagged and published; only the numbering continues
 from this point.
 
+## [3.73.3](https://github.com/r3dz4r/datapulse-my/compare/v3.73.2...v3.73.3) (2026-12-21)
+
+
+### Bug Fixes
+
+* **reconciliation:** keep place qualifier alongside granularity terms; strengthen group_key collision test ([119fc85](https://github.com/r3dz4r/datapulse-my/commit/119fc8526a74622d0ea93378b08bf2dcf58c2de1))
+* **reconciliation:** require explicit series identity, not URL alone ([cd0b55b](https://github.com/r3dz4r/datapulse-my/commit/cd0b55bdc7af38a5c4a8e8403ebfc6be9389aaf0))
+* **reconciliation:** require explicit series identity, not URL alone ([fcbb171](https://github.com/r3dz4r/datapulse-my/commit/fcbb171ec8785ae8646f1f9873aefcd3af0fdc90))
+* **reconciliation:** unique group keys, raw coverage granularity, real artifact test ([95b16c3](https://github.com/r3dz4r/datapulse-my/commit/95b16c38dab7d7f33d8c27a4bdd2e42ea58a450a))
+
 ## [3.73.2](https://github.com/r3dz4r/datapulse-my/compare/v3.73.1...v3.73.2) (2026-12-21)
 
 
