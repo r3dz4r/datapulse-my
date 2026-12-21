@@ -97,3 +97,62 @@ def test_cli_writes_complete_artifact(tmp_path: Path):
     assert payload["schema"] == "datapulse/v1/dataset-reconciliation"
     assert payload["generated_at"] == "2026-08-15T00:00:00Z"
     assert payload["summary"]["groups_total"] == 1
+
+
+PORTAL = "https://portal.example.test/statistics"
+
+
+def decorated(dataset_id, name, url, **extra):
+    return {**entry(dataset_id, name, url), **extra}
+
+
+def test_series_identity_generic_portal_url_is_not_established():
+    assert MODULE.series_identity(entry("a", "A", PORTAL))["established"] is False
+    assert MODULE.series_identity(entry("a", "A", "https://x.test/d.csv"))["established"] is True
+    assert MODULE.series_identity(decorated("a", "A", PORTAL, table_id="t1"))["established"] is True
+
+
+def test_shared_portal_url_with_distinct_series_is_excluded():
+    manifest = {"datasets": [decorated("alpha", "Installed Capacity", PORTAL), decorated("beta", "Maximum Demand", PORTAL)]}
+    result = MODULE.generate(manifest, snapshot(health("alpha", 10), health("beta", 99)), seeds())
+    assert result["groups"] == []
+    assert result["summary"]["by_verdict"]["discrepancy"] == 0
+    assert result["summary"]["datasets_single_source"] == 2
+
+
+def test_distinct_tables_on_one_url_do_not_group():
+    for field_a, field_b in (
+        ({"table_id": "t1"}, {"table_id": "t2"}),
+        ({"measure": "capacity", "unit": "MW"}, {"measure": "demand", "unit": "MW"}),
+        ({"measure": "energy", "unit": "MW"}, {"measure": "energy", "unit": "GWh"}),
+        ({"geo_coverage": "Malaysia (national)"}, {"geo_coverage": "Selangor state"}),
+    ):
+        manifest = {"datasets": [decorated("alpha", "A", PORTAL if "table_id" in field_a else "https://x.test/d.csv", **field_a), decorated("beta", "B", PORTAL if "table_id" in field_b else "https://x.test/d.csv", **field_b)]}
+        result = MODULE.generate(manifest, snapshot(health("alpha", 10), health("beta", 99)), seeds())
+        assert result["groups"] == [], (field_a, field_b)
+
+
+def test_genuine_mirrors_with_matching_identity_form_one_agreeing_group():
+    common = {"table_id": "t1", "measure": "capacity", "unit": "MW", "geo_coverage": "Malaysia (national)"}
+    manifest = {"datasets": [decorated("beta", "Mirror B", PORTAL + "/", source="Other", **common), decorated("alpha", "Mirror A", PORTAL, **common)]}
+    result = MODULE.generate(manifest, snapshot(health("alpha", 100), health("beta", 100)), seeds())
+    assert result["summary"]["groups_total"] == 1
+    group = result["groups"][0]
+    assert group["verdict"] == "agree"
+    assert group["confidence"] == "high"
+    assert group["tolerances"]["record_count_tolerance_pct"] == 0.0
+    assert group["identity"]["resource_basis"] == "explicit_id"
+    assert [row["id"] for row in group["members"]] == ["alpha", "beta"]
+
+
+def test_methodology_no_longer_claims_url_alone():
+    methodology = MODULE.generate({"datasets": []}, snapshot(), seeds())["methodology"]
+    assert "exact_canonical_url" not in methodology["identity_precedence"]
+    assert "series_identity_rule" in methodology
+
+
+def test_committed_artifact_has_no_portal_only_discrepancy():
+    artifact = json.loads((ROOT / "health/reconciliation.json").read_text(encoding="utf-8"))
+    for group in artifact["groups"]:
+        if group["grouping_method"] == "exact_url" and "identity" in group:
+            assert group["identity"]["resource_basis"] != "generic_portal_url"

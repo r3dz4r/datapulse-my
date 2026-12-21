@@ -71,6 +71,44 @@ def granularity_signature(entry: dict[str, Any]) -> tuple[str, ...]:
     words = set(normalise_words(f"{entry.get('id', '')} {entry.get('name', '')}").split())
     return tuple(term for term in GRANULARITY_TERMS if term in words)
 
+RESOURCE_ID_FIELDS = ("resource_id", "table_id", "series_code")
+RESOURCE_FILE = re.compile(r"\.(?:csv|tsv|json|jsonl|parquet|xlsx?|xml|zip|geojson)$", re.I)
+RESOURCE_QUERY_KEYS = {"id", "resource_id", "table_id", "table", "dataset", "dataset_id", "series"}
+
+
+def _first_text(entry: dict[str, Any], fields: tuple[str, ...]) -> str:
+    for field in fields:
+        value = normalise_words(entry.get(field))
+        if value:
+            return value
+    return ""
+
+
+def series_identity(entry: dict[str, Any]) -> dict[str, Any]:
+    """Resolve explicit series identity; a generic portal URL never identifies a series."""
+    url = canonical_url(entry.get("url"))
+    parsed = urlsplit(url) if url else None
+    explicit = {f: str(entry[f]).strip() for f in RESOURCE_ID_FIELDS if str(entry.get(f) or "").strip()}
+    concrete_url = bool(parsed and (RESOURCE_FILE.search(parsed.path) or RESOURCE_QUERY_KEYS & {k.casefold() for k, _ in parse_qsl(parsed.query)}))
+    words = set(normalise_words(f"{entry.get('granularity', '')} {entry.get('geo_coverage', '')}").split())
+    granularity = " ".join(sorted({"national" if t == "malaysia" else t for t in GRANULARITY_TERMS if t in words}))
+    measure, unit = _first_text(entry, ("measure", "metric")), _first_text(entry, ("unit", "units"))
+    if explicit:
+        resource, basis = "ids:" + json.dumps(explicit, sort_keys=True, separators=(",", ":")), "explicit_id"
+    elif concrete_url:
+        resource, basis = "url", "concrete_resource_url"
+    else:
+        resource, basis = None, "generic_portal_url"
+    return {
+        "url": url, "resource": resource, "resource_basis": basis, "explicit_ids": explicit,
+        "measure": measure, "unit": unit, "granularity": granularity,
+        "established": resource is not None and bool(url),
+    }
+
+
+def identity_key(identity: dict[str, Any]) -> tuple[str, ...]:
+    return (identity["url"], identity["resource"] or "", identity["measure"], identity["unit"], identity["granularity"])
+
 
 def parse_date(value: Any) -> date | None:
     if not isinstance(value, str) or not value.strip():
@@ -141,23 +179,33 @@ def discover_groups(manifest: dict[str, Any], seeds: dict[str, Any]) -> list[dic
         }
         for group in seed_groups
     ]
-    by_url: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    by_identity: dict[tuple[str, ...], list[dict[str, Any]]] = defaultdict(list)
+    identities: dict[str, dict[str, Any]] = {}
     for entry in entries:
-        if entry["id"] not in claimed and (url := canonical_url(entry.get("url"))):
-            by_url[url].append(entry)
-    for url, members in sorted(by_url.items()):
+        if entry["id"] in claimed:
+            continue
+        identity = series_identity(entry)
+        identities[entry["id"]] = identity
+        if identity["established"]:
+            by_identity[identity_key(identity)].append(entry)
+    for key, members in sorted(by_identity.items()):
         if len(members) < 2:
             continue
+        url = key[0]
         member_ids = sorted(row["id"] for row in members)
         claimed.update(member_ids)
+        identity = {k: v for k, v in identities[member_ids[0]].items() if k != "established"}
+        extras = () if key[1] == "url" and not any(key[2:4]) else key[1:]
+        digest_input = url if not extras else url + "|" + json.dumps(extras, ensure_ascii=True, separators=(",", ":"))
         groups.append({
-            "group_key": f"url:{hashlib.sha256(url.encode()).hexdigest()[:16]}",
+            "group_key": f"url:{hashlib.sha256(digest_input.encode()).hexdigest()[:16]}",
             "logical_name": min(members, key=lambda row: row["id"])["name"],
             "grouping_method": "exact_url", "relationship": "equivalent",
             "confidence": "high", "member_ids": member_ids,
             "record_count_policy": "strict", "record_count_tolerance_pct": 0.0,
             "content_date_tolerance_days": 0,
-            "rationale": f"members publish the same canonical URL: {url}",
+            "identity": identity,
+            "rationale": f"members share canonical URL {url} and an established series identity ({identity['resource_basis']}) with no measure, unit, or granularity conflict",
         })
     by_name: dict[tuple[str, str, str, tuple[str, ...]], list[dict[str, Any]]] = defaultdict(list)
     for entry in entries:
@@ -256,6 +304,7 @@ def materialise_group(group: dict[str, Any], by_id: dict[str, dict[str, Any]], h
         "confidence": group["confidence"], "verdict": verdict,
         "requires_human_review": verdict == "discrepancy",
         "reason": reason, "rationale": group["rationale"],
+        **({"identity": group["identity"]} if "identity" in group else {}),
         "tolerances": {"record_count_policy": group["record_count_policy"], "record_count_tolerance_pct": group["record_count_tolerance_pct"], "content_date_tolerance_days": group["content_date_tolerance_days"]},
         "members": members, "comparisons": comparisons,
     }
@@ -274,7 +323,8 @@ def generate(manifest: dict[str, Any], health: dict[str, Any], seeds: dict[str, 
     return {
         "schema": SCHEMA, "generated_at": generated_at, "window_days": 0,
         "methodology": {
-            "identity_precedence": ["seed_override", "exact_canonical_url", "exact_semantic_title_guarded"],
+            "identity_precedence": ["seed_override", "exact_canonical_url_with_series_identity", "exact_semantic_title_guarded"],
+            "series_identity_rule": "canonical URL alone never establishes equivalence; a concrete resource URL or explicit resource_id/table_id/series_code is required and measure, unit, and granularity must not conflict",
             "semantic_title_guards": ["same_custodian", "same_refresh_frequency", "same_granularity_signature", "different_endpoint_channel"],
             "semantic_title_stop_words": [], "automatic_name_record_count_policy": "context_only",
             "default_record_count_tolerance_pct": 5.0, "default_content_date_tolerance_days": 2,
