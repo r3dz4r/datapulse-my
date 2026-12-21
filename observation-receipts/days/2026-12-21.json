@@ -797,7 +797,87 @@
       },
       "receipt_id": "bd9fc3e6a4452f6a19bdebc965bd26e291fe0308182a2fe751e73cd613fde905",
       "signature_base64": "IFJImP6ohazq+6I1z70EWdQonnsxruHGurCm3TpuhetKFPtrfuB8T9y7zj84u+JGGTsTGs+Vt28KhXm0lPjrBQ=="
+    },
+    {
+      "payload": {
+        "schema": "datapulse/v1/observation-receipt",
+        "observed_at": "2026-12-21T09:27:31Z",
+        "cycle_date": "2026-12-21",
+        "health_artifact_sha256": "6cc515c4789867a9005eb94a8f2bb9cae76ebbc25a0c8bf2055172a85b707cba",
+        "artifact_path": "health/latest.json",
+        "artifact_commit": "89a446d81a1e871b1fd835214b7c8d34694f0c00",
+        "normalization": "excluded _trust_summary.pipeline_heartbeat_at before canonical hashing",
+        "dataset_count": 448,
+        "freshness_status_counts": {
+          "fresh": 149,
+          "degraded": 1,
+          "aging": 157,
+          "stale": 87,
+          "unknown-freshness": 9,
+          "discontinued": 2,
+          "reference": 43
+        },
+        "verification_profile_version": "257494e9163a37cf68e0c91dc86c81888d61c43ddd9d603c74d8ae421dd361b0",
+        "policy_version": null,
+        "key_id": "ed25519-e075218fa8086893",
+        "sequence_number": 6012,
+        "previous_receipt_id": "bd9fc3e6a4452f6a19bdebc965bd26e291fe0308182a2fe751e73cd613fde905",
+        "valid_until": "2026-12-22T11:27:31Z",
+        "limitations": [
+          "operator-produced evidence: the observing host signs its own observation at execution time",
+          "timestamps rely on the host clock and are not independently witnessed",
+          "upstream truth is not asserted; freshness statuses reflect this observation only"
+        ],
+        "observer_attestation": {
+          "key_id": "ed25519-a4ac279ec3354508",
+          "signature_base64": "r7do+jT86kJ8wrIxf9FcmFbxkBIh/Hxo4hs+KrwqgthmozNXwS6a2wG1EqZIHB/BzVSw1NFO8zjF/a4bZUbMCQ==",
+          "signed_at": "2026-12-21T09:27:31Z",
+          "statement_sha256": "03ea6a8e3791e389446204208dd882264b9e6acaf872d9ab96bcd22e74927b1c"
+        }
+      },
+      "receipt_id": "e54e4e80c1f8348ca54e3aaa1ba73754c7438ed02a8416ea142146cbd909bcaa",
+      "signature_base64": "zXdlf/fKrbwNkVgFZgE5FKdoj4DwX3Q6l7HewHRCikvkObXO4KN5Y2tZuw1ptlSI9dEGJ5bSYZJT4eoU5K0sDA=="
+    },
+    {
+      "payload": {
+        "schema": "datapulse/v1/observation-receipt",
+        "observed_at": "2026-12-21T09:54:05Z",
+        "cycle_date": "2026-12-21",
+        "health_artifact_sha256": "4dc295d80ab2b9bc863fd77aed6ee1847c7e4c1ec40b816d516f11fd0e10f0c5",
+        "artifact_path": "health/latest.json",
+        "artifact_commit": "7b3a8b3a493beeca92f7c41c4a82513eed6f241d",
+        "normalization": "excluded _trust_summary.pipeline_heartbeat_at before canonical hashing",
+        "dataset_count": 448,
+        "freshness_status_counts": {
+          "fresh": 149,
+          "aging": 156,
+          "stale": 88,
+          "unknown-freshness": 9,
+          "discontinued": 2,
+          "reference": 43,
+          "degraded": 1
+        },
+        "verification_profile_version": "257494e9163a37cf68e0c91dc86c81888d61c43ddd9d603c74d8ae421dd361b0",
+        "policy_version": null,
+        "key_id": "ed25519-e075218fa8086893",
+        "sequence_number": 6013,
+        "previous_receipt_id": "e54e4e80c1f8348ca54e3aaa1ba73754c7438ed02a8416ea142146cbd909bcaa",
+        "valid_until": "2026-12-22T11:54:05Z",
+        "limitations": [
+          "operator-produced evidence: the observing host signs its own observation at execution time",
+          "timestamps rely on the host clock and are not independently witnessed",
+          "upstream truth is not asserted; freshness statuses reflect this observation only"
+        ],
+        "observer_attestation": {
+          "key_id": "ed25519-a4ac279ec3354508",
+          "signature_base64": "7kaTb95E0+bugdPMtn8tfhRhy8D6ysF52r4hd6TUJdN7AzXSS0nHrk50sf0gARJU7de8JgSiHQ0/khDdCM9vCA==",
+          "signed_at": "2026-12-21T09:54:05Z",
+          "statement_sha256": "6202a90976003b3109d9ec7f1e030eacbae68b63de25e6ce05e1cc425760324d"
+        }
+      },
+      "receipt_id": "97af416061584a7fe912a6f9e105de879f9152a3d489848069b8eaba2c31af70",
+      "signature_base64": "ydulPrvK4y4yMjpHzzHanilOfQrANnmHs6h/A/K/ol7ONfg1jQcQX78elN6Sf3vUo9WZqO6PE8gDcyjenQJ4Cw=="
     }
   ],
-  "updated_at": "2026-12-21T08:58:10Z"
+  "updated_at": "2026-12-21T09:54:05Z"
 }
