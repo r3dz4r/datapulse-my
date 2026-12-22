@@ -14,6 +14,14 @@ consumers kept resolving a superseded entry. Publishing above `3.4.6` is the onl
 registry provides. All earlier releases remain tagged and published; only the numbering continues
 from this point.
 
+## [3.73.6](https://github.com/r3dz4r/datapulse-my/compare/v3.73.5...v3.73.6) (2026-12-22)
+
+
+### Bug Fixes
+
+* **rss:** point dataset item links at served report URLs ([f2628d9](https://github.com/r3dz4r/datapulse-my/commit/f2628d9b63332b4b5ea60596c9879482aaccc2ed))
+* **rss:** point dataset item links at served report URLs ([4ab46f3](https://github.com/r3dz4r/datapulse-my/commit/4ab46f3ff81d1829fa2fb914ed47f94c42860d97))
+
 ## [3.73.5](https://github.com/r3dz4r/datapulse-my/compare/v3.73.4...v3.73.5) (2026-12-22)
 
 
