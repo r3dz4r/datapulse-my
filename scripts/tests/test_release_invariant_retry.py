@@ -2,15 +2,20 @@
 
 from __future__ import annotations
 
+import atexit
 import hashlib
 import json
 import os
 import re
 import shlex
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
+import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -25,42 +30,133 @@ ROOT = Path(__file__).resolve().parents[2]
 VERIFY_SCRIPT = ROOT / "scripts/verify_release_invariants.sh"
 
 
+@contextmanager
+def _temporary_worktree(repo: Path = ROOT, ref: str = "HEAD") -> Iterator[Path]:
+    """Yield a detached worktree of ``repo`` at ``ref`` that is always cleaned up.
+
+    While the worktree exists, SIGTERM and SIGINT are turned into SystemExit so an
+    interrupted run unwinds through cleanup. atexit covers the remaining exits.
+    """
+    temp_root = Path(tempfile.mkdtemp(prefix="release-invariant-"))
+    worktree = temp_root / "checkout"
+    finished = False
+
+    def cleanup() -> None:
+        nonlocal finished
+        if finished:
+            return
+        finished = True
+        removed = subprocess.run(
+            ["git", "worktree", "remove", "--force", str(worktree)],
+            cwd=repo, check=False, capture_output=True, text=True,
+        )
+        if removed.returncode != 0 or worktree.exists():
+            shutil.rmtree(worktree, ignore_errors=True)
+            subprocess.run(
+                ["git", "worktree", "prune"],
+                cwd=repo, check=False, capture_output=True, text=True,
+            )
+        shutil.rmtree(temp_root, ignore_errors=True)
+
+    def on_signal(signum: int, _frame: object) -> None:
+        # Once cleanup has started, ignore further signals so it runs to completion.
+        if not finished:
+            raise SystemExit(128 + signum)
+
+    try:
+        subprocess.run(
+            ["git", "worktree", "add", "--detach", str(worktree), ref],
+            cwd=repo, check=True, capture_output=True, text=True,
+        )
+        previous: dict[int, object] = {}
+        if threading.current_thread() is threading.main_thread():
+            for sig in (signal.SIGTERM, signal.SIGINT):
+                previous[sig] = signal.signal(sig, on_signal)
+        atexit.register(cleanup)
+        try:
+            yield worktree
+        finally:
+            cleanup()
+            atexit.unregister(cleanup)
+            for sig, handler in previous.items():
+                signal.signal(sig, handler if handler is not None else signal.SIG_DFL)
+    finally:
+        cleanup()
+
+
 def test_local_gate_accepts_readme_prepared_source_without_binding() -> None:
     """Source CI prepares README before validating a checkout without a binding."""
-    with tempfile.TemporaryDirectory() as worktree_dir:
-        worktree = Path(worktree_dir)
-        subprocess.run(
-            ["git", "worktree", "add", "--detach", str(worktree), "HEAD"],
-            cwd=ROOT,
-            check=True,
+    with _temporary_worktree(ROOT, "HEAD") as worktree:
+        shutil.copy2(VERIFY_SCRIPT, worktree / "scripts/verify_release_invariants.sh")
+        prepared = subprocess.run(
+            ["bash", "scripts/derive-estate.sh"],
+            cwd=worktree, capture_output=True, text=True, check=False,
+        )
+        assert prepared.returncode == 0, prepared.stderr
+        completed = subprocess.run(
+            ["bash", str(worktree / "scripts/verify_release_invariants.sh"), "--local"],
+            cwd=worktree,
             capture_output=True,
             text=True,
+            check=False,
         )
-        try:
-            shutil.copy2(VERIFY_SCRIPT, worktree / "scripts/verify_release_invariants.sh")
-            prepared = subprocess.run(
-                ["bash", "scripts/derive-estate.sh"],
-                cwd=worktree, capture_output=True, text=True, check=False,
-            )
-            assert prepared.returncode == 0, prepared.stderr
-            completed = subprocess.run(
-                ["bash", str(worktree / "scripts/verify_release_invariants.sh"), "--local"],
-                cwd=worktree,
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-        finally:
-            subprocess.run(
-                ["git", "worktree", "remove", "--force", str(worktree)],
-                cwd=ROOT,
-                check=True,
-                capture_output=True,
-                text=True,
-            )
 
     assert completed.returncode == 0, completed.stderr
     assert "Local pre-generation attestation structure: PASS" in completed.stdout
+
+
+def _run_git(cwd: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True)
+
+
+def test_sigterm_cleanup_removes_worktree_and_registration(tmp_path: Path) -> None:
+    """A SIGTERM-interrupted run must not leave its worktree or registration behind."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _run_git(repo, "init", "-q")
+    _run_git(repo, "config", "user.email", "test@example.invalid")
+    _run_git(repo, "config", "user.name", "Test")
+    (repo / "README.md").write_text("fixture\n", encoding="utf-8")
+    _run_git(repo, "add", "README.md")
+    _run_git(repo, "commit", "-q", "-m", "fixture")
+
+    child = (
+        "import sys, time\n"
+        "from pathlib import Path\n"
+        f"sys.path.insert(0, {str(ROOT)!r})\n"
+        "from scripts.tests.test_release_invariant_retry import _temporary_worktree\n"
+        f"with _temporary_worktree(Path({str(repo)!r})) as worktree:\n"
+        "    print(worktree, flush=True)\n"
+        "    time.sleep(60)\n"
+    )
+    process = subprocess.Popen(
+        [sys.executable, "-c", child],
+        cwd=tmp_path, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+    )
+    try:
+        printed = process.stdout.readline().strip()
+        assert printed, process.stderr.read()
+        worktree = Path(printed)
+        assert worktree.is_dir()
+        process.send_signal(signal.SIGTERM)
+        process.wait(timeout=30)
+    finally:
+        if process.poll() is None:
+            process.kill()
+            process.wait()
+    stderr = process.stderr.read()
+
+    assert process.returncode == 128 + signal.SIGTERM, stderr
+    assert not worktree.exists()
+    assert not worktree.parent.exists()
+    registrations = repo / ".git/worktrees"
+    assert not registrations.exists() or not any(registrations.iterdir())
+    listed = [
+        Path(line.removeprefix("worktree "))
+        for line in _run_git(repo, "worktree", "list", "--porcelain").stdout.splitlines()
+        if line.startswith("worktree ")
+    ]
+    assert [path.resolve() for path in listed] == [repo.resolve()]
 
 
 def _shadow_checkout(destination: Path) -> Path:
