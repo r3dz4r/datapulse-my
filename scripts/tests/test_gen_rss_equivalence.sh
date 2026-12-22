@@ -80,7 +80,19 @@ generate_feed "single-jq" "$repo_root/scripts/gen_rss.sh" "$current_feed"
 awk -v legacy_elapsed_ns="$legacy_elapsed_ns" -v current_elapsed_ns="$current_elapsed_ns" \
   'BEGIN { printf "improvement factor: %.2fx\n", legacy_elapsed_ns / current_elapsed_ns }'
 
-assert_identical "$legacy_feed" "$current_feed"
+# The only deliberate difference is the item link/guid target: the legacy renderer
+# points at GitHub blob copies, the current one at the served report URL. Normalise
+# exactly those item <link>/<guid> lines in the legacy feed; the channel <link>
+# (no /blob/) and every other byte must still match.
+if ! grep -qE '^ +<(link|guid)[^>]*>https://github\.com/r3dz4r/datapulse-my/blob/main/data/' "$legacy_feed"; then
+  printf 'cannot prove link normalisation: legacy feed has no GitHub blob item links\n' >&2
+  exit 1
+fi
+normalized_legacy_feed="$workspace/legacy-feed-normalized.xml"
+sed -E '/^ +<(link|guid)[^>]*>/ s#https://github\.com/r3dz4r/datapulse-my/blob/main/data/([^<"]+)\.md#https://www.data-pulse.my/data/\1.md#g' \
+  "$legacy_feed" > "$normalized_legacy_feed"
+
+assert_identical "$normalized_legacy_feed" "$current_feed"
 printf 'byte-identical comparison: passed\n'
 
 cp "$current_feed" "$perturbed_feed"

@@ -77,7 +77,7 @@ jq -rn \
       ([ $health_document.datasets[] | select(.dataset_id == $dataset_id) ][0].status // "unknown") as $raw_status |
       ([ $health_document.datasets[] | select(.dataset_id == $dataset_id) ][0].message // "No health data available") as $message |
       (if $raw_status | valid_status then $raw_status else "unknown" end) as $status |
-      "\($repository_url)/blob/main/data/\($dataset_id).md" as $item_link |
+      "https://www.data-pulse.my/data/\($dataset_id).md" as $item_link |
       item_lines($dataset_id; $name; $status; $message; $item_link)[]
     ),
     "  </channel>",

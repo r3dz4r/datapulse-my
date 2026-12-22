@@ -70,6 +70,12 @@ def test_gen_rss_matches_frozen_feed_contract(tmp_path: Path) -> None:
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     assert len(items) == len(manifest["datasets"])
 
+    for dataset, item in zip(manifest["datasets"], items, strict=True):
+        served_url = f"https://www.data-pulse.my/data/{dataset['id']}.md"
+        assert item.findtext("link") == served_url
+        assert item.find("guid").text == served_url
+        assert item.find("guid").get("isPermaLink") == "true"
+
     for item in items:
         assert item.findtext("pubDate")
         title = item.findtext("title")
