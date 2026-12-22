@@ -8,7 +8,7 @@ sources:
   - {"id": "dof","resource": "https://storage.data.gov.my/agriculture/fish_landings.csv","title": "Department of Fisheries Malaysia"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-04T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-12-20T14:05:42Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-21T14:26:34Z"}
 status: "stable"
 datapulse:licence: "Creative Commons Attribution 4.0"
 datapulse:attribution: "Department of Fisheries"
