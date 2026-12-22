@@ -50,9 +50,6 @@ def split_frontmatter(text, dataset_id, row):
         frontmatter = "\n".join(
             [
                 f"dataset_id: {dataset_id}",
-                f"last_checked: {row['last_checked']}",
-                f"status: {row['status']}",
-                f"freshness_delta: {freshness_delta(row)}",
                 "next_expected_update: unknown",
                 "file_size_bytes: null",
                 "file_count: null",
@@ -69,63 +66,120 @@ def split_frontmatter(text, dataset_id, row):
     raise ValueError("missing YAML front matter")
 
 
-def update_frontmatter(frontmatter, row, frequency):
-    replacements = {
+KEY_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_-]*):(.*)$")
+# Managed keys are emitted exactly once, in this order, ahead of editorial keys.
+MANAGED_ORDER = (
+    "dataset_id",
+    "last_checked",
+    "status",
+    "freshness_delta",
+    "last_observed",
+    "last_modified",
+    "record_count",
+    "column_count",
+    "date_range",
+    "file_size_bytes",
+    "file_count",
+)
+# Obsolete managed aliases are dropped, never carried forward.
+OBSOLETE_KEYS = {"id", "content_freshness_date"}
+# Measurements that stay explicit nulls when the report already carried the key.
+NULLABLE_KEYS = {
+    "last_observed",
+    "last_modified",
+    "record_count",
+    "column_count",
+    "file_size_bytes",
+    "file_count",
+}
+CADENCE_DAYS = {"daily": 1, "weekly": 7, "monthly": 30, "quarterly": 90, "annual": 365}
+
+
+def parse_entries(frontmatter):
+    """Split front matter into (key, lines) entries; continuation lines stay with their key."""
+    leading = []
+    entries = []
+    for line in frontmatter.splitlines():
+        match = KEY_RE.match(line)
+        if match:
+            entries.append([match.group(1), [line]])
+        elif entries:
+            entries[-1][1].append(line)
+        else:
+            leading.append(line)
+    return leading, entries
+
+
+def assert_unique_keys(frontmatter):
+    seen = set()
+    for line in frontmatter.splitlines():
+        match = KEY_RE.match(line)
+        if not match:
+            continue
+        if match.group(1) in seen:
+            raise ValueError(f"generated front matter has duplicate key: {match.group(1)}")
+        seen.add(match.group(1))
+
+
+def update_frontmatter(frontmatter, row, frequency, dataset_id):
+    leading, entries = parse_entries(frontmatter)
+    existing_keys = {key for key, _ in entries}
+
+    # Editorial keys are hand-authored: a repeated one is ambiguous, so reject it.
+    editorial_seen = set()
+    for key, _ in entries:
+        if key in MANAGED_ORDER or key in OBSOLETE_KEYS:
+            continue
+        if key in editorial_seen:
+            raise ValueError(f"duplicate editorial front matter key: {key}")
+        editorial_seen.add(key)
+
+    values = {
+        "dataset_id": dataset_id,
         "last_checked": row.get("last_checked"),
         "status": row.get("status"),
         "freshness_delta": freshness_delta(row),
-        "file_count": row.get("file_count"),
-        "file_size_bytes": health_file_size(row),
         "last_observed": row.get("content_freshness_date"),
         "last_modified": row.get("last_modified"),
         "record_count": row.get("record_count"),
         "column_count": row.get("column_count"),
+        "file_size_bytes": health_file_size(row),
+        "file_count": row.get("file_count"),
     }
     if row.get("oldest_date") is not None and row.get("newest_date") is not None:
-        replacements["date_range"] = f"{row['oldest_date']} to {row['newest_date']}"
-    nullable_measurements = {
-        "last_observed",
-        "last_modified",
-        "record_count",
-        "column_count",
-    }
-    lines = frontmatter.splitlines()
-    seen = set()
-    for index, line in enumerate(lines):
-        match = re.match(r"^([A-Za-z_][A-Za-z0-9_-]*):(.*)$", line)
-        if not match:
+        values["date_range"] = f"{row['oldest_date']} to {row['newest_date']}"
+
+    managed = []
+    for key in MANAGED_ORDER:
+        value = values.get(key)
+        if value is None and not (key in NULLABLE_KEYS and key in existing_keys):
             continue
-        key = match.group(1)
-        if key == "next_expected_update" and re.fullmatch(
-            r"\s*\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}Z)?\s*", match.group(2)
+        managed.append(f"{key}: {yaml_scalar(value)}")
+
+    editorial = list(leading)
+    for key, lines in entries:
+        if key in MANAGED_ORDER or key in OBSOLETE_KEYS:
+            continue
+        if (
+            key == "next_expected_update"
+            and len(lines) == 1
+            and re.fullmatch(
+                r"\s*\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}Z)?\s*",
+                KEY_RE.match(lines[0]).group(2),
+            )
         ):
-            days = {"daily": 1, "weekly": 7, "monthly": 30, "quarterly": 90, "annual": 365}.get(frequency)
+            days = CADENCE_DAYS.get(frequency)
             if days is not None and row.get("newest_date"):
                 try:
                     newest = date.fromisoformat(row["newest_date"])
-                    lines[index] = f"{key}: {newest + timedelta(days=days)}"
+                    lines = [f"{key}: {newest + timedelta(days=days)}"]
                 except (TypeError, ValueError, OverflowError):
                     pass
-        if key in replacements and (
-            replacements[key] is not None or key in nullable_measurements
-        ):
-            lines[index] = f"{key}: {yaml_scalar(replacements[key])}"
-            seen.add(key)
+        editorial.extend(lines)
 
-    required = ("last_checked", "status", "freshness_delta")
-    missing = [key for key in required if key not in seen]
-    for key in missing:
-        key_index = required.index(key)
-        predecessors = ("dataset_id",) + required[:key_index]
-        insert_at = 0
-        for index, line in enumerate(lines):
-            if any(line.startswith(f"{predecessor}:") for predecessor in predecessors):
-                insert_at = index + 1
-        lines.insert(insert_at, f"{key}: {yaml_scalar(replacements[key])}")
-    if row.get("content_freshness_date") is not None and "last_observed" not in seen:
-        insert_at = next(index + 1 for index, line in enumerate(lines) if line.startswith("last_checked:"))
-        lines.insert(insert_at, f"last_observed: {yaml_scalar(row['content_freshness_date'])}")
-    return "\n".join(lines)
+    result = "\n".join(managed + editorial)
+    assert_unique_keys(result)
+    return result
 
 
 def display_status(value):
@@ -207,17 +261,22 @@ def refresh_report(row):
         original = f"---\ndataset_id: {dataset_id}\n---\n\n# {dataset_id}\n"
     else:
         original = path.read_text(encoding="utf-8")
+    if manifest_ids is not None and dataset_id not in manifest_ids:
+        raise ValueError(f"dataset_id {dataset_id!r} is not in datapulse.json")
     frontmatter, body = split_frontmatter(original, dataset_id, row)
     updated = (
         "---\n"
-        + update_frontmatter(frontmatter, row, frequencies.get(dataset_id))
+        + update_frontmatter(frontmatter, row, frequencies.get(dataset_id), dataset_id)
         + "\n---\n\n"
         + refresh_body(body, row).rstrip("\n")
         + "\n"
     )
     temporary = path.with_suffix(".md.tmp")
-    temporary.write_text(updated, encoding="utf-8", newline="\n")
-    temporary.replace(path)
+    try:
+        temporary.write_text(updated, encoding="utf-8", newline="\n")
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
     return True
 
 
@@ -233,8 +292,10 @@ except Exception as error:
 try:
     manifest = json.loads((ROOT / "datapulse.json").read_text(encoding="utf-8"))
     frequencies = {entry["id"]: entry.get("refresh_frequency") for entry in manifest["datasets"]}
+    manifest_ids = set(frequencies)
 except FileNotFoundError:
     frequencies = {}
+    manifest_ids = None
 except (OSError, ValueError, KeyError, TypeError) as error:
     print(f"gen_data_reports: unable to read manifest: {error}", file=sys.stderr)
     raise SystemExit(1)
@@ -254,4 +315,5 @@ for row in datasets:
         print(f"gen_data_reports: {dataset_id}: {error}", file=sys.stderr)
 
 print(f"Regenerated {refreshed} dataset reports; skipped {skipped}; failed {failed}.")
+raise SystemExit(1 if failed else 0)
 PY
