@@ -789,7 +789,9 @@ jobs:
           bash scripts/verify_release_invariants.sh --local
 
       - name: Refresh canonical data reports from the accepted health snapshot
-        run: bash scripts/gen_data_reports.sh
+        run: |
+          bash scripts/gen_data_reports.sh
+          bash scripts/gen_rss.sh
 
       - name: Generate per-dataset evidence statements (release artifact)
         if: needs.sign_health.outputs.health_only != 'true'

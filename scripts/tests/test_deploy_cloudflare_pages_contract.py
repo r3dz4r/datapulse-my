@@ -946,8 +946,26 @@ def test_native_pages_refreshes_reports_after_binding() -> None:
     reports = _deploy_step("Refresh canonical data reports from the accepted health snapshot")
     evidence = _deploy_step("Generate per-dataset evidence statements (release artifact)")
     assert "if" not in reports
-    assert reports["run"] == "bash scripts/gen_data_reports.sh"
+    # The restore replaces feed.xml with the pinned Git copy: rebuild it after.
+    assert reports["run"].splitlines() == [
+        "bash scripts/gen_data_reports.sh",
+        "bash scripts/gen_rss.sh",
+    ]
     assert steps.index(bind) < steps.index(reports) < steps.index(evidence)
+
+
+@pytest.mark.parametrize("reports_status", [0, 1])
+def test_native_pages_feed_regenerates_only_after_reports_succeed(
+    tmp_path: Path, reports_status: int,
+) -> None:
+    (tmp_path / "scripts").mkdir()
+    (tmp_path / "scripts/gen_data_reports.sh").write_text(f"echo reports >> order\nexit {reports_status}\n")
+    (tmp_path / "scripts/gen_rss.sh").write_text("echo feed >> order\n")
+    step = _deploy_step("Refresh canonical data reports from the accepted health snapshot")
+    result = subprocess.run(["bash", "-e", "-c", step["run"]], cwd=tmp_path, capture_output=True, text=True)
+    assert result.returncode == reports_status, result.stderr
+    expected = ["reports"] if reports_status else ["reports", "feed"]
+    assert (tmp_path / "order").read_text().splitlines() == expected
 
 
 def test_native_pages_preserves_full_release_build_and_surface_contract() -> None:
