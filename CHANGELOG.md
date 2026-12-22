@@ -14,6 +14,14 @@ consumers kept resolving a superseded entry. Publishing above `3.4.6` is the onl
 registry provides. All earlier releases remain tagged and published; only the numbering continues
 from this point.
 
+## [3.73.4](https://github.com/r3dz4r/datapulse-my/compare/v3.73.3...v3.73.4) (2026-12-21)
+
+
+### Bug Fixes
+
+* **mcp:** separate signature, row match and chronology in verify_dataset ([d50a66d](https://github.com/r3dz4r/datapulse-my/commit/d50a66d4899aa44f2e1fd26f41cf7343fd088597))
+* **mcp:** separate signature, row match and chronology in verify_dataset ([70f6b91](https://github.com/r3dz4r/datapulse-my/commit/70f6b918e4f9e43406c9e1aa3dfaaf56c1cae956))
+
 ## [3.73.3](https://github.com/r3dz4r/datapulse-my/compare/v3.73.2...v3.73.3) (2026-12-21)
 
 
