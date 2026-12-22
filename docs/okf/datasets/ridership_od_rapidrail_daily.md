@@ -8,7 +8,7 @@ sources:
   - {"id": "prasarana","resource": "https://storage.data.gov.my/transportation/rail/rapidrail_2026_daily.csv","title": "Prasarana Malaysia Berhad and Ministry of Transport"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-09T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-12-21T05:00:23Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-22T05:20:29Z"}
 status: "stable"
 datapulse:licence: "Open Government Licence (Malaysia)"
 datapulse:attribution: "Prasarana Malaysia, Ministry of Transport"
