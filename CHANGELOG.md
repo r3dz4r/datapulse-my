@@ -14,6 +14,14 @@ consumers kept resolving a superseded entry. Publishing above `3.4.6` is the onl
 registry provides. All earlier releases remain tagged and published; only the numbering continues
 from this point.
 
+## [3.73.5](https://github.com/r3dz4r/datapulse-my/compare/v3.73.4...v3.73.5) (2026-12-22)
+
+
+### Bug Fixes
+
+* **reports:** regenerate managed front matter from canonical inputs ([790057b](https://github.com/r3dz4r/datapulse-my/commit/790057bb0cbe40f4df55169a3bfba43d75ec7321))
+* **reports:** regenerate Markdown report front matter from canonical inputs ([8b1a0a0](https://github.com/r3dz4r/datapulse-my/commit/8b1a0a04871141fd6306e0c2d076aabbe880d2a2))
+
 ## [3.73.4](https://github.com/r3dz4r/datapulse-my/compare/v3.73.3...v3.73.4) (2026-12-21)
 
 
