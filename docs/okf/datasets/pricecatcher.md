@@ -8,7 +8,7 @@ sources:
   - {"id": "kpdn","resource": "https://storage.data.gov.my/pricecatcher/pricecatcher_2026-12.parquet","title": "KPDN"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-04T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-12-22T05:20:29Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-23T05:40:31Z"}
 status: "stable"
 datapulse:licence: "Open Government Licence (Malaysia)"
 datapulse:attribution: "Ministry of Domestic Trade, Department of Statistics Malaysia"
@@ -16,7 +16,7 @@ datapulse:real_status: "fresh"
 datapulse:health_report: "/data/pricecatcher.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: null
-stale_after: "2026-12-22T12:00:00Z"
+stale_after: "2026-12-23T12:00:00Z"
 datapulse:stale_after_basis: "cadence"
 ---
 
@@ -27,7 +27,7 @@ PriceCatcher (Grocery Prices) is published by KPDN and tracked by DataPulse. The
 # Schema
 
 - `column_count`: `4`
-- `record_count`: `1211374`
+- `record_count`: `1250406`
 
 # Quirks
 
