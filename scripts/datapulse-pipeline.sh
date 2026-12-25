@@ -3541,55 +3541,8 @@ finally:
 PYTHON
 }
 
-# A publish that fails before the artifact commit leaves nothing for
-# quarantine_orphaned_spool to act on, and every retry re-runs the same frozen
-# scripts. Count those failures in the observation's own .handoff directory
-# (outside the payload manifest, and gone with the tree, so there is no reset
-# step) and retire it at the limit so the producer builds from current main.
-note_failed_publish() {
-  local rc="$1" handoff="$spool_root/pending/.handoff" count_file count=0 target
-  [[ -d "$handoff" && ! -e "$handoff/artifact-commit" ]] || return 0
-  count_file="$handoff/publish-failed-attempts"
-  [[ ! -f "$count_file" ]] || count="$(<"$count_file")"
-  [[ "$count" =~ ^(0|[1-9][0-9]*)$ ]] || count=0
-  count=$((count + 1))
-  printf '%s\n' "$count" > "$count_file.tmp" || return 1
-  mv -f -- "$count_file.tmp" "$count_file" || return 1
-  log "publish-failed cycle=$cycle exit=$rc attempt=$count/$SPOOL_PUBLISH_FAILURE_LIMIT"
-  (( count >= SPOOL_PUBLISH_FAILURE_LIMIT )) || return 0
-  target="$spool_root/pending.orphaned-$(date -u +%Y%m%dT%H%M%SZ)"
-  [[ ! -e "$target" && ! -L "$target" ]] || return 1
-  # Telemetry runs from the frozen tree, so record it before the rename.
-  telemetry publish.gate 0 success \
-    "{\"reason\":\"publish_failed_pending_observation\",\"attempts\":$count,\"path\":\"$target\"}"
-  rename_pending_spool "$target" || return 1
-  log "publish-failed quarantined pending observation cycle=$cycle path=$target"
-}
-
-# An artifact commit lost to a checkout reset cannot be recovered by the
-# publisher. Preserve the entire handoff before allowing a replacement probe.
-quarantine_orphaned_spool() {
-  local commit head main target extra rc
-  local commit_file="$spool_root/pending/.handoff/artifact-commit"
-  [[ -s "$commit_file" ]] || return 0
-  commit="$(<"$commit_file")"
-  [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || return 0
-  head="$(git_repo rev-parse --verify 'HEAD^{commit}')" || return 1
-  main="$(git_repo rev-parse --verify 'refs/remotes/origin/main^{commit}')" || return 1
-  if git_repo cat-file -e "${commit}^{commit}" 2>/dev/null; then
-    if git_repo merge-base --is-ancestor "$commit" "$head"; then return 0; else rc=$?; fi
-    [[ "$rc" == 1 ]] || return "$rc"
-    if git_repo merge-base --is-ancestor "$commit" "$main"; then return 0; else rc=$?; fi
-    [[ "$rc" == 1 ]] || return "$rc"
-  else
-    # Missing objects cannot be ancestors; still perform both ancestry checks.
-    git_repo merge-base --is-ancestor "$commit" "$head" 2>/dev/null && return 0
-    git_repo merge-base --is-ancestor "$commit" "$main" 2>/dev/null && return 0
-  fi
-  target="$spool_root/pending.orphaned-$(date -u +%Y%m%dT%H%M%SZ)"
-  [[ ! -e "$target" && ! -L "$target" ]] || die "orphan quarantine path already exists: $target"
-  rename_pending_spool "$target"
-  log "quarantined orphaned observation commit=$commit path=$target"
+# Keep the two newest quarantined observations. Non-fatal: a failure only logs.
+prune_quarantined_spools() {
   # The spool root is private to the producer; still validate every entry and
   # use fd-relative, symlink-resistant deletion so names cannot escape it.
   if ! "$PYTHON_BIN" - "$spool_root" <<'PYTHON'
@@ -3635,6 +3588,59 @@ PYTHON
   then
     log "orphaned observation retention failed path=$spool_root"
   fi
+}
+
+# A publish that fails before the artifact commit leaves nothing for
+# quarantine_orphaned_spool to act on, and every retry re-runs the same frozen
+# scripts. Count those failures in the observation's own .handoff directory
+# (outside the payload manifest, and gone with the tree, so there is no reset
+# step) and retire it at the limit so the producer builds from current main.
+note_failed_publish() {
+  local rc="$1" handoff="$spool_root/pending/.handoff" count_file count=0 target
+  [[ -d "$handoff" && ! -e "$handoff/artifact-commit" ]] || return 0
+  count_file="$handoff/publish-failed-attempts"
+  [[ ! -f "$count_file" ]] || count="$(<"$count_file")"
+  [[ "$count" =~ ^(0|[1-9][0-9]*)$ ]] || count=0
+  count=$((count + 1))
+  printf '%s\n' "$count" > "$count_file.tmp" || return 1
+  mv -f -- "$count_file.tmp" "$count_file" || return 1
+  log "publish-failed cycle=$cycle exit=$rc attempt=$count/$SPOOL_PUBLISH_FAILURE_LIMIT"
+  (( count >= SPOOL_PUBLISH_FAILURE_LIMIT )) || return 0
+  target="$spool_root/pending.orphaned-$(date -u +%Y%m%dT%H%M%SZ)"
+  [[ ! -e "$target" && ! -L "$target" ]] || return 1
+  # Telemetry runs from the frozen tree, so record it before the rename.
+  telemetry publish.gate 0 success \
+    "{\"reason\":\"publish_failed_pending_observation\",\"attempts\":$count,\"path\":\"$target\"}"
+  rename_pending_spool "$target" || return 1
+  log "publish-failed quarantined pending observation cycle=$cycle path=$target"
+  prune_quarantined_spools
+}
+
+# An artifact commit lost to a checkout reset cannot be recovered by the
+# publisher. Preserve the entire handoff before allowing a replacement probe.
+quarantine_orphaned_spool() {
+  local commit head main target extra rc
+  local commit_file="$spool_root/pending/.handoff/artifact-commit"
+  [[ -s "$commit_file" ]] || return 0
+  commit="$(<"$commit_file")"
+  [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || return 0
+  head="$(git_repo rev-parse --verify 'HEAD^{commit}')" || return 1
+  main="$(git_repo rev-parse --verify 'refs/remotes/origin/main^{commit}')" || return 1
+  if git_repo cat-file -e "${commit}^{commit}" 2>/dev/null; then
+    if git_repo merge-base --is-ancestor "$commit" "$head"; then return 0; else rc=$?; fi
+    [[ "$rc" == 1 ]] || return "$rc"
+    if git_repo merge-base --is-ancestor "$commit" "$main"; then return 0; else rc=$?; fi
+    [[ "$rc" == 1 ]] || return "$rc"
+  else
+    # Missing objects cannot be ancestors; still perform both ancestry checks.
+    git_repo merge-base --is-ancestor "$commit" "$head" 2>/dev/null && return 0
+    git_repo merge-base --is-ancestor "$commit" "$main" 2>/dev/null && return 0
+  fi
+  target="$spool_root/pending.orphaned-$(date -u +%Y%m%dT%H%M%SZ)"
+  [[ ! -e "$target" && ! -L "$target" ]] || die "orphan quarantine path already exists: $target"
+  rename_pending_spool "$target"
+  log "quarantined orphaned observation commit=$commit path=$target"
+  prune_quarantined_spools
   run_dir="$repo"
   telemetry_file="${DATAPULSE_TELEMETRY_FILE:-$repo/var/log/stages.jsonl}"
   cycle="$(date -u +'%Y-%m-%dT%H:%M')"
