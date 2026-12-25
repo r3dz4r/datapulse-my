@@ -8,7 +8,7 @@ sources:
   - {"id": "jdn","resource": "https://api.data.gov.my/data-catalogue?id=datasets","title": "National Digital Department and Ministry of Digital"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-09T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-12-23T15:43:54Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-25T08:41:02Z"}
 status: "stable"
 datapulse:licence: "Open Government Licence (Malaysia)"
 datapulse:attribution: "Jabatan Digital Negara, Ministry of Digital"
@@ -28,7 +28,7 @@ List of Datasets on data.gov.my is published by National Digital Department and 
 
 - `column_count`: `14`
 - `first_row_hash`: `shape-v1:6bca8b202ea55d6d068ee62dcddece614f0c7d99f616d21081c391f078ea40e3`
-- `record_count`: `368`
+- `record_count`: `369`
 
 # Quirks
 
