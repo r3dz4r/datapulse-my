@@ -14,6 +14,13 @@ consumers kept resolving a superseded entry. Publishing above `3.4.6` is the onl
 registry provides. All earlier releases remain tagged and published; only the numbering continues
 from this point.
 
+## [3.73.8](https://github.com/r3dz4r/datapulse-my/compare/v3.73.7...v3.73.8) (2026-12-25)
+
+
+### Bug Fixes
+
+* **record-evidence:** treat HTTP 404 as source_unavailable ([#5898](https://github.com/r3dz4r/datapulse-my/issues/5898)) ([efa01fb](https://github.com/r3dz4r/datapulse-my/commit/efa01fbbc2f6bfb233311173d4cedc19f41c0fd3))
+
 ## [3.73.7](https://github.com/r3dz4r/datapulse-my/compare/v3.73.6...v3.73.7) (2026-12-23)
 
 
