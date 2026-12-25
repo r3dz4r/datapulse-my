@@ -207,8 +207,10 @@ def test_record_evidence_exhausted_503_degrades_and_continues(
     assert "source_unavailable" not in healthy
     invalid = {**envelope, "record_count": 0}
     assert validate_record_evidence(invalid, full=True)
-    invalid = {**envelope, "source_unavailable": "http-404"}
+    invalid = {**envelope, "source_unavailable": "http-403"}
     assert validate_record_evidence(invalid, full=True)
+    not_found = {**envelope, "source_unavailable": "http-404"}
+    assert validate_record_evidence(not_found, full=True) == []
     invalid = {**envelope, "records": _envelope()["records"]}
     assert validate_record_evidence(invalid, full=True)
     invalid = {**envelope, "freshness": _envelope()["freshness"]}
@@ -222,7 +224,43 @@ def test_record_evidence_exhausted_503_degrades_and_continues(
     assert latest_path.read_bytes() == serialized
 
 
-def test_record_evidence_404_still_raises(
+def test_record_evidence_404_degrades_and_continues(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    unavailable = {**DATASET, "id": "unavailable"}
+    manifest = tmp_path / "datapulse.json"
+    manifest.write_text(json.dumps({"datasets": [unavailable, DATASET]}))
+    attempts = 0
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        nonlocal attempts
+        attempts += 1
+        if attempts == 1:
+            return httpx.Response(404)
+        return httpx.Response(200, content=FIXTURE.read_bytes())
+
+    client = httpx.Client
+    monkeypatch.setattr(
+        gen_record_evidence.httpx, "Client",
+        lambda **kwargs: client(transport=httpx.MockTransport(respond), **kwargs),
+    )
+    argv = ["--root", str(tmp_path), "--run-date", RUN_DATE.isoformat()]
+    assert gen_record_evidence.main(argv) == 0
+    # One request for the 404 (no retry), one for the healthy dataset.
+    assert attempts == 2
+    output = tmp_path / "record-evidence"
+    envelope = json.loads((output / "unavailable" / "latest.json").read_text())
+    assert envelope["source_unavailable"] == "http-404"
+    for field in gen_record_evidence.UNAVAILABLE_FIELDS:
+        assert envelope[field] is None
+    assert envelope["records"] == []
+    assert envelope["freshness"] == gen_record_evidence.UNAVAILABLE_FRESHNESS
+    assert validate_record_evidence(envelope, full=True) == []
+    healthy = json.loads((output / DATASET["id"] / "latest.json").read_text())
+    assert healthy["record_count"] == 3
+
+
+def test_record_evidence_403_still_raises(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     manifest = tmp_path / "datapulse.json"
@@ -232,7 +270,7 @@ def test_record_evidence_404_still_raises(
     def respond(request: httpx.Request) -> httpx.Response:
         nonlocal attempts
         attempts += 1
-        return httpx.Response(404)
+        return httpx.Response(403)
 
     client = httpx.Client
     monkeypatch.setattr(
@@ -241,6 +279,6 @@ def test_record_evidence_404_still_raises(
     )
     with pytest.raises(httpx.HTTPStatusError) as failure:
         gen_record_evidence.main(["--root", str(tmp_path)])
-    assert failure.value.response.status_code == 404
+    assert failure.value.response.status_code == 403
     assert attempts == 1
     assert not (tmp_path / "record-evidence").exists()

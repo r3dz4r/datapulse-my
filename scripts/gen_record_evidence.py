@@ -341,7 +341,7 @@ def validate_record_evidence(
     if "source_unavailable" in envelope:
         reason = envelope["source_unavailable"]
         if not isinstance(reason, str) or not re.fullmatch(
-            r"http-(?:429|5[0-9]{2})|[A-Za-z][A-Za-z0-9]{0,63}", reason
+            r"http-(?:404|429|5[0-9]{2})|[A-Za-z][A-Za-z0-9]{0,63}", reason
         ):
             errors.append("source_unavailable must be a normalized transient reason")
         if any(envelope.get(field) is not None for field in UNAVAILABLE_FIELDS):
@@ -519,7 +519,9 @@ def generate(
             except (httpx.HTTPStatusError, httpx.RequestError) as exc:
                 if isinstance(exc, httpx.HTTPStatusError):
                     status = exc.response.status_code
-                    if status != 429 and not 500 <= status < 600:
+                    # A portal in maintenance can answer 404; that is an outage
+                    # too and must not block publication of the other datasets.
+                    if status not in (404, 429) and not 500 <= status < 600:
                         raise
                     reason = f"http-{status}"
                 else:
