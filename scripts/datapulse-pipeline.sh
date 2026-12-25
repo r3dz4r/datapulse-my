@@ -36,6 +36,10 @@ readonly DEFAULT_OBSERVATION_REGISTRY=/home/redza/.hermes/keys/datapulse-observa
 readonly DEFAULT_OBSERVATION_SIGN_TIMEOUT_SECONDS=60
 # Allow a slow metadata walk without spending the producer's remaining window.
 readonly SPOOL_HANDOFF_TIMEOUT_SECONDS=180
+# Failed publish attempts one queued observation gets before it is quarantined.
+# Three five-minute ticks ride out a transient source or network fault, matching
+# the deferral and mcp-sync thresholds above.
+readonly SPOOL_PUBLISH_FAILURE_LIMIT=3
 readonly COMMIT_MESSAGE='chore(health): update due dataset health'
 readonly HEARTBEAT_COMMIT_PREFIX='chore(health): heartbeat'
 # The receipts-only commit that binds a signed observation to the artifact
@@ -122,6 +126,8 @@ cycle=""
 publication_buffered=false
 publication_waiting=false
 publish_recovery_attempted=false
+# True only while a publisher failure is attributable to the queued observation.
+publish_attempt_armed=false
 
 log() {
   printf 'datapulse-health: %s\n' "$*"
@@ -1722,6 +1728,11 @@ cleanup() {
       git_repo update-ref -d "$PENDING_BASE_REF" >/dev/null 2>&1 || :
     fi
     printf 'datapulse-health: failed (exit %s)\n' "$rc" >&2
+  fi
+  # Signal exits (>=128) are an interrupted host, not a bad observation.
+  if (( rc != 0 && rc < 128 )) && [[ "$publish_attempt_armed" == true ]]; then
+    note_failed_publish "$rc" \
+      || log "publish-failed bookkeeping failed; pending observation retained"
   fi
   if [[ "$publish_root_owned" == true && -n "$publish_root" ]]; then
     rm -rf -- "$publish_root"
@@ -3516,6 +3527,45 @@ recover_spool_transaction() {
   recovering_publish=false
 }
 
+# Atomically move the pending observation aside. Never deletes it.
+rename_pending_spool() {
+  "$PYTHON_BIN" - "$spool_root/pending" "$1" <<'PYTHON'
+import os
+import sys
+os.rename(sys.argv[1], sys.argv[2])
+fd = os.open(os.path.dirname(sys.argv[2]), os.O_RDONLY | os.O_DIRECTORY)
+try:
+    os.fsync(fd)
+finally:
+    os.close(fd)
+PYTHON
+}
+
+# A publish that fails before the artifact commit leaves nothing for
+# quarantine_orphaned_spool to act on, and every retry re-runs the same frozen
+# scripts. Count those failures in the observation's own .handoff directory
+# (outside the payload manifest, and gone with the tree, so there is no reset
+# step) and retire it at the limit so the producer builds from current main.
+note_failed_publish() {
+  local rc="$1" handoff="$spool_root/pending/.handoff" count_file count=0 target
+  [[ -d "$handoff" && ! -e "$handoff/artifact-commit" ]] || return 0
+  count_file="$handoff/publish-failed-attempts"
+  [[ ! -f "$count_file" ]] || count="$(<"$count_file")"
+  [[ "$count" =~ ^(0|[1-9][0-9]*)$ ]] || count=0
+  count=$((count + 1))
+  printf '%s\n' "$count" > "$count_file.tmp" || return 1
+  mv -f -- "$count_file.tmp" "$count_file" || return 1
+  log "publish-failed cycle=$cycle exit=$rc attempt=$count/$SPOOL_PUBLISH_FAILURE_LIMIT"
+  (( count >= SPOOL_PUBLISH_FAILURE_LIMIT )) || return 0
+  target="$spool_root/pending.orphaned-$(date -u +%Y%m%dT%H%M%SZ)"
+  [[ ! -e "$target" && ! -L "$target" ]] || return 1
+  # Telemetry runs from the frozen tree, so record it before the rename.
+  telemetry publish.gate 0 success \
+    "{\"reason\":\"publish_failed_pending_observation\",\"attempts\":$count,\"path\":\"$target\"}"
+  rename_pending_spool "$target" || return 1
+  log "publish-failed quarantined pending observation cycle=$cycle path=$target"
+}
+
 # An artifact commit lost to a checkout reset cannot be recovered by the
 # publisher. Preserve the entire handoff before allowing a replacement probe.
 quarantine_orphaned_spool() {
@@ -3538,16 +3588,7 @@ quarantine_orphaned_spool() {
   fi
   target="$spool_root/pending.orphaned-$(date -u +%Y%m%dT%H%M%SZ)"
   [[ ! -e "$target" && ! -L "$target" ]] || die "orphan quarantine path already exists: $target"
-  "$PYTHON_BIN" - "$spool_root/pending" "$target" <<'PYTHON'
-import os
-import sys
-os.rename(sys.argv[1], sys.argv[2])
-fd = os.open(os.path.dirname(sys.argv[2]), os.O_RDONLY | os.O_DIRECTORY)
-try:
-    os.fsync(fd)
-finally:
-    os.close(fd)
-PYTHON
+  rename_pending_spool "$target"
   log "quarantined orphaned observation commit=$commit path=$target"
   # The spool root is private to the producer; still validate every entry and
   # use fd-relative, symlink-resistant deletion so names cannot escape it.
@@ -3753,6 +3794,8 @@ run_publisher() {
   fi
   publisher_admission || return 0
   ensure_main_merged
+  # From here to publish.gate, failures belong to the frozen observation.
+  publish_attempt_armed=true
   # Source provenance remains frozen, while the transaction base belongs to
   # this activation's checkout. Rewinding HEAD to yesterday's source snapshot
   # would turn already-promoted artifacts into dirt and deadlock reset --keep.
@@ -3898,6 +3941,8 @@ PY
   # carrying the cycle lag (elapsed since cycle_started); these rows carry each
   # step's own cost so a receipt can attribute the publish path instead of
   # reading the whole cycle as "publishing".
+  # Later failures concern the live checkout or transport, not the observation.
+  publish_attempt_armed=false
   stage_started="$(milliseconds)"
   STAGE_GAP_TIMING publish.gate start
   fetch_origin
