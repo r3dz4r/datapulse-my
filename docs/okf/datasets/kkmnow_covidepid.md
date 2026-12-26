@@ -8,11 +8,11 @@ sources:
   - {"id": "kkm","resource": "https://raw.githubusercontent.com/MoH-Malaysia/kkmnow-data/main/covidepid_01_util.parquet","title": "Ministry of Health Malaysia"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-09-04T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-12-25T08:41:02Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-26T08:34:48Z"}
 status: "stable"
 datapulse:licence: "MIT License"
 datapulse:attribution: "Source: Ministry of Health Malaysia (Kementerian Kesihatan Malaysia)"
-datapulse:real_status: "unknown-freshness"
+datapulse:real_status: "unreachable"
 datapulse:health_report: "/data/kkmnow_covidepid.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: null
@@ -20,12 +20,11 @@ datapulse:expected_record_count: null
 
 # Summary
 
-KKMNOW Weekly COVID-19 Epidemiological Surveillance is published by Ministry of Health Malaysia and tracked by DataPulse. The latest published probe classifies it as `unknown-freshness`.
+KKMNOW Weekly COVID-19 Epidemiological Surveillance is published by Ministry of Health Malaysia and tracked by DataPulse. The latest published probe classifies it as `unreachable`.
 
 # Schema
 
-- `column_count`: `7`
-- `record_count`: `16`
+No structural fingerprint was recorded by the latest probe.
 
 # Quirks
 
