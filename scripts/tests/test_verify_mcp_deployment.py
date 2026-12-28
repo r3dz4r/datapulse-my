@@ -46,7 +46,7 @@ def mock_mcp_endpoint() -> Iterator[tuple[str, type[BaseHTTPRequestHandler]]]:
                         "protocolVersion": "2025-03-26",
                         "capabilities": {},
                         "serverInfo": {
-                            "name": "DataPulse MY",
+                            "name": "DataPulse",
                             "version": "v3.4.7+0000000",
                             "source_commit_sha": self.source_commit_sha,
                             "source_commit_date": "2026-08-09",
@@ -63,7 +63,7 @@ def mock_mcp_endpoint() -> Iterator[tuple[str, type[BaseHTTPRequestHandler]]]:
                 body = {
                     "jsonrpc": "2.0",
                     "id": request["id"],
-                    "result": {"tools": []},
+                    "result": {"tools": json.loads((ROOT / "mcp.json").read_text())["tools"]},
                 }
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
@@ -146,12 +146,14 @@ def test_provenance_workflow_audits_default_branch_without_pr_or_push_gate() -> 
     assert job["if"] == "github.ref == format('refs/heads/{0}', github.event.repository.default_branch)"
     assert job["timeout-minutes"] == 5
     assert job["permissions"] == {"contents": "read", "issues": "write"}
-    checkout, verify, notify, cadence, report = job["steps"]
+    checkout, verify, notify, recovery, cadence, report = job["steps"]
     assert checkout["with"]["ref"] == "${{ github.event.repository.default_branch }}"
     assert checkout["with"]["fetch-depth"] == 0
     assert checkout["with"]["filter"] == "blob:none"
     assert set(checkout["with"]["sparse-checkout"].split()) == {
         "/datapulse.json",
+        "/mcp.json",
+        "/config/public-surfaces.json",
         "/scripts/check_publisher_cadence.py",
         "/scripts/health_policy.py",
         "/scripts/verify_mcp_deployment.py",
@@ -468,18 +470,3 @@ class TestNewestMcpSha:
 
         with pytest.raises(RepositoryHistoryError, match="history is shallow"):
             newest_mcp_sha(clone)
-
-
-class TestComparisonNormalization:
-    @pytest.mark.parametrize(
-        ("deployed", "recorded", "match"),
-        [
-            pytest.param("45da36b", "45da36b487c7a329fc9c19adabb6d07c8976c3f3", True, id="short_vs_full"),
-            pytest.param("45da36b487c7a329fc9c19adabb6d07c8976c3f3", "45da36b", True, id="full_vs_short"),
-            pytest.param("45da36b", "45da36b", True, id="both_short_equal"),
-            pytest.param("45da36c", "45da36b487c7a329fc9c19adabb6d07c8976c3f3", False, id="differing_short"),
-            pytest.param("deadbeef", "45da36b487c7a329fc9c19adabb6d07c8976c3f3", False, id="completely_different"),
-        ],
-    )
-    def test_short_form_comparison(self, deployed: str, recorded: str, match: bool) -> None:
-        assert (deployed[:7] == recorded[:7]) is match

@@ -103,7 +103,7 @@ class _Stub(BaseHTTPRequestHandler):
 
 @pytest.fixture
 def served() -> Iterator[tuple[str, type[_Stub]]]:
-    handler = type("Stub", (_Stub,), {"calls": [], "tools": [{"name": "probe"}]})
+    handler = type("Stub", (_Stub,), {"calls": [], "tools": json.loads((ROOT / "mcp.json").read_text())["tools"]})
     server = HTTPServer(("127.0.0.1", 0), handler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()

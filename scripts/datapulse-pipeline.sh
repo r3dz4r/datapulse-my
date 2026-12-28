@@ -2114,8 +2114,8 @@ run_mcp_sync() {
   local stage_started result_file result result_line rc
   local source_sha state_line state_sha state_failures state_cooldown
   local max_failures new_failures now remaining wait new_cooldown was_open
-  local source_line source_commit source_date
-  local -a sync_args
+  local source_line source_commit source_date runtime_path_lines
+  local -a sync_args runtime_paths
 
   stage_started="$(milliseconds)"
   STAGE_GAP_TIMING mcp-sync start
@@ -2152,28 +2152,15 @@ run_mcp_sync() {
     log "mcp-sync installer circuit cooldown expired; retrying (source_sha=${source_sha:0:7} consecutive_failures=${state_failures} threshold=${max_failures})"
   fi
 
-  # The frozen snapshot lives in a scratch mktemp dir, so the sync script
-  # cannot resolve a commit from --source alone and refuses to run without
-  # an advertised sha. The snapshot is a byte copy of the checkout's
-  # mcp/server.py, so its identity is the last commit that touched that
-  # path in the checkout the stage reads ($repo via git_repo) -- not HEAD:
-  # every health cycle commits artifacts (chore(health): ...), so HEAD
-  # advanced every few minutes while the served server.py stayed
-  # byte-identical, the marker changed under the sync, and it redeployed
-  # and restarted an unchanged server each cycle. The rule is
-  # deliberately path-based, never message-based, so the next timer-driven
-  # generator cannot reintroduce it. The override is all-or-nothing: the
-  # sync script refuses a sha without a date, both values come from one
-  # git log line so they describe a single revision, and an empty or
-  # unresolved value must never reach the marker defaults (a literal HEAD
-  # would look valid). If the path has no history (untracked server.py,
-  # or a checkout where mcp/ was removed), the lookup returns nothing and
-  # the stage passes no sha at all: falling back to HEAD would restore
-  # the redeploy loop, so the sync script's own typed failure plus this
-  # circuit breaker stay the honest signal. A failed installer is fatal:
-  # the publisher must not report a successful cycle while the running MCP
-  # server still serves the previous source.
-  source_line="$(git_repo log -1 --format='%H %cs' "${source_snapshot:-HEAD}" -- mcp/server.py 2>/dev/null || :)"
+  # Resolve the frozen snapshot over the same runtime inputs as the verifier.
+  # An unavailable definition or revision must not fall back to HEAD's stamp.
+  source_line=""
+  if runtime_path_lines="$(PYTHONPATH="$repo" "$PYTHON_BIN" -c 'from scripts.verify_mcp_deployment import DEPLOYED_MCP_PATHS; print(*DEPLOYED_MCP_PATHS, sep="\n")')" && [[ -n "$runtime_path_lines" ]]; then
+    mapfile -t runtime_paths <<<"$runtime_path_lines"
+    if (( ${#runtime_paths[@]} )); then
+      source_line="$(git_repo log -1 --format='%H %cs' "${source_snapshot:-HEAD}" -- "${runtime_paths[@]}" 2>/dev/null || :)"
+    fi
+  fi
   source_commit="${source_line%% *}"
   source_date="${source_line#* }"
   sync_args=(--source "$run_dir/mcp/server.py" --result-file "$result_file"
