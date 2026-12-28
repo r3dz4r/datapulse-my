@@ -708,20 +708,21 @@ async def test_search_datasets_returns_ranked_live_results() -> None:
             {"query": "labour state", "licence": "CC BY 4.0", "source": "OpenDOSM"},
         )
 
-    assert result.data
-    assert len(result.data) <= 10
-    assert set(result.data[0]) == {
+    assert result.data["results"]
+    assert len(result.data["results"]) <= 10
+    assert set(result.data["results"][0]) == {
         "id",
         "title",
         "source",
         "licence",
         "status",
         "score",
+        "matched_on",
     }
-    scores = [item["score"] for item in result.data]
+    scores = [item["score"] for item in result.data["results"]]
     assert scores == sorted(scores, reverse=True)
-    assert all("OpenDOSM" in item["source"] for item in result.data)
-    assert all(item["licence"] == "Creative Commons Attribution 4.0" for item in result.data)
+    assert all("OpenDOSM" in item["source"] for item in result.data["results"])
+    assert all(item["licence"] == "Creative Commons Attribution 4.0" for item in result.data["results"])
 
 
 async def test_tool_call_logs_aggregate_safe_terminal_evidence(caplog: pytest.LogCaptureFixture) -> None:
@@ -1451,10 +1452,10 @@ async def test_search_datasets_exact_title_scores_above_partial() -> None:
         )
         partial = await client.call_tool("search_datasets", {"query": "Fuel Prices"})
 
-    exact_match = next(item for item in exact.data if item["id"] == "fuelprice")
-    partial_match = next(item for item in partial.data if item["id"] == "fuelprice")
+    exact_match = next(item for item in exact.data["results"] if item["id"] == "fuelprice")
+    partial_match = next(item for item in partial.data["results"] if item["id"] == "fuelprice")
     assert exact_match["score"] > partial_match["score"]
-    assert exact.data[0]["id"] == "fuelprice"
+    assert exact.data["results"][0]["id"] == "fuelprice"
 
 
 async def test_get_dataset_merges_manifest_and_health(live_data: tuple[dict, dict]) -> None:
@@ -2652,7 +2653,7 @@ async def test_search_datasets_transport_namespace(
     async with Client(server.mcp) as client:
         result = await client.call_tool("search_datasets", {"query": "ktmb"})
 
-    assert result.data[0]["id"] == "gtfs_static_ktmb"
+    assert result.data["results"][0]["id"] == "gtfs_static_ktmb"
 
 
 async def test_get_dataset_gtfs_has_calendar_signal(
