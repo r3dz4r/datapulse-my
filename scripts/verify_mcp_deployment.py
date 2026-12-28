@@ -39,6 +39,10 @@ EXIT_UNREACHABLE = 2
 EXIT_UNRESOLVED = 3
 
 
+class DeploymentMismatch(Exception):
+    """The endpoint serves a different application or inventory."""
+
+
 class RepositoryHistoryError(ValueError):
     """The checkout cannot provide an authoritative default-branch revision."""
 
@@ -233,7 +237,8 @@ def resolve_source_identity(
 
     This is the only derivation of the published stamp. Precedence is the
     explicit argument, then the injected environment identity, then MCP
-    history. History is searched on ``branch`` when the caller names what it is
+    history. An isolated release build resolves its injected publication SHA
+    to the MCP runtime revision at that commit. History is searched on ``branch`` when the caller names what it is
     publishing from; otherwise it falls back to whatever origin's default ref
     resolves to on this machine, and that fallback is logged because two
     checkouts with differently pointed ``origin/HEAD`` derive different stamps
@@ -241,6 +246,20 @@ def resolve_source_identity(
     """
     resolved_sha = sha or os.environ.get(SOURCE_COMMIT_SHA_ENV)
     resolved_date = date or os.environ.get(SOURCE_COMMIT_DATE_ENV)
+    # Isolated release verification injects the publication commit for its
+    # proof. Discovery still describes the runtime inputs at that commit.
+    if (sha is None and os.environ.get("DATAPULSE_ISOLATED_REPRODUCIBILITY_BUILD") == "1"
+            and resolved_sha is not None):
+        publication_sha = resolved_sha
+        if not SHA_RE.fullmatch(publication_sha):
+            raise RepositoryHistoryError("publication commit SHA must be 40 lowercase hex characters")
+        resolved_sha = _git(
+            repo_path, "log", "-1", "--format=%H", publication_sha, "--",
+            *(f":(top){path}" for path in DEPLOYED_MCP_PATHS),
+        )
+        if not SHA_RE.fullmatch(resolved_sha):
+            raise RepositoryHistoryError("cannot derive MCP runtime revision for publication")
+        resolved_date = source_commit_date(repo_path, resolved_sha)
     if resolved_sha is None:
         try:
             resolved_sha = newest_mcp_sha(repo_path, branch)
@@ -320,6 +339,26 @@ def deployed_source_sha(endpoint: str) -> str:
     if not isinstance(server_info, dict) or not server_info:
         raise ValueError("initialize response omitted serverInfo")
 
+    root = Path(__file__).resolve().parents[1]
+    try:
+        config = json.loads((root / "config/public-surfaces.json").read_text(encoding="utf-8"))
+        catalog = json.loads((root / "mcp.json").read_text(encoding="utf-8"))
+        expected_name = config["product_name"]
+        expected_tools = [tool["name"] for tool in catalog["tools"]]
+        if (not isinstance(expected_name, str) or not expected_name or not expected_tools
+                or any(not isinstance(name, str) or not name for name in expected_tools)
+                or len(set(expected_tools)) != len(expected_tools)):
+            raise ValueError("invalid product name or canonical tool inventory")
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        raise RepositoryHistoryError(f"cannot read canonical MCP identity: {error}") from error
+    if server_info.get("name") != expected_name:
+        raise DeploymentMismatch(
+            f"application name={server_info.get('name')!r} expected={expected_name!r}"
+        )
+    marker = extract_deployed_sha(server_info)
+    if server_info.get("source_commit_sha") and not SHA_RE.fullmatch(marker):
+        raise DeploymentMismatch(f"invalid full source_commit_sha={marker!r}")
+
     # A stateless transport issues no Mcp-Session-Id and needs no initialized
     # notification; tools/list must still answer, so serving is still proven.
     if session_id:
@@ -335,7 +374,14 @@ def deployed_source_sha(endpoint: str) -> str:
     )
     if not isinstance(tools.get("result", {}).get("tools"), list):
         raise ValueError("tools/list response omitted the tools array")
-    return extract_deployed_sha(server_info)
+    live_tools = tools["result"]["tools"]
+    names = [tool.get("name") if isinstance(tool, dict) else None for tool in live_tools]
+    if (any(not isinstance(name, str) or not name for name in names)
+            or len(names) != len(set(names)) or set(names) != set(expected_tools)):
+        raise DeploymentMismatch(
+            f"tool inventory differs: served={names!r} expected={expected_tools!r}"
+        )
+    return marker
 
 
 def parse_args() -> argparse.Namespace:
@@ -359,6 +405,9 @@ def main() -> int:
     try:
         expected_sha = newest_mcp_sha(args.repo_path, args.default_branch)
         deployed_sha = deployed_source_sha(args.endpoint)
+    except DeploymentMismatch as error:
+        print(f"MISMATCH: {error}")
+        return EXIT_MISMATCH
     except RepositoryHistoryError as error:
         # Not an outage and not drift: the checkout cannot name what should be
         # served, so no comparison happened. Its own exit code keeps it from
@@ -369,10 +418,16 @@ def main() -> int:
         print(f"UNREACHABLE: {error}")
         return EXIT_UNREACHABLE
 
-    if deployed_sha[:7] == expected_sha[:7]:
+    full_match = bool(SHA_RE.fullmatch(deployed_sha)) and deployed_sha == expected_sha
+    prefix_match = (
+        bool(re.fullmatch(r"[0-9a-f]{7}", deployed_sha))
+        and deployed_sha == expected_sha[:7]
+    )
+    if full_match or prefix_match:
+        comparison = "full SHA" if full_match else "seven-character version prefix"
         print(
-            f"OK: deployed {deployed_sha[:7]} matches deployed MCP code revision "
-            f"{expected_sha} on default branch, rather than matches recorded stamp "
+            f"OK: deployed {deployed_sha} matches deployed MCP code revision "
+            f"{expected_sha} on default branch ({comparison} comparison), rather than matches recorded stamp "
             "in mcp.json"
         )
         return 0

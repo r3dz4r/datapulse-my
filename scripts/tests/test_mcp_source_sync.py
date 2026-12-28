@@ -83,7 +83,7 @@ def test_verify_script_detects_mismatch() -> None:
                         "protocolVersion": "2025-03-26",
                         "capabilities": {},
                         "serverInfo": {
-                            "name": "DataPulse MY",
+                            "name": "DataPulse",
                             "version": "v3.4.7+0000000",
                             "source_commit_sha": self.source_commit_sha,
                             "source_commit_date": "2026-08-09",
@@ -100,7 +100,7 @@ def test_verify_script_detects_mismatch() -> None:
                 body = {
                     "jsonrpc": "2.0",
                     "id": request["id"],
-                    "result": {"tools": []},
+                    "result": {"tools": json.loads((ROOT / "mcp.json").read_text())["tools"]},
                 }
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")

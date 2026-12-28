@@ -60,8 +60,13 @@ jobs:
           DATAPULSE_ATTESTATION_PRIVATE_KEY_CONTENT: ${{ secrets.DATAPULSE_ATTESTATION_PRIVATE_KEY_FILE }}
         run: |
           set -Eeuo pipefail
-          export DATAPULSE_SOURCE_COMMIT_SHA="$PROMOTION_SOURCE_SHA"
-          export DATAPULSE_SOURCE_COMMIT_DATE="$(git show -s --format=%cs "$PROMOTION_SOURCE_SHA")"
+          # Discovery describes the deployed MCP inputs; release proofs and the
+          # publication manifest continue to identify PROMOTION_SOURCE_SHA.
+          mapfile -t runtime_paths < <(python3 -c 'from scripts.verify_mcp_deployment import DEPLOYED_MCP_PATHS; print(*DEPLOYED_MCP_PATHS, sep="\n")')
+          (( ${#runtime_paths[@]} > 0 ))
+          export DATAPULSE_SOURCE_COMMIT_SHA="$(git log -1 --format=%H "$PROMOTION_SOURCE_SHA" -- "${runtime_paths[@]}")"
+          [[ "$DATAPULSE_SOURCE_COMMIT_SHA" =~ ^[0-9a-f]{40}$ ]]
+          export DATAPULSE_SOURCE_COMMIT_DATE="$(git show -s --format=%cs "$DATAPULSE_SOURCE_COMMIT_SHA")"
           if [[ -n "$DATAPULSE_ATTESTATION_PRIVATE_KEY_CONTENT" ]]; then
             echo "$DATAPULSE_ATTESTATION_PRIVATE_KEY_CONTENT" > /tmp/datapulse-attestation-key.json
             chmod 600 /tmp/datapulse-attestation-key.json
