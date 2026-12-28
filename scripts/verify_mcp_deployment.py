@@ -13,7 +13,8 @@ import sys
 from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+from urllib.parse import urlsplit, urlunsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
 
 DEFAULT_ENDPOINT = "https://mcp.data-pulse.my/mcp"
@@ -321,6 +322,29 @@ def _post(
         return _decode_response(response.read()), response.headers.get("Mcp-Session-Id")
 
 
+class _NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def _version_source_sha(endpoint: str) -> str | None:
+    try:
+        parts = urlsplit(endpoint)
+        url = urlunsplit((parts.scheme, parts.netloc, "/version", "", ""))
+        request = Request(url, headers={"User-Agent": "DataPulse-MCP-Deployment-Verify/1.0"})
+        with build_opener(_NoRedirect()).open(request, timeout=5) as response:
+            if response.status != 200:
+                return None
+            payload = json.loads(response.read())
+    except (HTTPError, URLError, TimeoutError, OSError, ValueError, UnicodeError):
+        return None
+    if not isinstance(payload, dict) or payload.get("schema") != "datapulse/mcp-version/v1":
+        return None
+    source = payload.get("source")
+    commit = source.get("commit") if isinstance(source, dict) else None
+    return commit if isinstance(commit, str) and SHA_RE.fullmatch(commit) else None
+
+
 def deployed_source_sha(endpoint: str) -> str:
     initialized, session_id = _post(
         endpoint,
@@ -381,6 +405,20 @@ def deployed_source_sha(endpoint: str) -> str:
         raise DeploymentMismatch(
             f"tool inventory differs: served={names!r} expected={expected_tools!r}"
         )
+    version_sha = _version_source_sha(endpoint)
+    if version_sha is not None:
+        version = server_info.get("version")
+        suffix = re.search(r"\+([0-9a-fA-F]+)$", version) if isinstance(version, str) else None
+        if suffix and not version_sha.startswith(suffix.group(1)):
+            raise DeploymentMismatch(
+                f"serverInfo version suffix={suffix.group(1)} differs from /version commit={version_sha}"
+            )
+        full_marker = server_info.get("source_commit_sha")
+        if full_marker and full_marker != version_sha:
+            raise DeploymentMismatch(
+                f"serverInfo source_commit_sha={full_marker} differs from /version commit={version_sha}"
+            )
+        return version_sha
     return marker
 
 
