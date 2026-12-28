@@ -8,7 +8,7 @@ sources:
   - {"id": "apad","resource": "https://api.data.gov.my/gtfs-realtime/vehicle-position/mybas-seremban-b","title": "Agensi Pengangkutan Awam Darat (APAD)"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-04T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-12-27T08:31:29Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-28T08:45:06Z"}
 status: "stable"
 datapulse:licence: "Creative Commons Attribution 4.0"
 datapulse:attribution: "BAS.MY"
@@ -16,7 +16,7 @@ datapulse:real_status: "stale"
 datapulse:health_report: "/data/gtfs_realtime_mybas_seremban_b.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: null
-stale_after: "2026-12-27T08:41:29Z"
+stale_after: "2026-12-28T08:55:06Z"
 datapulse:stale_after_basis: "realtime"
 ---
 
