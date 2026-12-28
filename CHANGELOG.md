@@ -14,6 +14,13 @@ consumers kept resolving a superseded entry. Publishing above `3.4.6` is the onl
 registry provides. All earlier releases remain tagged and published; only the numbering continues
 from this point.
 
+## [3.73.11](https://github.com/r3dz4r/datapulse-my/compare/v3.73.10...v3.73.11) (2026-12-28)
+
+
+### Bug Fixes
+
+* **mcp:** harden provenance verification and publish the runtime identity ([#6111](https://github.com/r3dz4r/datapulse-my/issues/6111)) ([824628e](https://github.com/r3dz4r/datapulse-my/commit/824628e65695579ef680c21c2978b500022f94ae))
+
 ## [3.73.10](https://github.com/r3dz4r/datapulse-my/compare/v3.73.9...v3.73.10) (2026-12-25)
 
 
