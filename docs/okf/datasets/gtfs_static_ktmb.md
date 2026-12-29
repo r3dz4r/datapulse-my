@@ -8,26 +8,24 @@ sources:
   - {"id": "ktmb","resource": "https://api.data.gov.my/gtfs-static/ktmb","title": "Keretapi Tanah Melayu Berhad (KTMB)"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-04T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-12-28T08:45:06Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-29T08:14:49Z"}
 status: "stable"
 datapulse:licence: "Creative Commons Attribution 4.0"
 datapulse:attribution: "Keretapi Tanah Melayu Berhad"
-datapulse:real_status: "stale"
+datapulse:real_status: "fresh"
 datapulse:health_report: "/data/gtfs_static_ktmb.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: null
-stale_after: "2026-12-26T12:00:00Z"
-datapulse:stale_after_basis: "cadence"
 ---
 
 # Summary
 
-GTFS Static — KTMB Rail Schedule is published by Keretapi Tanah Melayu Berhad (KTMB) and tracked by DataPulse. The latest published probe classifies it as `stale`.
+GTFS Static — KTMB Rail Schedule is published by Keretapi Tanah Melayu Berhad (KTMB) and tracked by DataPulse. The latest published probe classifies it as `fresh`.
 
 # Schema
 
-- `first_row_hash`: `shape-v1:7d1476cf665af2f4fd1911e0f2f68a9d69ade989cfc3fff5e44f7f96dd5a6e9e`
-- `record_count`: `5216`
+- `first_row_hash`: `shape-v1:f80844e3c3cf9adca82d282f4f55d2a55b5c1ec9d46c6019002de8bdd32134de`
+- `record_count`: `10290`
 
 # Quirks
 
