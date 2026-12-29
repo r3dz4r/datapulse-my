@@ -1335,12 +1335,14 @@ def _canonical_licence(licence: str) -> str:
 
 
 def _search_score(entry: dict[str, Any], query: str) -> int:
-    """Score query terms with title weighted above an optional description."""
+    """Score query terms in names, aliases and descriptions, with title bonuses."""
     title = entry.get("name", "").casefold()
     description = entry.get("description", "").casefold()
     normalised_query = " ".join(query.casefold().split())
     terms = re.findall(r"[a-z0-9]+", normalised_query)
-    score = sum(5 * title.count(term) + description.count(term) for term in terms)
+    aliases = [alias["term"].casefold() for alias in entry.get("aliases", [])]
+    score = sum(5 * title.count(term) + 4 * sum(alias.count(term) for alias in aliases)
+                + description.count(term) for term in terms)
     if normalised_query == " ".join(title.split()):
         score += 100
     elif normalised_query and normalised_query in title:
@@ -1394,19 +1396,21 @@ async def search_datasets(
             description="Maximum highest-ranked discovery matches to return, e.g. 10; omitted defaults to 10 and does not change ranking.",
         ),
     ] = 10,
-) -> list[dict[str, Any]]:
-    """Rank live manifest matches.
-
-    Known limitation: the current published manifest has no ``description``
-    field, so scoring uses titles only until descriptions are published.
-    """
+) -> dict[str, Any]:
+    """Rank manifest matches and report their matching terms and catalogue coverage."""
     manifest, health = await _load_catalogue()
     health_records = _health_by_id(health)
     requested_licence = _canonical_licence(licence) if licence else None
     requested_source = source.casefold().strip() if source else None
     matches: list[dict[str, Any]] = []
+    datasets = manifest.get("datasets", [])
+    namespaces: dict[str, int] = {}
+    for entry in datasets:
+        namespace = entry["namespace"]
+        namespaces[namespace] = namespaces.get(namespace, 0) + 1
+    terms = sorted(set(re.findall(r"[a-z0-9]+", " ".join(query.casefold().split()))))
 
-    for entry in manifest.get("datasets", []):
+    for entry in datasets:
         if requested_licence and entry.get("licence", "").casefold() != requested_licence.casefold():
             continue
         if requested_source and requested_source not in entry.get("source", "").casefold():
@@ -1415,6 +1419,12 @@ async def search_datasets(
         if score == 0:
             continue
         health_record = health_records.get(entry["id"], {})
+        fields = (("name", [entry.get("name", "")]),
+                  ("alias", [alias["term"] for alias in entry.get("aliases", [])]),
+                  ("description", [entry.get("description", "")]))
+        matched_on = [{"field": field, "term": term}
+                      for field, values in fields for term in terms
+                      if any(term in value.casefold() for value in values)]
         matches.append(
             {
                 "id": entry["id"],
@@ -1423,6 +1433,7 @@ async def search_datasets(
                 "licence": entry["licence"],
                 "status": health_record.get("status", "unknown"),
                 "score": score,
+                "matched_on": matched_on,
             }
         )
 
@@ -1434,7 +1445,10 @@ async def search_datasets(
             item["id"],
         )
     )
-    return matches[:limit]
+    results = matches[:limit]
+    return {"results": results, "returned": len(results), "matched": len(matches),
+            "snapshot_checked_at": health.get("checked_at"),
+            "coverage": {"datasets_total": len(datasets), "namespaces": namespaces}}
 
 
 @mcp.tool(

@@ -227,6 +227,48 @@
         },
         "freshness_policy": {
           "$ref": "#/$defs/freshnessPolicy"
+        },
+        "description": {
+          "description": "Optional dataset description for discovery.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 280
+        },
+        "aliases": {
+          "description": "Search aliases; a source: editorial alias is a search term coined by DataPulse and is not the publisher's wording.",
+          "type": "array",
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "required": [
+              "term",
+              "lang",
+              "source"
+            ],
+            "properties": {
+              "term": {
+                "type": "string",
+                "minLength": 1
+              },
+              "lang": {
+                "type": "string",
+                "enum": [
+                  "en",
+                  "ms"
+                ]
+              },
+              "source": {
+                "description": "Editorial denotes a search term coined by DataPulse, not the publisher's wording.",
+                "type": "string",
+                "enum": [
+                  "publisher",
+                  "steward",
+                  "editorial"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
         }
       },
       "additionalProperties": false

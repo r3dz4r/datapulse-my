@@ -21,6 +21,7 @@ pytestmark = pytest.mark.anyio
 
 async def test_search_then_verify_returns_complete_fuelprice_answer(monkeypatch: pytest.MonkeyPatch) -> None:
     manifest, health = _catalogue()
+    manifest["datasets"][0]["namespace"] = "other"
 
     async def load_catalogue() -> tuple[dict, dict]:
         return manifest, health
@@ -43,7 +44,7 @@ async def test_search_then_verify_returns_complete_fuelprice_answer(monkeypatch:
         calls += 1
 
     assert calls <= 3
-    assert search.data[0]["id"] == "fuelprice"
+    assert search.data["results"][0]["id"] == "fuelprice"
     assert verified.data["dataset"]["id"] == "fuelprice"
     assert verified.data["health"]["status"] == "fresh"
     assert verified.data["evidence"]["status"] == "fresh"
