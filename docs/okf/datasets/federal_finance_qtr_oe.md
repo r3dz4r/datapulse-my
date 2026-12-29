@@ -8,7 +8,7 @@ sources:
   - {"id": "agc","resource": "https://storage.data.gov.my/publicadmin/federal_finance_qtr_oe.csv","title": "Accountant General's Department of Malaysia"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-04T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-12-27T10:32:21Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-28T10:47:13Z"}
 status: "stable"
 datapulse:licence: "Creative Commons Attribution 4.0"
 datapulse:attribution: "Accountant-General's Department"

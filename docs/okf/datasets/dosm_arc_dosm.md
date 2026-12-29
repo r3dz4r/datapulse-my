@@ -8,7 +8,7 @@ sources:
   - {"id": "dosm","resource": "https://api.data.gov.my/data-catalogue?id=arc_dosm","title": "Department of Statistics Malaysia"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-09T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-12-28T08:45:06Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-29T08:14:49Z"}
 status: "stable"
 datapulse:licence: "Creative Commons Attribution 4.0"
 datapulse:attribution: "Data source: Department of Statistics Malaysia"
@@ -28,7 +28,7 @@ DOSM's Advance Release Calendar is published by Department of Statistics Malaysi
 
 - `column_count`: `12`
 - `first_row_hash`: `shape-v1:5b98f9bb4a145f161b27303642090c11e5116c32581f5b2c3b6a8c2490e57864`
-- `record_count`: `535`
+- `record_count`: `572`
 
 # Quirks
 
