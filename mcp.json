@@ -5,7 +5,7 @@
   "server": {
     "name": "DataPulse",
     "version": "4.0.0b3",
-    "source_commit_sha": "9ec71d5de68cf51808c989056339df9cd9059f3f",
+    "source_commit_sha": "5148278396af7a5e835b250d18eed2faadd0700d",
     "source_commit_date": "2026-12-29",
     "description": "DataPulse — an open, read-only verification layer for Malaysian public data, publishing per-dataset freshness, licence, structure and signed-observation evidence for AI agents, analysts and auditors. Catalogue: 448 datasets, 10-status health taxonomy, licence/attribution metadata.",
     "vendor": "DataPulse (open source)",
@@ -170,13 +170,13 @@
           },
           "limit": {
             "default": 50,
-            "description": "Maximum rows per page; defaults to 50 and is capped at 200.",
+            "description": "Maximum rows per page; defaults to 50 and is capped at 200, e.g. 25.",
             "minimum": 1,
             "type": "integer"
           },
           "offset": {
             "default": 0,
-            "description": "Number of matched rows to skip; defaults to 0.",
+            "description": "Number of matched rows to skip; defaults to 0, e.g. 50 to start the second page.",
             "minimum": 0,
             "type": "integer"
           },
@@ -190,7 +190,7 @@
               }
             ],
             "default": null,
-            "description": "Next cursor from the same filter and snapshot; omit offset when using it."
+            "description": "Next cursor from the same filter and snapshot; omit offset when using it, e.g. the next_cursor from the previous page."
           }
         },
         "type": "object",

@@ -147,13 +147,13 @@ Input schema:
     },
     "limit": {
       "default": 50,
-      "description": "Maximum rows per page; defaults to 50 and is capped at 200.",
+      "description": "Maximum rows per page; defaults to 50 and is capped at 200, e.g. 25.",
       "minimum": 1,
       "type": "integer"
     },
     "offset": {
       "default": 0,
-      "description": "Number of matched rows to skip; defaults to 0.",
+      "description": "Number of matched rows to skip; defaults to 0, e.g. 50 to start the second page.",
       "minimum": 0,
       "type": "integer"
     },
@@ -167,7 +167,7 @@ Input schema:
         }
       ],
       "default": null,
-      "description": "Next cursor from the same filter and snapshot; omit offset when using it."
+      "description": "Next cursor from the same filter and snapshot; omit offset when using it, e.g. the next_cursor from the previous page."
     }
   },
   "type": "object",

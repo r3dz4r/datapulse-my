@@ -35,11 +35,11 @@
           }
         ],
         "default": null,
-        "description": "Next cursor from the same filter and snapshot; omit offset when using it."
+        "description": "Next cursor from the same filter and snapshot; omit offset when using it, e.g. the next_cursor from the previous page."
       },
       "limit": {
         "default": 50,
-        "description": "Maximum rows per page; defaults to 50 and is capped at 200.",
+        "description": "Maximum rows per page; defaults to 50 and is capped at 200, e.g. 25.",
         "minimum": 1,
         "type": "integer"
       },
@@ -55,7 +55,7 @@
       },
       "offset": {
         "default": 0,
-        "description": "Number of matched rows to skip; defaults to 0.",
+        "description": "Number of matched rows to skip; defaults to 0, e.g. 50 to start the second page.",
         "minimum": 0,
         "type": "integer"
       }
@@ -64,7 +64,7 @@
     "type": "object"
   },
   "source": {
-    "commit_sha": "9ec71d5de68cf51808c989056339df9cd9059f3f",
+    "commit_sha": "5148278396af7a5e835b250d18eed2faadd0700d",
     "manifest": "mcp.json"
   },
   "specVersion": "1.0",
