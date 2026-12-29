@@ -262,9 +262,12 @@
     {
       "capabilities": [
         "find_stale",
-        "find_stale.max_age_hours"
+        "find_stale.cursor",
+        "find_stale.limit",
+        "find_stale.max_age_hours",
+        "find_stale.offset"
       ],
-      "description": "Return datasets whose status is aging, stale, or degraded, plus datasets missing from the latest health snapshot. Use when an agent needs to know which data has a freshness or schema-validity risk. Use it to enumerate freshness or schema-risk candidates; do not use it for anomalies, trends, reliability, or drift—use find_anomalies, find_deteriorating, find_unreliable, or find_schema_drift instead. It reads the published health snapshot, so an empty result means no rows met this snapshot-based rule; DataPulse is read-only, requires no API key, and the edge limits clients to roughly one request per second with a small burst, so pace or retry.",
+      "description": "Return datasets whose status is aging, stale, or degraded, plus datasets missing from the latest health snapshot. Use when an agent needs to know which data has a freshness or schema-validity risk. Use it to enumerate freshness or schema-risk candidates; do not use it for anomalies, trends, reliability, or drift—use find_anomalies, find_deteriorating, find_unreliable, or find_schema_drift instead. Returns a bounded page with snapshot identity, totals, status counts, and counts not returned; follow next_cursor for more results. It reads the published health snapshot; DataPulse is read-only, requires no API key, and the edge limits clients to roughly one request per second with a small burst, so pace or retry.",
       "displayName": "find_stale",
       "identifier": "urn:air:data-pulse.my:mcp:find_stale",
       "representativeQueries": [
