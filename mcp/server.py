@@ -1599,9 +1599,9 @@ async def find_stale(
             examples=[24, 72],
         ),
     ] = 24,
-    limit: Annotated[int, Field(ge=1, description="Maximum rows per page; defaults to 50 and is capped at 200.")] = 50,
-    offset: Annotated[int, Field(ge=0, description="Number of matched rows to skip; defaults to 0.")] = 0,
-    cursor: Annotated[str | None, Field(description="Next cursor from the same filter and snapshot; omit offset when using it.")] = None,
+    limit: Annotated[int, Field(ge=1, description="Maximum rows per page; defaults to 50 and is capped at 200, e.g. 25.")] = 50,
+    offset: Annotated[int, Field(ge=0, description="Number of matched rows to skip; defaults to 0, e.g. 50 to start the second page.")] = 0,
+    cursor: Annotated[str | None, Field(description="Next cursor from the same filter and snapshot; omit offset when using it, e.g. the next_cursor from the previous page.")] = None,
 ) -> dict[str, Any]:
     """Return datasets with explicit freshness or schema-validity risks."""
     manifest, health = await _load_catalogue()
