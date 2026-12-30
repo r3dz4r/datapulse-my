@@ -14,6 +14,19 @@ consumers kept resolving a superseded entry. Publishing above `3.4.6` is the onl
 registry provides. All earlier releases remain tagged and published; only the numbering continues
 from this point.
 
+## [3.75.0](https://github.com/r3dz4r/datapulse-my/compare/v3.74.0...v3.75.0) (2026-12-30)
+
+
+### Features
+
+* bound freshness discovery with completeness receipts ([9ec71d5](https://github.com/r3dz4r/datapulse-my/commit/9ec71d5de68cf51808c989056339df9cd9059f3f))
+* **mcp:** bounded find_stale pages with completeness receipt ([8a99cf2](https://github.com/r3dz4r/datapulse-my/commit/8a99cf273875caddf7f7dc80c27f6ab4b7f3ca63))
+
+
+### Bug Fixes
+
+* **mcp:** give find_stale paging parameters e.g. descriptions ([5148278](https://github.com/r3dz4r/datapulse-my/commit/5148278396af7a5e835b250d18eed2faadd0700d))
+
 ## [3.74.0](https://github.com/r3dz4r/datapulse-my/compare/v3.73.12...v3.74.0) (2026-12-29)
 
 
