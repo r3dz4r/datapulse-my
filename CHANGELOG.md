@@ -14,6 +14,14 @@ consumers kept resolving a superseded entry. Publishing above `3.4.6` is the onl
 registry provides. All earlier releases remain tagged and published; only the numbering continues
 from this point.
 
+## [3.76.0](https://github.com/r3dz4r/datapulse-my/compare/v3.75.0...v3.76.0) (2026-12-30)
+
+
+### Features
+
+* add agent trust gate bundle ([74809f2](https://github.com/r3dz4r/datapulse-my/commit/74809f20cbcb3759adb5594e1a448eda34f3f563))
+* add agent trust gate bundle ([c003207](https://github.com/r3dz4r/datapulse-my/commit/c0032075267a225c85f9312fc13f729e229ead56))
+
 ## [3.75.0](https://github.com/r3dz4r/datapulse-my/compare/v3.74.0...v3.75.0) (2026-12-30)
 
 
