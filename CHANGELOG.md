@@ -14,6 +14,18 @@ consumers kept resolving a superseded entry. Publishing above `3.4.6` is the onl
 registry provides. All earlier releases remain tagged and published; only the numbering continues
 from this point.
 
+## [3.77.0](https://github.com/r3dz4r/datapulse-my/compare/v3.76.0...v3.77.0) (2026-12-30)
+
+
+### Features
+
+* **mcp:** distinguish evidence refusals from errors ([f74b025](https://github.com/r3dz4r/datapulse-my/commit/f74b02560a6fe72d446ea3e2011aad583cfd5059))
+
+
+### Bug Fixes
+
+* **mcp:** handle missing refusal reasons ([9665a55](https://github.com/r3dz4r/datapulse-my/commit/9665a55873771dc219beb8191eedd155e0682e36))
+
 ## [3.76.0](https://github.com/r3dz4r/datapulse-my/compare/v3.75.0...v3.76.0) (2026-12-30)
 
 
