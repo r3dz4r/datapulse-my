@@ -300,7 +300,7 @@ async def test_verify_attestation_l2_replays_to_anchor(monkeypatch: pytest.Monke
 
 async def test_trust_verdict_is_join_only(monkeypatch: pytest.MonkeyPatch) -> None:
     install_attestation_fixture(monkeypatch)
-    async def catalogue(): return ({"datasets":[{"id":"sample","name":"Sample","source":"Agency"}]}, {"datasets":[{"dataset_id":"sample","status":"fresh","last_checked":"2026-08-15T00:00:00Z"}]})
+    async def catalogue(): return ({"datasets":[{"id":"sample","name":"Sample","source":"Agency"}]}, {"checked_at":"2026-08-15T00:00:00Z","datasets":[{"dataset_id":"sample","status":"fresh","last_checked":"2026-08-15T00:00:00Z"}]})
     async def trends(): return {"datasets":[{"dataset_id":"sample","trend":"stable"}]}
     async def drift(): return {"datasets":[{"dataset_id":"sample","verdict":"stable"}]}
     async def recon(): return {"groups":[]}
@@ -317,7 +317,7 @@ async def test_trust_verdict_call_tool_joins_published_records(monkeypatch: pyte
     async def catalogue():
         return (
             {"datasets": [{"id": "sample", "name": "Sample", "source": "Agency"}]},
-            {"datasets": [{"dataset_id": "sample", "status": "fresh", "last_checked": "2026-08-15T00:00:00Z"}]},
+            {"checked_at": "2026-08-15T00:00:00Z", "datasets": [{"dataset_id": "sample", "status": "fresh", "last_checked": "2026-08-15T00:00:00Z"}]},
         )
 
     async def trends():
@@ -1242,7 +1242,7 @@ async def test_usage_ledger_populates_result_summary_from_real_trust_verdict_cal
     async def catalogue():
         return (
             {"datasets": [{"id": "sample", "name": "Sample", "source": "Agency"}]},
-            {"datasets": [{"dataset_id": "sample", "status": "fresh", "last_checked": "2026-08-15T00:00:00Z"}]},
+            {"checked_at": "2026-08-15T00:00:00Z", "datasets": [{"dataset_id": "sample", "status": "fresh", "last_checked": "2026-08-15T00:00:00Z"}]},
         )
 
     async def trends():
@@ -2143,7 +2143,7 @@ def install_fake_live_http(monkeypatch: pytest.MonkeyPatch, responses: list[http
 
 
 def _verification_fixture(url: str) -> tuple[dict, dict]:
-    return ({"datasets": [{"id": "sample", "url": url, "source": "data.gov.my"}]}, {"datasets": [{"dataset_id": "sample", "last_checked": "now", "request_url": url, "access_dependency": "direct", "http_status": 200, "last_modified": "2026-08-14T01:02:03Z", "content_length": 123}]})
+    return ({"datasets": [{"id": "sample", "url": url, "source": "data.gov.my"}]}, {"checked_at": "2026-08-15T00:00:00Z", "datasets": [{"dataset_id": "sample", "status": "fresh", "last_checked": "now", "request_url": url, "access_dependency": "direct", "http_status": 200, "last_modified": "2026-08-14T01:02:03Z", "content_length": 123}]})
 
 
 async def test_verify_evidence_matches_transport_and_marks_content_unverified(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -2217,12 +2217,12 @@ async def test_verify_evidence_reports_timeout_as_unverified_within_budget(monke
 
 
 async def test_verify_evidence_refuses_browser_without_httpx(monkeypatch: pytest.MonkeyPatch) -> None:
-    async def load() -> tuple[dict, dict]: return {"datasets": [{"id": "browser", "url": "https://www.eperolehan.gov.my/a", "source": "ePerolehan"}]}, {"datasets": [{"dataset_id": "browser", "access_dependency": "browser", "access_method": "Camofox"}]}
+    async def load() -> tuple[dict, dict]: return {"datasets": [{"id": "browser", "url": "https://www.eperolehan.gov.my/a", "source": "ePerolehan"}]}, {"checked_at": "2026-08-15T00:00:00Z", "datasets": [{"dataset_id": "browser", "status": "browser-dependent", "access_dependency": "browser", "access_method": "Camofox"}]}
     class ForbiddenClient:
         def __init__(self, *args, **kwargs): raise AssertionError("unexpected HTTP")
     monkeypatch.setattr(server, "_load_catalogue", load); monkeypatch.setattr(server.httpx, "AsyncClient", ForbiddenClient)
     result = await server.verify_evidence("browser")
-    assert result["verdict"] == "not_verifiable"
+    assert result["code"] == "browser_dependent" and result["outcome"] == "refusal"
 
 
 async def test_verify_evidence_refuses_unapproved_redirect(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -2275,7 +2275,7 @@ async def test_verify_evidence_does_not_serialize_unrelated_live_checks(monkeypa
         "two": "https://api.data.gov.my/data-catalogue?id=two",
     }
     manifest = {"datasets": [{"id": dataset_id, "url": url, "source": "data.gov.my"} for dataset_id, url in urls.items()]}
-    health = {"datasets": [{"dataset_id": dataset_id, "last_checked": dataset_id, "request_url": url, "access_dependency": "direct", "http_status": 200} for dataset_id, url in urls.items()]}
+    health = {"checked_at": "2026-08-15T00:00:00Z", "datasets": [{"dataset_id": dataset_id, "status": "fresh", "last_checked": dataset_id, "request_url": url, "access_dependency": "direct", "http_status": 200} for dataset_id, url in urls.items()]}
 
     async def load() -> tuple[dict, dict]:
         return manifest, health
