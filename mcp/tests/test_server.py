@@ -42,7 +42,7 @@ TOOL_PARAMETERS = {
     "search_datasets": {"query", "licence", "source", "limit"},
     "get_dataset": {"dataset_id"},
     "get_data_passport": {"dataset_id"},
-    "find_stale": {"max_age_hours"},
+    "find_stale": {"max_age_hours", "limit", "offset", "cursor"},
     "find_anomalies": {"limit", "mode", "min_reliability"},
     "find_deteriorating": {"limit", "min_anomaly_rate"},
     "find_recovering": {"limit"},
@@ -1588,7 +1588,8 @@ async def test_find_stale_matches_live_health(live_data: tuple[dict, dict]) -> N
     async with Client(server.mcp) as client:
         result = await client.call_tool("find_stale", {"max_age_hours": 24})
 
-    assert {item["id"] for item in result.data} == expected_ids
+    assert result.data["total"] == len(expected_ids)
+    assert {item["id"] for item in result.data["results"]} <= expected_ids
     assert all(
         set(item)
         == {
@@ -1600,7 +1601,7 @@ async def test_find_stale_matches_live_health(live_data: tuple[dict, dict]) -> N
             "access_dependency",
             "expected_record_count",
         }
-        for item in result.data
+        for item in result.data["results"]
     )
 
 
@@ -1647,10 +1648,10 @@ async def test_find_stale_returns_only_freshness_or_schema_risks(
     async with Client(server.mcp) as client:
         result = await client.call_tool("find_stale", {"max_age_hours": 24})
 
-    assert [item["status"] for item in result.data] == ["aging", "stale", "degraded"]
+    assert [item["status"] for item in result.data["results"]] == ["aging", "stale", "degraded"]
     assert all(
         {"staleness_days", "access_dependency", "expected_record_count"} <= set(item)
-        for item in result.data
+        for item in result.data["results"]
     )
 
 
@@ -1677,7 +1678,7 @@ async def test_find_stale_excludes_reference_when_snapshot_is_old(
     async with Client(server.mcp) as client:
         result = await client.call_tool("find_stale", {"max_age_hours": 24})
 
-    assert result.data == []
+    assert result.data["results"] == []
 
 
 async def test_find_anomalies_matches_live_health(

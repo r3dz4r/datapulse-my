@@ -127,7 +127,7 @@ Input schema:
 
 ### `find_stale`
 
-Return datasets whose status is aging, stale, or degraded, plus datasets missing from the latest health snapshot. Use when an agent needs to know which data has a freshness or schema-validity risk. Use it to enumerate freshness or schema-risk candidates; do not use it for anomalies, trends, reliability, or drift—use find_anomalies, find_deteriorating, find_unreliable, or find_schema_drift instead. It reads the published health snapshot, so an empty result means no rows met this snapshot-based rule; DataPulse is read-only, requires no API key, and the edge limits clients to roughly one request per second with a small burst, so pace or retry.
+Return datasets whose status is aging, stale, or degraded, plus datasets missing from the latest health snapshot. Use when an agent needs to know which data has a freshness or schema-validity risk. Use it to enumerate freshness or schema-risk candidates; do not use it for anomalies, trends, reliability, or drift—use find_anomalies, find_deteriorating, find_unreliable, or find_schema_drift instead. Returns a bounded page with snapshot identity, totals, status counts, and counts not returned; follow next_cursor for more results. It reads the published health snapshot; DataPulse is read-only, requires no API key, and the edge limits clients to roughly one request per second with a small burst, so pace or retry.
 
 Input schema:
 
@@ -144,6 +144,30 @@ Input schema:
       ],
       "minimum": 0,
       "type": "integer"
+    },
+    "limit": {
+      "default": 50,
+      "description": "Maximum rows per page; defaults to 50 and is capped at 200, e.g. 25.",
+      "minimum": 1,
+      "type": "integer"
+    },
+    "offset": {
+      "default": 0,
+      "description": "Number of matched rows to skip; defaults to 0, e.g. 50 to start the second page.",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "cursor": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Next cursor from the same filter and snapshot; omit offset when using it, e.g. the next_cursor from the previous page."
     }
   },
   "type": "object",

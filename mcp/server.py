@@ -415,6 +415,10 @@ def _tool_error_envelope(tool: str, error: BaseException) -> str:
             code, argument = "invalid_argument", "since"
             message = "The since and until arguments do not form a valid date range."
             hint = "Pass ISO dates in YYYY-MM-DD format with since on or before until."
+        elif tool == "find_stale" and detail.startswith("Invalid cursor"):
+            code, argument = "invalid_argument", "cursor"
+            message = "Tool find_stale received an invalid cursor argument."
+            hint = "Use a cursor from the same filter and snapshot, without an offset."
         elif tool in {"find_anomalies", "find_unreliable"} and detail.startswith("Unknown"):
             code = "invalid_argument"
             if detail.startswith("Unknown anomaly mode"):
@@ -781,7 +785,8 @@ FIND_STALE_DESCRIPTION = (
     "Return datasets whose status is aging, stale, or degraded, plus datasets missing "
     "from the latest health snapshot. Use when an agent needs to know which data has "
     "a freshness or schema-validity risk. Use it to enumerate freshness or schema-risk candidates; do not use it for anomalies, trends, reliability, or drift—use find_anomalies, find_deteriorating, find_unreliable, or find_schema_drift instead. "
-    "It reads the published health snapshot, so an empty result means no rows met this snapshot-based rule; DataPulse is read-only, requires no API key, and the edge limits clients to roughly one request per second with a small burst, so pace or retry."
+    "Returns a bounded page with snapshot identity, totals, status counts, and counts not returned; follow next_cursor for more results. "
+    "It reads the published health snapshot; DataPulse is read-only, requires no API key, and the edge limits clients to roughly one request per second with a small burst, so pace or retry."
 )
 FIND_ANOMALIES_DESCRIPTION = (
     "Return datasets flagged by the latest published anomaly detection (anomalies), ranked by "
@@ -1594,16 +1599,39 @@ async def find_stale(
             examples=[24, 72],
         ),
     ] = 24,
-) -> list[dict[str, Any]]:
+    limit: Annotated[int, Field(ge=1, description="Maximum rows per page; defaults to 50 and is capped at 200, e.g. 25.")] = 50,
+    offset: Annotated[int, Field(ge=0, description="Number of matched rows to skip; defaults to 0, e.g. 50 to start the second page.")] = 0,
+    cursor: Annotated[str | None, Field(description="Next cursor from the same filter and snapshot; omit offset when using it, e.g. the next_cursor from the previous page.")] = None,
+) -> dict[str, Any]:
     """Return datasets with explicit freshness or schema-validity risks."""
     manifest, health = await _load_catalogue()
     health_records = _health_by_id(health)
+    datasets = manifest.get("datasets", [])
+    checked_at = health.get("checked_at")
+    fingerprint = hashlib.sha256(json.dumps(
+        [max_age_hours, checked_at, len(datasets)], separators=(",", ":")
+    ).encode()).hexdigest()
+    if cursor is not None:
+        if offset or len(cursor) > 1024:
+            raise ValueError("Invalid cursor or offset")
+        try:
+            payload = json.loads(base64.b64decode(cursor, altchars=b"-_", validate=True))
+            if (not isinstance(payload, dict) or payload.get("fingerprint") != fingerprint
+                    or type(payload.get("offset")) is not int or payload["offset"] < 0):
+                raise ValueError("Invalid cursor")
+            offset = payload["offset"]
+        except (ValueError, TypeError, UnicodeDecodeError) as exc:
+            raise ValueError("Invalid cursor") from exc
+    limit = min(limit, 200)
     age_seconds = _snapshot_age_seconds(health.get("checked_at"))
     snapshot_is_old = age_seconds is None or age_seconds > max_age_hours * 3600
     stale: list[dict[str, Any]] = []
 
-    for entry in manifest.get("datasets", []):
+    status_counts: dict[str, int] = {}
+    for entry in datasets:
         record = health_records.get(entry["id"])
+        status = (record.get("status") or "unknown") if record is not None else "unknown"
+        status_counts[status] = status_counts.get(status, 0) + 1
         if record is None:
             stale.append(
                 {
@@ -1635,7 +1663,24 @@ async def find_stale(
                     ),
                 }
             )
-    return stale
+    results = stale[offset:offset + limit]
+    not_returned = status_counts.copy()
+    for row in results:
+        status = row.get("status") or "unknown"
+        not_returned[status] -= 1
+    not_returned = {status: count for status, count in not_returned.items() if count}
+    has_more = offset + len(results) < len(stale)
+    next_cursor = None
+    if has_more:
+        next_cursor = base64.urlsafe_b64encode(json.dumps(
+            {"fingerprint": fingerprint, "offset": offset + len(results)}, separators=(",", ":")
+        ).encode()).decode()
+    return {
+        "results": results, "total": len(stale), "returned": len(results),
+        "offset": offset, "limit": limit, "has_more": has_more, "next_cursor": next_cursor,
+        "snapshot_checked_at": checked_at, "dataset_total": len(datasets),
+        "status_counts": status_counts, "not_returned": not_returned,
+    }
 
 
 _find_stale_tool = FunctionTool.from_function(
@@ -2635,7 +2680,7 @@ mcp.add_tool(_verify_dataset_tool)
 
 
 async def get_freshness_summary() -> dict[str, Any]:
-    """Return the four agent-facing freshness counts from the published health snapshot."""
+    """Return agent-facing freshness counts from the published health snapshot."""
     import math
     import statistics
 
@@ -2645,8 +2690,8 @@ async def get_freshness_summary() -> dict[str, Any]:
         raise ValueError("health snapshot datasets must be an array")
     counts = {status: 0 for status in ("fresh", "aging", "stale", "reference")}
     for record in records:
-        if isinstance(record, dict) and record.get("status") in counts:
-            counts[record["status"]] += 1
+        status = (record.get("status") or "unknown") if isinstance(record, dict) else "unknown"
+        counts[status] = counts.get(status, 0) + 1
     trust = health.get("_trust_summary")
     checked = trust.get("checked_at", health.get("checked_at")) if isinstance(trust, dict) else health.get("checked_at")
 
