@@ -12,7 +12,7 @@ verified:
 status: "stable"
 datapulse:licence: "Open Government Licence (Malaysia)"
 datapulse:attribution: "Ministry of Education"
-datapulse:real_status: "fresh"
+datapulse:real_status: "aging"
 datapulse:health_report: "/data/enrolment_school_district.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: 10000
@@ -22,7 +22,7 @@ datapulse:stale_after_basis: "cadence"
 
 # Summary
 
-Enrolment in Government Schools by District is published by Ministry of Education Malaysia and tracked by DataPulse. The latest published probe classifies it as `fresh`.
+Enrolment in Government Schools by District is published by Ministry of Education Malaysia and tracked by DataPulse. The latest published probe classifies it as `aging`.
 
 # Schema
 
