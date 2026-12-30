@@ -8,7 +8,7 @@ sources:
   - {"id": "jdn","resource": "https://api.data.gov.my/data-catalogue?id=government_apps","title": "National Digital Department and Ministry of Digital"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-09T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-12-28T15:26:41Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-29T22:49:04Z"}
 status: "stable"
 datapulse:licence: "Open Government Licence (Malaysia)"
 datapulse:attribution: "Jabatan Digital Negara, Ministry of Digital"
@@ -16,7 +16,7 @@ datapulse:real_status: "fresh"
 datapulse:health_report: "/data/government_apps.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: 1360
-stale_after: "2027-02-08T12:00:00Z"
+stale_after: "2027-02-13T12:00:00Z"
 datapulse:stale_after_basis: "cadence"
 ---
 
@@ -27,7 +27,7 @@ Transactional Data: Official Government Mobile Applications is published by Nati
 # Schema
 
 - `column_count`: `8`
-- `first_row_hash`: `shape-v1:87eeeefd34209623c2cde9cd0109afef6286fd3c7ae5448789d2d910242fb7ca`
+- `first_row_hash`: `shape-v1:9724e908148f3656c5e98667cadf7290d9c0ae19e62b45f313759cd0f99db8d5`
 - `record_count`: `1414`
 
 # Quirks
