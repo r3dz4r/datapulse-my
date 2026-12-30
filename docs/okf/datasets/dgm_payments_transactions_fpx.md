@@ -8,11 +8,11 @@ sources:
   - {"id": "bnm","resource": "https://storage.data.gov.my/finsector/payments/trnsc_daily_fpx.csv","title": "Bank Negara Malaysia"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-04T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-12-29T08:14:49Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-30T08:24:31Z"}
 status: "stable"
 datapulse:licence: "Creative Commons Attribution 4.0"
 datapulse:attribution: "Source: Bank Negara Malaysia"
-datapulse:real_status: "aging"
+datapulse:real_status: "stale"
 datapulse:health_report: "/data/dgm_payments_transactions_fpx.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: null
@@ -20,7 +20,7 @@ datapulse:expected_record_count: null
 
 # Summary
 
-data.gov.my Daily FPX Transactions is published by Bank Negara Malaysia and tracked by DataPulse. The latest published probe classifies it as `aging`.
+data.gov.my Daily FPX Transactions is published by Bank Negara Malaysia and tracked by DataPulse. The latest published probe classifies it as `stale`.
 
 # Schema
 
