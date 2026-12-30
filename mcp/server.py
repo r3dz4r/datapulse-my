@@ -444,7 +444,19 @@ def _tool_error_envelope(tool: str, error: BaseException) -> str:
         message = f"Tool {tool} is not available."
         hint = "List the available tools and call one of their names."
 
-    return json.dumps({"error": {"code": code, "argument": argument, "tool": tool, "message": message, "hint": hint}})
+    choices = {
+        ("find_anomalies", "mode"): ["cadence_fallback", "not_evaluated", "rolling_14d"],
+        ("find_anomalies", "min_reliability"): list(RELIABILITY_GRADES),
+        ("find_unreliable", "at_or_below_grade"): ["B", "C", "D", "F"],
+    }
+    allowed = choices.get((tool, argument)) if code == "invalid_argument" else None
+    retryable = code == "unavailable"
+    return json.dumps({"error": {
+        "code": code, "argument": argument, "tool": tool, "message": message,
+        "hint": hint, "retryable": retryable,
+        "retry_after_seconds": 30 if retryable else None,
+        "details": {"allowed": allowed} if allowed is not None else None,
+    }})
 
 
 def _usage_dir() -> Path:
@@ -1209,6 +1221,40 @@ def _is_browser_dependent(
         or str(health_record.get("access_method", "")).strip().casefold() == "camofox"
         or "camofox-rendered" in str(entry.get("source", "")).casefold()
     )
+
+
+def _evidence_refusal(
+    dataset_id: str, entry: dict[str, Any], health: dict[str, Any], health_row: dict[str, Any]
+) -> dict[str, Any] | None:
+    checked_at = health.get("checked_at")
+    try:
+        if not isinstance(checked_at, str):
+            raise ValueError("missing timestamp")
+        datetime.fromisoformat(checked_at.replace("Z", "+00:00"))
+    except ValueError:
+        code = "snapshot_stale"
+        message = "The published health snapshot has no usable checked_at."
+    else:
+        if _is_browser_dependent(entry, health_row):
+            code = "browser_dependent"
+            message = "This dataset is browser-dependent."
+        elif health_row.get("status") == "unknown-freshness":
+            code = "unknown_freshness"
+            message = "This dataset has unknown freshness."
+        else:
+            return None
+    reasons = [
+        value for value in (health_row.get("status"), health_row.get("status_reason"))
+        if isinstance(value, str) and value
+    ]
+    if not reasons:
+        return None
+    return {
+        "outcome": "refusal", "code": code, "dataset_id": dataset_id,
+        "reason_codes": reasons,
+        "snapshot_checked_at": checked_at if isinstance(checked_at, str) else None,
+        "message": message,
+    }
 
 
 def _validated_live_url(value: str) -> str:
@@ -2837,13 +2883,11 @@ async def verify_evidence(
     if entry is None:
         raise ValueError(f"Unknown dataset id: {dataset_id}")
     health_record = _health_by_id(health).get(dataset_id, {})
+    refusal = _evidence_refusal(dataset_id, entry, health, health_record)
+    if refusal is not None:
+        return refusal
     source_url = entry.get("url")
     result = _verification_result_base(dataset_id, source_url, health_record)
-    if _is_browser_dependent(entry, health_record):
-        result["details"].append(
-            "browser-dependent dataset; live verification requires the Camofox sidecar"
-        )
-        return result
     if not isinstance(source_url, str) or not source_url:
         result["details"].append("dataset has no source URL")
         return result
@@ -2895,14 +2939,18 @@ def _reconciliation_for(dataset_id: str, artifact: dict[str, Any]) -> dict[str, 
 async def trust_verdict(
     dataset_id: Annotated[str, Field(min_length=1, description="Stable dataset slug returned by search_datasets to aggregate, e.g. 'fuelprice'; display names are not resolved here.", examples=["fuelprice"])]
 ) -> dict[str, Any]:
-    catalogue, trends, drift, reconciliation, attestation_bundle = await gather(
-        _load_catalogue(), _load_trends(), _load_drift(), _load_reconciliation(), _load_attestations()
-    )
-    manifest, health = catalogue
-    index, _, scores = attestation_bundle
+    manifest, health = await _load_catalogue()
     entry = next((row for row in manifest.get("datasets", []) if row.get("id") == dataset_id), None)
     if entry is None:
         raise ValueError(f"Unknown dataset id: {dataset_id}")
+    health_row = _health_by_id(health).get(dataset_id, {})
+    refusal = _evidence_refusal(dataset_id, entry, health, health_row)
+    if refusal is not None:
+        return refusal
+    trends, drift, reconciliation, attestation_bundle = await gather(
+        _load_trends(), _load_drift(), _load_reconciliation(), _load_attestations()
+    )
+    index, _, scores = attestation_bundle
     ref = index["attestations"].get(dataset_id)
     if not isinstance(ref, str):
         raise RuntimeError(f"No published attestation for dataset id: {dataset_id}")
