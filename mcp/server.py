@@ -1248,7 +1248,7 @@ def _evidence_refusal(
         if isinstance(value, str) and value
     ]
     if not reasons:
-        raise ValueError(f"Dataset has no published health row: {dataset_id}")
+        return None
     return {
         "outcome": "refusal", "code": code, "dataset_id": dataset_id,
         "reason_codes": reasons,

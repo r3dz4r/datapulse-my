@@ -35,8 +35,23 @@ async def _failed_call(client: Client, tool: str, arguments: dict[str, Any]) -> 
     payload = json.loads(rendered)
     assert set(payload) == {"error"}
     error = payload["error"]
-    assert set(error) == {"code", "argument", "tool", "message", "hint"}
+    assert set(error) == {
+        "code", "argument", "tool", "message", "hint", "retryable",
+        "retry_after_seconds", "details",
+    }
     assert error["code"] in ERROR_CODES
+    if error["code"] == "unavailable":
+        assert error["retryable"] is True
+        assert error["retry_after_seconds"] == 30
+    else:
+        assert error["retryable"] is False
+        assert error["retry_after_seconds"] is None
+    if error["code"] != "invalid_argument" or (tool, error["argument"]) not in {
+        ("find_anomalies", "mode"),
+        ("find_anomalies", "min_reliability"),
+        ("find_unreliable", "at_or_below_grade"),
+    }:
+        assert error["details"] is None
     assert error["tool"] == tool
     assert isinstance(error["message"], str) and error["message"]
     assert isinstance(error["hint"], str) and error["hint"]
