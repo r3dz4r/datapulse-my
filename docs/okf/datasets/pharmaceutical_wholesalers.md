@@ -8,11 +8,11 @@ sources:
   - {"id": "npra","resource": "https://storage.data.gov.my/healthcare/pharmaceutical_wholesalers.csv","title": "National Pharmaceutical Regulatory Agency"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-08T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-12-30T08:24:31Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-31T08:24:28Z"}
 status: "stable"
 datapulse:licence: "Creative Commons Attribution 4.0"
 datapulse:attribution: "National Pharmaceutical Regulatory Agency, Ministry of Health Malaysia"
-datapulse:real_status: "aging"
+datapulse:real_status: "fresh"
 datapulse:health_report: "/data/pharmaceutical_wholesalers.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: 989
@@ -20,7 +20,7 @@ datapulse:expected_record_count: 989
 
 # Summary
 
-Licensed Pharmaceutical Wholesalers is published by National Pharmaceutical Regulatory Agency and tracked by DataPulse. The latest published probe classifies it as `aging`.
+Licensed Pharmaceutical Wholesalers is published by National Pharmaceutical Regulatory Agency and tracked by DataPulse. The latest published probe classifies it as `fresh`.
 
 # Schema
 
