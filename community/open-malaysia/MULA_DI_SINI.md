@@ -1,10 +1,26 @@
-# Mula di sini | Start here
-Kenali Data Kita. Know Your Data.
+# Mula di sini — Detektif Harga Bahan Api
+[English version](START_HERE.md)
 
-1. Pasang Python 3.9 atau lebih baharu (install Python 3.9+).
-2. Jalankan (run) `python freshness.py sample.json` dalam direktori ini.
-3. Jangkaan (expected): stale, 48 jam. Tukar observed kepada null: unknown.
-4. Cuba data sebenar: https://data.gov.my/ — pilih satu dataset, contohnya harga bahan api. Semak dokumentasi kekerapan penerbitan dan maksud tarikh sebelum menetapkan ambang. (Choose a dataset, e.g. fuel prices; verify cadence and timestamp semantics before setting a threshold.)
-5. Catat URL, masa capaian, lesen, bukti dan batasan. (Record URL, retrieval time, license, evidence and limitations.)
+Versi calon ujian sahaja. Anda memerlukan Python 3.9+ dan Git (atau salinan yang dimuat turun). Tiada API berbayar, pakej tambahan atau akaun diperlukan. Gunakan salinan tempatan sementara bagi komit yang diluluskan, bukan salinan persekitaran produksi. Jalankan semua arahan dalam direktori `community/open-malaysia`. Pada Windows, gunakan `py -3` menggantikan `python` jika perlu.
 
-Jika bukti tidak mencukupi, laporkan unknown. Never equate a stale timestamp with a confirmed outage. No production changes. Real-data exercise is proposed; no live capture has been validated yet.
+## 1. Latihan tanpa internet
+Jalankan `python freshness.py sample.json`. Jangkaan: `stale`, 48 jam. Salin sample.json kepada practice.json, sunting salinan sahaja dengan penyunting teks, dan jalankan `python freshness.py practice.json` selepas setiap perubahan:
+- Tetapkan observed kepada null dalam JSON (tanpa tanda petik): unknown.
+- Tetapkan observed sama tepat dengan cap masa checked: fresh, 0 jam.
+- Tetapkan max_hours kepada true: ralat, kod keluar 2, bukan keputusan.
+
+Ini data sintetik untuk latihan, bukan bukti tentang Malaysia.
+
+## 2. Kumpulkan bukti sebenar
+Baca [Detektif Harga Bahan Api](FUEL_CHALLENGE.md) terlebih dahulu. Jalankan:
+```sh
+python collect_fuel.py
+```
+Salin nama folder bukti yang dipaparkan ke dalam arahan pengesahan (gantikan FOLDER):
+```sh
+python verify_evidence.py FOLDER
+```
+Jangkaan: verified: true, SHA-256, bilangan baris, tarikh dan saiz bait sepadan. Kegagalan muat turun bukan bukti gangguan perkhidmatan. Kekalkan folder asal tanpa perubahan; setiap kutipan mewujudkan folder baharu.
+
+## 3. Serahkan hasil ujian secara tertutup
+Gunakan [protokol penguji](TESTER_PROTOCOL.md) dan [panduan sumbangan](CONTRIBUTING.md). Catat sumber, masa capaian UTC/MYT, kekerapan penerbitan, tarikh kemas kini sebenar, tarikh kuat kuasa, hash bukti, lesen dan batasan. Tarikh kuat kuasa bukan cap masa penerbitan; harga tidak berubah bukan bukti data lapuk. Jika bukti atau metadata tidak mencukupi, laporkan unknown. Jangan komit rahsia, data peribadi, laporan tempatan atau bukti. Jangan lancarkan atau siarkan secara umum.
