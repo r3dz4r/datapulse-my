@@ -915,7 +915,7 @@ def _stage_receipt_snapshot(
         day["schema"] = "unexpected"
     if damage != "absent":
         _write(served / f"observation-receipts/days/{payload['cycle_date']}.json", json.dumps(day))
-    for name in ("observation_verify.py", "observation_receipt.py", "artifact_modes.py"):
+    for name in ("observation_verify.py", "observation_receipt.py", "artifact_modes.py", "hardening_common.py"):
         shutil.copy2(ROOT / "scripts" / name, root / "scripts" / name)
     create_manifest(built, root / "runner/release-artifact-manifest.json", SOURCE_COMMIT)
 
