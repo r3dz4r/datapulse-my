@@ -20,7 +20,7 @@ Copy the printed evidence folder name into the verification command (replace FOL
 ```sh
 python verify_evidence.py FOLDER
 ```
-Expect verified: true, matching SHA-256, row count, dates and byte size. A failed download is not evidence of an outage. Keep the original folder unchanged; each collection creates a new folder.
+Expect verified: true with verification_scope: local_bundle_consistency. This checks the CSV, metadata and report against each other, not the truth of the recorded source or capture time. Save bundle_sha256 separately (for example, send the value privately to the coordinator). On a later check, run `python verify_evidence.py FOLDER --expected-bundle-sha256 DIGEST`, replacing DIGEST with that independently retained value. A matching digest is byte equality to that reference, not government authentication. A failed download is not evidence of an outage. Keep the original folder unchanged; each collection creates a new folder.
 
 ## 3. Submit a private trial result
 Use [tester instructions](TESTER_PROTOCOL.md) and [contribution guide](CONTRIBUTING.md). Record source, UTC/MYT retrieval, catalogue publication cadence, actual update date, effective date, evidence hash, license and limitations. The effective date is not the publication timestamp; an unchanged price is not proof of stale data. If evidence or metadata is missing, say unknown. Never commit secrets, personal data, local reports or evidence. No launch or public posts.
