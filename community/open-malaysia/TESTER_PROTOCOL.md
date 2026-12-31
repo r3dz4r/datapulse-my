@@ -1,6 +1,6 @@
 # OPEN-MY-002 RC — five independent tester trials / ujian lima penguji
 
-Private, owner-invited trials only; no public recruitment. Use the exact RC commit supplied by the coordinator, a fresh local checkout, and Python 3.9+. Each tester works independently without seeing others' reports. No credentials or GitHub account are required for the exercise. The coordinator, not testers, handles any later public disclosure.
+Private, owner-invited trials only; no public recruitment. Do not begin until RC2 independent technical acceptance and owner approval to start trials. Record local bundle consistency and separately retained bundle digest; do not describe either as authenticated provenance. Use the exact RC commit supplied by the coordinator, a fresh local checkout, and Python 3.9+. Each tester works independently without seeing others' reports. No credentials or GitHub account are required for the exercise. The coordinator, not testers, handles any later public disclosure.
 
 Proposed cohort: 3 newcomers (at least 2 BM-first), 2 technical reviewers (at least 1 English-first). Recruit voluntarily; no institutional affiliation or personal identity needed. Use tester IDs T01–T05 and record consent before keeping anonymised feedback. No outreach has occurred.
 
