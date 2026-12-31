@@ -9,6 +9,6 @@ Run the collector and verifier as described in [English](START_HERE.md) or [BM](
 
 Inspect the latest level rows and compare effective dates and values with the relevant official announcement. Record catalogue update separately, including retrieval time and link. Unchanged values and pre-scheme blanks are not automatically anomalous. Unknown if evidence is missing. Never describe a network failure as a confirmed outage.
 
-Hermes reported a successful capture on 31 Dec 2026 for the original draft. See [validation handoff](OPEN_MY_002.md) for evidence status; its archive has not been supplied. The revised collector requires its own live run. See [field documentation investigation](FIELD_REVIEW.md) before interpreting diesel_skds or diesel_budi. No anomaly is asserted.
+Hermes reported successful captures on 31 Dec 2026, but RC1 acceptance failed. The OPEN-MY-003 archive was verified locally; see [RC2 hardening](OPEN_MY_004.md). RC2 requires its own live run. The local verifier assesses consistency only, not publisher authenticity; retain the bundle digest separately. See [field documentation investigation](FIELD_REVIEW.md) before interpreting diesel_skds or diesel_budi. No anomaly is asserted.
 
 BM: Semak baris level terkini dan bandingkan dengan kenyataan rasmi yang berkaitan. Catat tarikh kuat kuasa berasingan daripada tarikh penerbitan. Jangan anggap nilai tidak berubah atau ruang kosong sebelum skim diperkenalkan sebagai ralat tanpa bukti.
