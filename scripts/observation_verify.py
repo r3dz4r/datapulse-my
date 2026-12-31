@@ -592,7 +592,7 @@ def resolve_artifact_url(payload: dict[str, Any], repository: str | None) -> str
     )
 
 
-def print_checked_facts(facts: dict[str, Any]) -> None:
+def print_checked_facts(facts: dict[str, Any], failures: list[str]) -> None:
     """Print the verification evidence lines to stdout."""
     print(f"  receipt_id: {facts['receipt_id']}")
     print(f"  key_id: {facts['key_id']}")
@@ -605,11 +605,21 @@ def print_checked_facts(facts: dict[str, Any]) -> None:
     print(f"  linkage: {facts['linkage']}")
     print(f"  health_binding: {facts.get('health_binding', 'unchecked')}")
     print(f"  artifact_binding: {facts.get('artifact_binding', 'absent')}")
-    print("  signature: verified")
-    print("  receipt_identity: verified")
-    print("  registry_validity_window: verified")
+    def outcome(*prefixes: str) -> str:
+        return "NOT verified" if any(error.startswith(prefixes) for error in failures) else "verified"
+
+    # Invalid structure or a missing registry entry short-circuits all
+    # signature checks. A failed artifact binding is a separate outcome.
+    stopped = ("receipt_malformed:", "payload_", "registry_malformed:", "key_id_not_in_registry:")
+    signature = outcome(*stopped, "signature_")
+    identity = outcome(*stopped, "receipt_id_mismatch:")
+    window = outcome(*stopped, "key_", "validity_window_")
+    print(f"  signature: {signature}")
+    print(f"  receipt_identity: {identity}")
+    print(f"  registry_validity_window: {window}")
     if facts["linkage"] == "checked":
-        print("  chain_linkage: verified")
+        linkage = outcome(*stopped, "chain_", "linkage_", "previous_receipt_", "receipt_id_mismatch:")
+        print(f"  chain_linkage: {linkage}")
     else:
         print("  chain_linkage: NOT verified (reason: no chain linkage walk was performed)")
     if facts["artifact_claims"] == "verified":
@@ -802,7 +812,7 @@ def main(argv: list[str] | None = None) -> int:
             "because no --health artifact was supplied"
         )
     if failures:
-        print_checked_facts(facts)
+        print_checked_facts(facts, failures)
         for failure in failures:
             print(f"observation receipt verification failed: {failure}", file=sys.stderr)
         return 1
@@ -812,7 +822,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"observation receipt verification completed: artifact claims NOT verified: {input_path}")
     else:
         print(f"observation receipt verification completed: artifact claims verified: {input_path}")
-    print_checked_facts(facts)
+    print_checked_facts(facts, failures)
     return 0
 
 
