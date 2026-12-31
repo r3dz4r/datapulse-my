@@ -7,4 +7,4 @@ Jom semak data awam Malaysia bersama-sama. Pelajar, pembangun dan penyelidik dia
 
 Proposed recruitment channels: university computing clubs, Malaysian open-source groups, data science communities and LinkedIn. Five private pilot testers first, per [protocol](TESTER_PROTOCOL.md). No outreach sent.
 
-Status: public launch HOLD. Hermes reported a technical PASS for the original draft; the revised RC requires live verification, evidence archive recovery, independent human reproduction, timed bilingual trials, field and licensing review and explicit owner approval. See [handoff](OPEN_MY_002.md). No launch/deployment authorization.
+Status: public launch HOLD. OPEN-MY-003 failed RC1; RC2 requires independent technical acceptance, live verification, independent human reproduction, timed bilingual trials, field and licensing review and explicit owner approval. See [RC2 handoff](OPEN_MY_004.md). No launch/deployment authorization.
