@@ -1,0 +1,165 @@
+{
+  "base": "d0f9781a8bfa9d8fd588b372b0b4d55a57a67556",
+  "code": "f512b47d4687d7c8f7ff1bb2a203cbf41c44ed41",
+  "deployment_age": [
+    {
+      "audited": "fresh",
+      "bound_hours": 87649392,
+      "candidate": "fresh",
+      "elapsed_microseconds": 315506361600000000,
+      "end": "9999-01-01T00:00:00Z",
+      "expected": "fresh",
+      "main": "fresh",
+      "start": "0001-01-01T00:00:00Z"
+    },
+    {
+      "audited": "fresh",
+      "bound_hours": 87649392,
+      "candidate": "fresh",
+      "elapsed_microseconds": 315506361600000001,
+      "end": "9999-01-01T00:00:00.000001Z",
+      "expected": "fresh",
+      "main": "fresh",
+      "start": "0001-01-01T00:00:00Z"
+    },
+    {
+      "audited": "fresh",
+      "bound_hours": 87640656,
+      "candidate": "fresh",
+      "elapsed_microseconds": 315506361600000000,
+      "end": "9999-01-01T00:00:00Z",
+      "expected": "fresh",
+      "main": "fresh",
+      "start": "0001-01-01T00:00:00Z"
+    },
+    {
+      "audited": "fresh",
+      "bound_hours": 87640656,
+      "candidate": "stale",
+      "elapsed_microseconds": 315506361600000001,
+      "end": "9999-01-01T00:00:00.000001Z",
+      "expected": "stale",
+      "main": "fresh",
+      "start": "0001-01-01T00:00:00Z"
+    },
+    {
+      "audited": "fresh",
+      "bound_hours": 87649392,
+      "candidate": "fresh",
+      "elapsed_microseconds": 315537811200000000,
+      "end": "9999-12-31T00:00:00Z",
+      "expected": "fresh",
+      "main": "fresh",
+      "start": "0001-01-01T00:00:00Z"
+    },
+    {
+      "audited": "fresh",
+      "bound_hours": 87649392,
+      "candidate": "stale",
+      "elapsed_microseconds": 315537811200000001,
+      "end": "9999-12-31T00:00:00.000001Z",
+      "expected": "stale",
+      "main": "fresh",
+      "start": "0001-01-01T00:00:00Z"
+    }
+  ],
+  "diff": "307 files changed, 3619 insertions(+), 3663 deletions(-)",
+  "discovery": {
+    "commit": "f512b47d4687d7c8f7ff1bb2a203cbf41c44ed41",
+    "date": "2027-01-01",
+    "only_source_markers_changed": true,
+    "tools": 19
+  },
+  "gets": {
+    "health": {
+      "bytes": 13076636,
+      "exit": 0,
+      "sha256": "e0588e751a32afb10106410c4db7dcfb912d97a4d43b1911b02a7c46be9e5c3a",
+      "start": "2026-12-31T17:23:59Z",
+      "status": 200,
+      "stderr": "",
+      "url": "https://www.data-pulse.my/health/latest.json"
+    },
+    "publication": {
+      "bytes": 1224,
+      "exit": 0,
+      "sha256": "940f130e3dada093557e40e7c11051ce5a74419e54f1b8b5ae54d173ea0aeab8",
+      "start": "2026-12-31T17:24:00Z",
+      "status": 200,
+      "stderr": "",
+      "url": "https://www.data-pulse.my/publication-identity.json"
+    },
+    "version": {
+      "bytes": 425,
+      "exit": 0,
+      "sha256": "3e72435512e1dedb88db258eda6cdd0495fdfb89ec8490863a70be32143f7bf5",
+      "start": "2026-12-31T17:24:01Z",
+      "status": 200,
+      "stderr": "",
+      "url": "https://mcp.data-pulse.my/version"
+    }
+  },
+  "historical": {
+    "accepted": "351332ee22ecf21201e724f1d12c3537d4f13d10",
+    "intervening_health_commits": [
+      "543c3a696b4fa5cbcbffda28363828a6ba0c0019",
+      "154738367aac8d46e8fa02f1f0d9cc7f0fc0774c"
+    ],
+    "main": "543c3a696b4fa5cbcbffda28363828a6ba0c0019",
+    "main_ahead_seconds": 3129,
+    "main_snapshot": {
+      "checked_at": "2026-12-31T12:39:03Z",
+      "count": 448,
+      "sha256": "95e8f5ac929b86df2a219514eca3c2a1552435de926bd4fd698a731da4b5e758"
+    },
+    "manifest_sha256": "2c90a8efeb235a6e642a87a6ad4e574b9aefd6e871e44d6858a17a50a02e2316",
+    "served_snapshot": {
+      "checked_at": "2026-12-31T11:46:54Z",
+      "count": 448,
+      "sha256": "0d3cc66ace9376ca4dae6ae880e3a8dddf7613cf2d6a7c31507cd933777ca471"
+    },
+    "signed_checked_at": "2026-12-31T09:16:21Z",
+    "signed_sha256": "1858d8d2ca59637580813b587c5537d9fdbf347c86316f2011fda4ff17d64ad8"
+  },
+  "initial": "7ff22fcba2c4e60254a1c015e6c91dbb747d0dd8",
+  "original_sha256": {
+    "DataPulse-Cross-Impact-Audit-20261231.md": "093261631a25a6109c46c5823af4aee6be9fe898cf27a25f7f774c24cf80c726",
+    "DataPulse-Cross-Impact-Evidence-20261231.zip": "915c225a307e92bd4da4bcb5ebb637fc6db3c27c3d030b1aa975dacd6bde405c"
+  },
+  "pinned_main": "d2302029140a9965d76cf4ab29b79e0d368f6b33",
+  "pinned_snapshot": "2026-12-31T13:06:09Z",
+  "rc2_reference": "892420d7bfe9a5a6687948927db7a56edadf6795",
+  "repeated": {
+    "accepted": "5dd4a19dc665347597e617b60b855c6ca9596da4",
+    "intervening_health_commits": [
+      "e7303b0f4105ae0433f16e6a9debd6c9df47c026",
+      "e9913640090203f35cf767f80569627dcd5b06b5"
+    ],
+    "main": "e7303b0f4105ae0433f16e6a9debd6c9df47c026",
+    "main_ahead_seconds": 2747,
+    "main_snapshot": {
+      "checked_at": "2026-12-31T16:26:14Z",
+      "count": 448,
+      "sha256": "71c204c2ffe424ff0d21e69236e7798b9be196451503d901f1bf5b3317401f85"
+    },
+    "manifest_sha256": "2c90a8efeb235a6e642a87a6ad4e574b9aefd6e871e44d6858a17a50a02e2316",
+    "served_snapshot": {
+      "checked_at": "2026-12-31T15:40:27Z",
+      "count": 448,
+      "sha256": "e0588e751a32afb10106410c4db7dcfb912d97a4d43b1911b02a7c46be9e5c3a"
+    },
+    "signed_checked_at": "2026-12-31T09:16:21Z",
+    "signed_sha256": "1858d8d2ca59637580813b587c5537d9fdbf347c86316f2011fda4ff17d64ad8"
+  },
+  "stamp": {
+    "advertisement_check": "archived public vs Git only",
+    "advertisement_sha256": "a9e227957e571651456167bd84757768e7be0645f54b8be3933ea7d3b0567833",
+    "bytes": 165609,
+    "reconstructed_sha256": "982aa11a5740c223aa86db6990c071516842de21fc65649e5292603865bf3998",
+    "source": {
+      "commit": "9665a55873771dc219beb8191eedd155e0682e36",
+      "commit_date": "2026-12-30",
+      "path": "mcp/server.py"
+    }
+  }
+}

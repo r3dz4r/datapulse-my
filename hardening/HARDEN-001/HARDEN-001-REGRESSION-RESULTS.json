@@ -1,0 +1,220 @@
+{
+  "acceptance": {
+    "captured": "2026-12-31T18:17:00.459232+00:00",
+    "collected": 2835,
+    "command": "bash -c 'unset PYTHONPATH; export PATH=/home/redza/datapulse-dev/.venv/bin:/home/redza/.worktrees/wt-dp-hardening-evidence-integrity-001/var/node-bin:$PATH; python3 -m pytest -q scripts/tests/generator_harness.py scripts/tests/test_acceptance_step_diagnostics.py scripts/tests/test_accepted_health_clock_alignment.py scripts/tests/test_anomaly_detection.py scripts/tests/test_append_candidate_resolution.py scripts/tests/test_append_cost_scaling.py scripts/tests/test_append_fork_resolution.py scripts/tests/test_append_set_isolation.py scripts/tests/test_artifact_modes.py scripts/tests/test_artifact_path_overrides.py scripts/tests/test_attestation_binding.py scripts/tests/test_attestation_projections.py scripts/tests/test_attestation_rekor_wiring.py scripts/tests/test_attestation_snapshot_cost.py scripts/tests/test_audit_mcpgrade.py scripts/tests/test_bind_candidate_witness.py mcp/tests/test_bounded_listing.py scripts/tests/test_cadence_claims.py scripts/tests/test_cadence_classification.py scripts/tests/test_canary_thresholds.py scripts/tests/test_canonical_vectors.py scripts/tests/test_check_due.py scripts/tests/test_check_url_drift.py scripts/tests/test_ci_gate_context_contract.py scripts/tests/test_ci_regenerates_before_validation.py scripts/tests/test_classify_change.py scripts/tests/test_classify_health_merge.py scripts/tests/test_compact_path_memory_bound.py scripts/tests/test_custodians.py scripts/tests/test_daily_history_retention.py scripts/tests/test_dashboard.py scripts/tests/test_data_file_isolation.py scripts/tests/test_datacontract_validation.py scripts/tests/test_dataset_deltas.py scripts/tests/test_deploy_accepted_pin.py scripts/tests/test_deploy_cloudflare_pages_contract.py scripts/tests/test_deploy_served_pairing.py scripts/tests/test_derive_expectations.py scripts/tests/test_discontinued_status.py scripts/tests/test_discovery_artifact_change_gate.py scripts/tests/test_dosm_boundaries_onboarding.py scripts/tests/test_drift.py mcp/tests/test_dynamic_dataset_count.py scripts/tests/test_embed_dashboard_data.py mcp/tests/test_error_contract.py scripts/tests/test_evidence_coverage.py scripts/tests/test_evidence_graph.py scripts/tests/test_extract_content_freshness.py scripts/tests/test_extract_parquet_freshness.py scripts/tests/test_extract_pdf_freshness.py scripts/tests/test_fact_lint.py scripts/tests/test_fact_lint_claims.py scripts/tests/test_failure_corpus_format.py scripts/tests/test_gen_ai_catalog.py scripts/tests/test_gen_as_of.py scripts/tests/test_gen_attestations.py scripts/tests/test_gen_data_reports.py scripts/tests/test_gen_dataset_passports.py scripts/tests/test_gen_mcp_reference.py scripts/tests/test_gen_okf_bundle.py scripts/tests/test_gen_quality_profile.py scripts/tests/test_gen_rss_golden.py scripts/tests/test_generate_profiles.py scripts/tests/test_generator_harness.py scripts/tests/test_gtfs_fleet_availability.py scripts/tests/test_health_canary.py scripts/tests/test_health_history.py scripts/tests/test_health_methodology.py scripts/tests/test_health_policy.py scripts/tests/test_heartbeat_append_atomic.py scripts/tests/test_historical_observation_schema.py scripts/tests/test_history_memory_bound.py scripts/tests/test_lookup_classification.py mcp/tests/test_mcp_accept_header.py mcp/tests/test_mcp_answerability_benchmark.py mcp/tests/test_mcp_citation_resource.py mcp/tests/test_mcp_data_passport.py scripts/tests/test_mcp_default_branch_derivation.py mcp/tests/test_mcp_freshness_summary.py mcp/tests/test_mcp_latency_budget.py scripts/tests/test_mcp_provenance_hardening.py scripts/tests/test_mcp_session_readiness.py scripts/tests/test_mcp_source_marker_parser.py scripts/tests/test_mcp_source_sync.py scripts/tests/test_mcp_sync_circuit_breaker.py scripts/tests/test_mcp_sync_verification_contract.py mcp/tests/test_mcp_three_call_path.py mcp/tests/test_mcp_verify_dataset.py mcp/tests/test_mcp_version_endpoint.py scripts/tests/test_meco_results_onboarding.py scripts/tests/test_metadata_page_freshness.py scripts/tests/test_observation_gates.py scripts/tests/test_observation_normalize.py scripts/tests/test_observation_pilot.py scripts/tests/test_observation_receipt.py scripts/tests/test_observation_verify.py scripts/tests/test_odin_onboarding.py scripts/tests/test_okf_unprobed_tolerance.py scripts/tests/test_operations_contract.py scripts/tests/test_per_dataset_derivation.py scripts/tests/test_pipeline_entrypoint_sync.py scripts/tests/test_pipeline_history_daily_hold.py scripts/tests/test_pipeline_main_selfheal.py scripts/tests/test_pipeline_mcp_sync_args.py scripts/tests/test_pipeline_mcp_sync_contract.py scripts/tests/test_pipeline_orphan_pending.py scripts/tests/test_pipeline_script_home.py scripts/tests/test_pipeline_squash_recovery.py scripts/tests/test_pipeline_stage_parity.py scripts/tests/test_preview_credential_free.py scripts/tests/test_preview_served_verification.py scripts/tests/test_probe_arcgis.py scripts/tests/test_probe_facts.py scripts/tests/test_probe_gtfs.py scripts/tests/test_probe_request_headers.py scripts/tests/test_public_summary.py scripts/tests/test_publication_freshness_gate.py scripts/tests/test_publication_stall.py scripts/tests/test_publish_pipeline_split.py scripts/tests/test_python_generators.py scripts/tests/test_receipt_coalesce.py scripts/tests/test_receipt_snapshot_publication.py scripts/tests/test_reconciliation.py scripts/tests/test_record_evidence.py mcp/tests/test_refusal_taxonomy.py scripts/tests/test_registry_distribution.py scripts/tests/test_registry_status_reconcile.py scripts/tests/test_release_app_token.py scripts/tests/test_release_invariant_retry.py scripts/tests/test_release_proof.py scripts/tests/test_release_reproducible.py scripts/tests/test_repository_contract.py scripts/tests/test_restore_attestations.py scripts/tests/test_robots_compliance.py scripts/tests/test_run_all_runner.py scripts/tests/test_same_day_correction.py mcp/tests/test_search_vocabulary.py scripts/tests/test_select_served_attestations.py mcp/tests/test_server.py scripts/tests/test_sg_datagov_freshness.py scripts/tests/test_shadow_health_publication.py scripts/tests/test_shape_basis_schema_agreement.py scripts/tests/test_shell_generators.py scripts/tests/test_sign_per_dataset_receipts.py scripts/tests/test_signed_health_publication.py scripts/tests/test_sigstore_rekor_migration_contract.py scripts/tests/test_source_card_format.py scripts/tests/test_source_stamp_agreement.py scripts/tests/test_st_energy_adapter.py scripts/tests/test_staging_isolation.py scripts/tests/test_submit_attestation_append_rebuild.py scripts/tests/test_summarize_pipeline_telemetry.py scripts/tests/test_trends.py scripts/tests/test_trust_gate_bundle.py scripts/tests/test_validate_at_runtime.py scripts/tests/test_validate_historical_observation.py scripts/tests/test_vector_keys.py scripts/tests/test_verifier_discovery_equivalence.py scripts/tests/test_verifier_integrity_cost.py scripts/tests/test_verify_ai_catalog.py scripts/tests/test_verify_attestation_append_acceptance.py scripts/tests/test_verify_attestation_plane_state.py scripts/tests/test_verify_attestation_workflow_contract.py mcp/tests/test_verify_dataset_contract.py scripts/tests/test_verify_documentation.py scripts/tests/test_verify_failure_corpus.py scripts/tests/test_verify_mcp_deployment.py scripts/tests/test_verify_per_dataset_receipt.py scripts/tests/test_verify_public_internal_refs.py scripts/tests/test_verify_served_release_transport.py scripts/tests/test_verify_sigstore_bundle.py scripts/tests/test_verify_source_cards.py scripts/tests/test_verify_svg_namespace.py scripts/tests/test_website_publisher_retirement.py scripts/tests/test_workflow_rewire.py  && bash scripts/tests/test_browser_shape_basis.sh && bash scripts/tests/test_check_adapters.sh && bash scripts/tests/test_check_comparison.sh && bash scripts/tests/test_check_parquet_shape.sh && bash scripts/tests/test_derive_on_merge.sh && bash scripts/tests/test_npra_registration_formats.sh && bash scripts/tests/test_parquet_shape.sh && bash scripts/tests/test_pipeline_checkout_restore.sh && bash scripts/tests/test_pipeline_spool_stuck_quarantine.sh && bash scripts/tests/test_refresh_chain_head.sh && bash scripts/tests/test_suite_from_linked_worktree.sh && echo repo-suite-policy-skip scripts/tests/test_openwiki_snapshot.sh'",
+    "commit": "f512b47d4687d7c8f7ff1bb2a203cbf41c44ed41",
+    "exit": null,
+    "failures_or_errors": 0,
+    "ordered_nodeids_sha256": "9eab300f5cd5421ff32e60e684c1b502fc05707617eac466864b349d28ae9eea",
+    "partial_stderr": "",
+    "partial_stdout": "........................................................................ [  2%]\n........................................................................ [  5%]\n........................................................................ [  7%]\n........................................................................ [ 10%]\n........................................................................ [ 12%]\n........................................................................ [ 15%]\n........................................................................ [ 17%]\n........................................................................ [ 20%]\n........................................................................ [ 22%]\n........................................................................ [ 25%]\n........................................................................ [ 27%]\n.....................................................................s.. [ 30%]\n...............ss....................................................... [ 33%]\n........................................................................ [ 35%]\n........................................................................ [ 38%]\n........................................................................ [ 40%]\n........................................................................ [ 43%]\n........................................................................ [ 45%]\n..........................................",
+    "pass_marks": 1335,
+    "progress_marks": 1338,
+    "skip_marks": 3,
+    "start": "2026-12-31T18:01:50Z",
+    "status": "INCOMPLETE"
+  },
+  "additional_runs_overlap": true,
+  "boundary": {
+    "command": "python3 -m pytest -q scripts/tests/test_generate_profiles.py scripts/tests/test_gen_okf_bundle.py scripts/tests/test_robots_compliance.py scripts/tests/test_observation_receipt.py scripts/tests/test_observation_verify.py",
+    "exit": 0,
+    "passed": 114,
+    "revision": "f512b47d4687d7c8f7ff1bb2a203cbf41c44ed41"
+  },
+  "byte_limit": [
+    {
+      "bytes": 67108864,
+      "exit": 0,
+      "expected_exit": 0,
+      "stderr": "",
+      "stdout": ""
+    },
+    {
+      "bytes": 67108865,
+      "exit": 2,
+      "expected_exit": 2,
+      "stderr": "usage: health_policy.py [-h] {validate-inputs,select-due} ...\nhealth_policy.py: error: JSON document exceeds byte limit\n",
+      "stdout": ""
+    }
+  ],
+  "candidate_raw_ast": {
+    "adapter": "scripts/adapter.py",
+    "exit": 1,
+    "status": "incomplete"
+  },
+  "code": "f512b47d4687d7c8f7ff1bb2a203cbf41c44ed41",
+  "controls": {
+    "failed": 0,
+    "passed": 90,
+    "skipped": 0
+  },
+  "deployment_authorisation": "NOT AUTHORISED",
+  "environment": {
+    "executable": "/home/redza/datapulse-dev/.venv/bin/python3",
+    "packages": {
+      "anyio": "4.15.1",
+      "cryptography": "50.0.0",
+      "fastmcp": "4.0.0b3",
+      "httpx": "0.28.1",
+      "jsonschema": "4.25.0",
+      "pydantic": "2.13.5",
+      "pytest": "8.4.1",
+      "requests": "2.34.2"
+    },
+    "platform": "Linux-6.8.0-155-generic-x86_64-with-glibc2.39",
+    "python": "3.12.13 (main, Jul 18 2026, 17:02:19) [Clang 22.1.3 ]",
+    "tools": {
+      "bash": [
+        "/usr/bin/bash",
+        "GNU bash, version 5.2.21(1)-release (x86_64-pc-linux-gnu)"
+      ],
+      "curl": [
+        "/usr/bin/curl",
+        "curl 8.5.0 (x86_64-pc-linux-gnu) libcurl/8.5.0 OpenSSL/3.0.13 zlib/1.3 brotli/1.1.0 zstd/1.5.5 libidn2/2.3.7 libpsl/0.21.2 (+libidn2/2.3.7) libssh/0.10.6/openssl/zlib nghttp2/1.59.0 librtmp/2.3 OpenLDAP/2.6.10"
+      ],
+      "git": [
+        "/usr/bin/git",
+        "git version 2.43.0"
+      ],
+      "jq": [
+        "/usr/bin/jq",
+        "jq-1.7"
+      ],
+      "node": [
+        "/home/redza/.worktrees/wt-dp-hardening-evidence-integrity-001/var/node-bin/node",
+        "v18.19.1"
+      ]
+    }
+  },
+  "historical_signatures_and_bindings": 28,
+  "loopback_observations": {
+    "audited_first_failure": {
+      "last_checked": null,
+      "message": "curl request failed",
+      "schema_valid": false,
+      "status": "unreachable"
+    },
+    "bad": {
+      "age": null,
+      "last_modified": "tomorrow",
+      "reason": "invalid-last-modified",
+      "status": "unknown-freshness"
+    },
+    "candidate_first_failure": {
+      "last_checked": null,
+      "message": "curl request failed",
+      "schema_valid": false,
+      "status": "unreachable"
+    },
+    "future": {
+      "age": null,
+      "last_modified": "2027-01-01T00:00:00Z",
+      "reason": "future-last-modified",
+      "status": "unknown-freshness"
+    },
+    "realtime_short": {
+      "reason": "curl GET request failed (exit 18)",
+      "sample_saved": false,
+      "status": "unreachable"
+    },
+    "short": {
+      "age": null,
+      "last_modified": null,
+      "reason": null,
+      "status": "unreachable"
+    },
+    "static_complete": {
+      "sample_saved": true,
+      "status": "fresh"
+    },
+    "static_short": {
+      "reason": "curl GET request failed (exit 18)",
+      "sample_saved": false,
+      "status": "unreachable"
+    },
+    "valid": {
+      "age": 0,
+      "last_modified": "2026-12-31T00:00:00Z",
+      "reason": null,
+      "status": "fresh"
+    }
+  },
+  "mcp": {
+    "command": "python3 -m pytest mcp/tests/ -v",
+    "exit": 0,
+    "passed": 351,
+    "revision": "f512b47d4687d7c8f7ff1bb2a203cbf41c44ed41"
+  },
+  "merge_base": "d0f9781a8bfa9d8fd588b372b0b4d55a57a67556",
+  "preview": {
+    "command": "python3 -m pytest -q scripts/tests/test_preview_served_verification.py -k 'two_source_served_health_attribution or receipt_coverage_preserves_accepted_report_age_gate or receipt_cannot_cover_unattributable_served_bytes'",
+    "deselected": 41,
+    "exit": 0,
+    "passed": 15,
+    "revision": "f512b47d4687d7c8f7ff1bb2a203cbf41c44ed41"
+  },
+  "probes": {
+    "audited-main": {
+      "in_process_and_corpus_controls_match": true,
+      "jq": 5,
+      "observations": 28,
+      "revision": "543c3a696b4fa5cbcbffda28363828a6ba0c0019"
+    },
+    "candidate": {
+      "in_process_and_corpus_controls_match": true,
+      "jq": 5,
+      "observations": 28,
+      "revision": "f512b47d4687d7c8f7ff1bb2a203cbf41c44ed41"
+    },
+    "current-main": {
+      "in_process_and_corpus_controls_match": true,
+      "jq": 5,
+      "observations": 28,
+      "revision": "d2302029140a9965d76cf4ab29b79e0d368f6b33"
+    }
+  },
+  "reconciliation": {
+    "carry_status_matches": 448,
+    "causes": {
+      "date-only browser signal vs hourly clock": 2,
+      "fallback cadence vs required publisher field": 21,
+      "manifest reference_table omitted by comparator": 2,
+      "observation lag omitted by comparator": 31,
+      "whole vs fractional age at inclusive threshold": 75,
+      "withdrawal precedence vs transport failure": 2
+    },
+    "changed_rows_by_clock": {
+      "earlier_probe": 116,
+      "same_probe_clock": 17
+    },
+    "clock": "2026-12-31T12:39:03Z",
+    "comparator_sha256": "7fd0f5aa96a8ce09625b2c8c667fd55adc67fbe2f2ece4692315ce8e9543bb10",
+    "differences": 133,
+    "mixed_reprojection_differences": [],
+    "rows": 448,
+    "transitions": {
+      "aging -> stale": 39,
+      "aging -> unknown-freshness": 2,
+      "discontinued -> unreachable": 2,
+      "fresh -> aging": 58,
+      "fresh -> stale": 11,
+      "fresh -> unknown-freshness": 19,
+      "reference -> unknown-freshness": 2
+    }
+  },
+  "result_corruptions_rejected": 16,
+  "standalone_shell_passed": [
+    "scripts/tests/test_browser_shape_basis.sh",
+    "scripts/tests/test_check_adapters.sh",
+    "scripts/tests/test_check_comparison.sh",
+    "scripts/tests/test_check_parquet_shape.sh",
+    "scripts/tests/test_derive_on_merge.sh",
+    "scripts/tests/test_npra_registration_formats.sh",
+    "scripts/tests/test_parquet_shape.sh",
+    "scripts/tests/test_pipeline_checkout_restore.sh",
+    "scripts/tests/test_pipeline_spool_stuck_quarantine.sh",
+    "scripts/tests/test_refresh_chain_head.sh",
+    "scripts/tests/test_suite_from_linked_worktree.sh"
+  ]
+}

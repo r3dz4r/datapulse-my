@@ -1,0 +1,52 @@
+{
+  "audited_first_failure": {
+    "last_checked": null,
+    "message": "curl request failed",
+    "schema_valid": false,
+    "status": "unreachable"
+  },
+  "bad": {
+    "age": null,
+    "last_modified": "tomorrow",
+    "reason": "invalid-last-modified",
+    "status": "unknown-freshness"
+  },
+  "candidate_first_failure": {
+    "last_checked": null,
+    "message": "curl request failed",
+    "schema_valid": false,
+    "status": "unreachable"
+  },
+  "future": {
+    "age": null,
+    "last_modified": "2027-01-01T00:00:00Z",
+    "reason": "future-last-modified",
+    "status": "unknown-freshness"
+  },
+  "realtime_short": {
+    "reason": "curl GET request failed (exit 18)",
+    "sample_saved": false,
+    "status": "unreachable"
+  },
+  "short": {
+    "age": null,
+    "last_modified": null,
+    "reason": null,
+    "status": "unreachable"
+  },
+  "static_complete": {
+    "sample_saved": true,
+    "status": "fresh"
+  },
+  "static_short": {
+    "reason": "curl GET request failed (exit 18)",
+    "sample_saved": false,
+    "status": "unreachable"
+  },
+  "valid": {
+    "age": 0,
+    "last_modified": "2026-12-31T00:00:00Z",
+    "reason": null,
+    "status": "fresh"
+  }
+}
