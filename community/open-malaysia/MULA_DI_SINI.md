@@ -20,7 +20,7 @@ Salin nama folder bukti yang dipaparkan ke dalam arahan pengesahan (gantikan FOL
 ```sh
 python verify_evidence.py FOLDER
 ```
-Jangkaan: verified: true, SHA-256, bilangan baris, tarikh dan saiz bait sepadan. Kegagalan muat turun bukan bukti gangguan perkhidmatan. Kekalkan folder asal tanpa perubahan; setiap kutipan mewujudkan folder baharu.
+Jangkaan: verified: true dengan verification_scope: local_bundle_consistency. Semakan ini memadankan CSV, metadata dan laporan; ia tidak mengesahkan kebenaran sumber atau masa capaian yang direkodkan. Simpan bundle_sha256 secara berasingan (contohnya serahkan nilai itu secara tertutup kepada penyelaras). Untuk semakan seterusnya, jalankan `python verify_evidence.py FOLDER --expected-bundle-sha256 DIGEST`; gantikan DIGEST dengan nilai yang disimpan berasingan. Hash sepadan menunjukkan bait sepadan dengan rujukan tersebut, bukan pengesahan kerajaan. Kegagalan muat turun bukan bukti gangguan perkhidmatan. Kekalkan folder asal tanpa perubahan; setiap kutipan mewujudkan folder baharu.
 
 ## 3. Serahkan hasil ujian secara tertutup
 Gunakan [protokol penguji](TESTER_PROTOCOL.md) dan [panduan sumbangan](CONTRIBUTING.md). Catat sumber, masa capaian UTC/MYT, kekerapan penerbitan, tarikh kemas kini sebenar, tarikh kuat kuasa, hash bukti, lesen dan batasan. Tarikh kuat kuasa bukan cap masa penerbitan; harga tidak berubah bukan bukti data lapuk. Jika bukti atau metadata tidak mencukupi, laporkan unknown. Jangan komit rahsia, data peribadi, laporan tempatan atau bukti. Jangan lancarkan atau siarkan secara umum.
