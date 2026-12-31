@@ -88,9 +88,9 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 if __package__:
-    from scripts.hardening_common import parse_instant, read_json
+    from scripts.health_policy import parse_instant, read_json
 else:
-    from hardening_common import parse_instant, read_json
+    from health_policy import parse_instant, read_json
 
 try:
     # Absolute form when the repo root is on sys.path (pipeline, pytest rootdir).

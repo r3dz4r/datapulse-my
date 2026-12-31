@@ -19,7 +19,6 @@ import pytest
 import requests
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from scripts import hardening_common as wire
 from scripts import health_policy, observation_capture, observation_normalize
 from scripts import observation_pilot as pilot
 from scripts import observation_receipt as signer
@@ -69,7 +68,7 @@ def test_header_against_observation(tmp_path: Path, stamp: str, expected: str | 
     assert actual["staleness_days"] == (None if expected else 1)
     assert actual["status"] == ("unknown-freshness" if expected else "fresh")
     status, _ = health_policy.classify_status(
-        dict(probe, refresh_frequency="daily", last_checked=NOW, http_status=200), wire.parse_instant(NOW)
+        dict(probe, refresh_frequency="daily", last_checked=NOW, http_status=200), health_policy.parse_instant(NOW)
     )
     assert status == actual["status"]
 
@@ -144,19 +143,19 @@ def test_bad_json_has_named_diagnostic(tmp_path: Path, raw: bytes, monkeypatch: 
 
 
 def test_limits_and_producer_agreement(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    assert wire.strict_json(b'[' * 64 + b']' * 64)
+    assert health_policy.strict_json(b'[' * 64 + b']' * 64)
     with pytest.raises(ValueError, match="nesting"):
-        wire.strict_json(b'[' * 65 + b']' * 65)
-    assert wire.strict_json(b'{"' + b'x' * 4096 + b'":1}')
+        health_policy.strict_json(b'[' * 65 + b']' * 65)
+    assert health_policy.strict_json(b'{"' + b'x' * 4096 + b'":1}')
     assert signer.load_json(ROOT / "health/latest.json", "health")["datasets"]
     raw = signer._json_bytes({"datasets": [{"id": "test"}]})
     path = tmp_path / "manifest"
     path.write_bytes(raw)
-    monkeypatch.setattr(wire, "MAX_JSON_BYTES", len(raw))
+    monkeypatch.setattr(health_policy, "MAX_JSON_BYTES", len(raw))
     assert verifier.load_json(path, "manifest") == {"datasets": [{"id": "test"}]}
     path.write_bytes(raw + b" ")
     with pytest.raises(ValueError, match="byte limit"):
-        wire.validate_dataset_file(path, "id")
+        health_policy.validate_dataset_file(path, "id")
     with pytest.raises(signer.ObservationReceiptError, match="receipt_output_invalid"):
         signer._json_bytes({"datasets": [{"id": "tests"}]})
 

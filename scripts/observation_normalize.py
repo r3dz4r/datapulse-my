@@ -148,9 +148,9 @@ from pathlib import Path
 from typing import Any, Final, Mapping, Sequence
 
 if __package__:
-    from scripts.hardening_common import strict_json
+    from scripts.health_policy import strict_json
 else:
-    from hardening_common import strict_json
+    from health_policy import strict_json
 
 try:
     # Absolute form when the repo root is on sys.path (pipeline, pytest rootdir).

@@ -53,7 +53,7 @@ from scripts.gen_per_dataset_receipt import (
     generate_statement as generate_per_dataset_statement,
     statement_bytes as receipt_statement_bytes,
 )
-from scripts.hardening_common import MAX_JSON_BYTES, parse_instant, read_bounded, read_json, strict_json
+from scripts.health_policy import MAX_JSON_BYTES, parse_instant, read_bounded, read_json, strict_json
 from scripts.verify_per_dataset_receipt import BundleError, _decode_payload
 
 

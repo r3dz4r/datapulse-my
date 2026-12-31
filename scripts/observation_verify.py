@@ -47,9 +47,9 @@ from typing import Any
 from urllib.parse import quote
 
 if __package__:
-    from scripts.hardening_common import read_json
+    from scripts.health_policy import read_json
 else:
-    from hardening_common import read_json
+    from health_policy import read_json
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey

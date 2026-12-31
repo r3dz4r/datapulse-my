@@ -117,7 +117,7 @@ elif command -v git >/dev/null 2>&1; then
 fi
 
 # Reject duplicate members and identities before jq can collapse them.
-python3 "$script_dir/hardening_common.py" "$manifest" "$previous_file"
+python3 "$script_dir/health_policy.py" validate-inputs "$manifest" "$previous_file"
 
 if $due_mode; then
   retry_cadence_minutes="${RETRY_CADENCE_MINUTES:-240}"

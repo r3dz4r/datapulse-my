@@ -11,9 +11,9 @@ from typing import Any
 
 
 if __package__:
-    from scripts.hardening_common import parse_instant, read_json, strict_json
+    from scripts.health_policy import parse_instant, read_json, strict_json
 else:
-    from hardening_common import parse_instant, read_json, strict_json
+    from health_policy import parse_instant, read_json, strict_json
 
 LOGGER = logging.getLogger(__name__)
 ROOT = Path(__file__).resolve().parents[1]

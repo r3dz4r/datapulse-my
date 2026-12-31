@@ -12,11 +12,9 @@ import sys
 from pathlib import Path
 
 if __package__:
-    from .hardening_common import parse_instant, read_json
-    from .health_policy import classify_status
+    from .health_policy import classify_status, parse_instant, read_json
 else:
-    from hardening_common import parse_instant, read_json
-    from health_policy import classify_status
+    from health_policy import classify_status, parse_instant, read_json
 
 
 def _load_json(path: Path) -> dict:

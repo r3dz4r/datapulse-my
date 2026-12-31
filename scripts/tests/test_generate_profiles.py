@@ -64,7 +64,6 @@ GENERATORS = (
     "gen_site_nav.py",
     "gen_health_methodology_content.py",
     "gen_landing_page.py",
-    "hardening_common.py",
     "health_policy.py",
     "check.sh",
 )

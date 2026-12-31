@@ -1,21 +1,107 @@
-"""Pure scheduling and classification policy for DataPulse MY health probes."""
+"""Evidence input, scheduling and classification policy for DataPulse MY health probes."""
 
 from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
-import re
 import re
 import sys
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
-if __package__:
-    from scripts.hardening_common import parse_instant, read_bounded, strict_json
-else:
-    from hardening_common import parse_instant, read_bounded, strict_json
+# Leave headroom over the full public health document and observation blob cap.
+MAX_JSON_BYTES = 64 * 1024 * 1024
+MAX_KEY_BYTES = 4096
+MAX_DEPTH = 64
+_INSTANT = re.compile(
+    r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}"
+    r"(?:\.[0-9]{1,6})?(?:[Zz]|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])"
+)
+
+
+def parse_instant(value: object) -> datetime:
+    """Accept zoned instants at microsecond precision and normalize to UTC."""
+    if not isinstance(value, str) or not _INSTANT.fullmatch(value):
+        raise ValueError("expected ISO-8601 instant with timezone offset")
+    try:
+        return datetime.fromisoformat(value.replace("z", "Z")).astimezone(timezone.utc)
+    except (ValueError, OverflowError) as exc:
+        raise ValueError("invalid calendar date or UTC instant out of range") from exc
+
+
+def _unique(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if len(key.encode("utf-8")) > MAX_KEY_BYTES:
+            raise ValueError("JSON field name exceeds byte limit")
+        if key in result:
+            raise ValueError(f"duplicate JSON member {key[:80]!r}")
+        result[key] = value
+    return result
+
+
+def _finite(text: str) -> float:
+    value = float(text)
+    if not math.isfinite(value):
+        raise ValueError("non-finite JSON number")
+    return value
+
+
+def _check_tree(value: Any, depth: int = 0) -> None:
+    if isinstance(value, (dict, list)):
+        if depth >= MAX_DEPTH:
+            raise ValueError("JSON nesting exceeds limit")
+        for item in value.values() if isinstance(value, dict) else value:
+            _check_tree(item, depth + 1)
+    elif isinstance(value, str) and not value.isascii():
+        value.encode("utf-8")  # reject escaped lone surrogates before canonicalization
+
+
+def strict_json(raw: bytes) -> Any:
+    """Decode UTF-8 without collapsing conflicting claims at any depth."""
+    if len(raw) > MAX_JSON_BYTES:
+        raise ValueError("JSON document exceeds byte limit")
+    try:
+        value = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique,
+                           parse_constant=_finite, parse_float=_finite)
+    except RecursionError as exc:
+        raise ValueError("JSON nesting exceeds limit") from exc
+    _check_tree(value)
+    return value
+
+
+def read_bounded(path: Path) -> bytes:
+    """Limit the read itself, including when the file grows after open."""
+    with path.open("rb") as stream:
+        data = stream.read(MAX_JSON_BYTES + 1)
+    if len(data) > MAX_JSON_BYTES:
+        raise ValueError("JSON document exceeds byte limit")
+    return data
+
+
+def read_json(path: Path) -> Any:
+    """Read a bounded JSON value. Callers validate the required root shape."""
+    return strict_json(read_bounded(path))
+
+
+def validate_dataset_file(path: Path, key: str) -> None:
+    """Validate identity before the shell classifier selects its first match."""
+    document = read_json(path)
+    rows = document.get("datasets") if isinstance(document, dict) else None
+    if not isinstance(rows, list):
+        raise ValueError("expected a datasets array")
+    seen: set[str] = set()
+    for row in rows:
+        identifier = row.get(key) if isinstance(row, dict) else None
+        if not isinstance(identifier, str) or not identifier or identifier in seen:
+            raise ValueError(f"invalid or duplicate dataset {key}")
+        seen.add(identifier)
+
+
 
 REALTIME_FREQUENCIES = {"30 seconds", "hourly"}
 WEEKDAY_DAILY_FREQUENCIES = {
@@ -511,6 +597,9 @@ def main(argv: list[str] | None = None) -> int:
     """`select-due`: write the manifest restricted to the datasets due at --now-epoch."""
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
+    validate = commands.add_parser("validate-inputs", help="validate classifier documents before jq selects rows")
+    validate.add_argument("manifest", type=Path)
+    validate.add_argument("previous", type=Path)
     select = commands.add_parser("select-due", help="filter a manifest to the datasets due for a probe")
     select.add_argument("--manifest", type=Path, required=True)
     select.add_argument("--previous", type=Path, required=True, help="prior health snapshot; may be empty")
@@ -520,6 +609,14 @@ def main(argv: list[str] | None = None) -> int:
     select.add_argument("--retry-minutes", type=int, default=DEFAULT_RETRY_SECONDS // 60)
     select.add_argument("--output", type=Path, help="write atomically here instead of stdout")
     args = parser.parse_args(argv)
+    if args.command == "validate-inputs":
+        try:
+            validate_dataset_file(args.manifest, "id")
+            if args.previous.stat().st_size:
+                validate_dataset_file(args.previous, "dataset_id")
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
+        return 0
     for name in ("cadence_minutes", "retry_minutes"):
         value = getattr(args, name)
         if value is not None and value < 1:

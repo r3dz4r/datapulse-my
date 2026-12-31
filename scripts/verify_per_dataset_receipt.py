@@ -13,13 +13,13 @@ from pathlib import Path
 from typing import Any
 
 if __package__:
-    from scripts.hardening_common import read_bounded, strict_json
+    from scripts.health_policy import read_bounded, strict_json
     from scripts.gen_per_dataset_receipt import (
         PREDICATE_TYPE, QUICK_TEST_IDS, StatementError, _validated_inputs,
         canonical_evidence_row, generate_statement, statement_bytes,
     )
 else:
-    from hardening_common import read_bounded, strict_json
+    from health_policy import read_bounded, strict_json
     from gen_per_dataset_receipt import (  # type: ignore[no-redef]
         PREDICATE_TYPE, QUICK_TEST_IDS, StatementError, _validated_inputs,
         canonical_evidence_row, generate_statement, statement_bytes,

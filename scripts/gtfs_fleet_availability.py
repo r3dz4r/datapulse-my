@@ -40,9 +40,9 @@ from statistics import median_low
 from typing import Any, TextIO
 
 if __package__:
-    from scripts.hardening_common import strict_json
+    from scripts.health_policy import strict_json
 else:
-    from hardening_common import strict_json
+    from health_policy import strict_json
 
 SCHEMA = "datapulse/v1/gtfs-fleet-availability"
 PREFIX = "gtfs_realtime_"

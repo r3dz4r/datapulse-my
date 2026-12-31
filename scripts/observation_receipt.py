@@ -54,10 +54,10 @@ from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
 try:  # imported as scripts.observation_receipt (tests)
     from scripts.artifact_modes import replace_file
-    from scripts.hardening_common import parse_instant, read_json, strict_json
+    from scripts.health_policy import parse_instant, read_json, strict_json
 except ImportError:  # executed directly: scripts/ is on sys.path
     from artifact_modes import replace_file
-    from hardening_common import parse_instant, read_json, strict_json
+    from health_policy import parse_instant, read_json, strict_json
 
 LOGGER = logging.getLogger(__name__)
 
