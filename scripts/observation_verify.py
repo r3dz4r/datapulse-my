@@ -38,7 +38,6 @@ from __future__ import annotations
 
 import argparse
 import base64
-import json
 import logging
 import re
 import sys
@@ -46,6 +45,11 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
+
+if __package__:
+    from scripts.hardening_common import read_json
+else:
+    from hardening_common import read_json
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
@@ -100,10 +104,10 @@ class ObservationVerificationError(Exception):
 def load_json(path: Path, label: str) -> dict[str, Any]:
     """Read a JSON object for verification, naming unreadable inputs exactly."""
     try:
-        document = json.loads(path.read_text(encoding="utf-8"))
+        document = read_json(path)
     except OSError as error:
         raise ObservationVerificationError(f"{label}_unreadable: {path}: {error}") from error
-    except json.JSONDecodeError as error:
+    except ValueError as error:
         raise ObservationVerificationError(f"{label}_malformed: {path} is not valid JSON: {error}") from error
     if not isinstance(document, dict):
         raise ObservationVerificationError(f"{label}_malformed: {path} must contain a JSON object")
@@ -135,6 +139,12 @@ def _structure_failures(receipt: dict[str, Any]) -> tuple[list[str], dict[str, A
         failures.append("payload_field_type_invalid: sequence_number must be a positive integer")
     if not isinstance(payload.get("freshness_status_counts"), dict):
         failures.append("payload_field_type_invalid: freshness_status_counts must be an object")
+    elif any(not _is_int(count) or count < 0 for count in payload["freshness_status_counts"].values()):
+        failures.append("payload_field_type_invalid: status counts must be non-negative integers")
+    try:
+        parse_time(payload.get("valid_until"), label="valid_until")
+    except ObservationReceiptError as error:
+        failures.append(f"payload_field_type_invalid: {error}")
     if not isinstance(payload.get("limitations"), list):
         failures.append("payload_field_type_invalid: limitations must be an array")
     if payload.get("key_id") is not None and not isinstance(payload.get("key_id"), str):
@@ -768,10 +778,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"observation receipt verification failed: {error}", file=sys.stderr)
         return 1
 
-    claims_verified = health_artifact is not None and not any(
-        failure.startswith(("health_artifact_mismatch:", "claim_mismatch:", "claim_unverifiable:"))
-        for failure in failures
-    )
+    claims_verified = health_artifact is not None and not failures
     facts = checked_facts(
         selected,
         registry,
@@ -799,6 +806,8 @@ def main(argv: list[str] | None = None) -> int:
         for failure in failures:
             print(f"observation receipt verification failed: {failure}", file=sys.stderr)
         return 1
+    print("structure and receipt digest verified; Ed25519 signature verified against supplied registry; "
+          "independent signing identity and trust chain not checked")
     if health_artifact is None:
         print(f"observation receipt verification completed: artifact claims NOT verified: {input_path}")
     else:

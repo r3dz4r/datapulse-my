@@ -111,7 +111,9 @@ async def test_verify_evidence_reports_unverified_within_budget(
             }
         ]
     }
+    # A valid clock gets past the snapshot guard to the transport budget.
     health = {
+        "checked_at": "2026-08-15T00:00:00Z",
         "datasets": [
             {
                 "dataset_id": "sample",

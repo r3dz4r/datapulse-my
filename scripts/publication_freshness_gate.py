@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 import logging
 import math
 import re
@@ -12,7 +13,7 @@ from typing import Literal
 
 
 LOGGER = logging.getLogger(__name__)
-UTC_TIMESTAMP = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|\+00:00)\Z")
+UTC_TIMESTAMP = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.[0-9]{1,6})?(?:Z|\+00:00)\Z")
 HEALTH_CYCLE_MINUTES = 5
 CONTENT_LAG_TOLERANCE_CYCLES = 2
 CONTENT_LAG_TOLERANCE = timedelta(
@@ -56,10 +57,20 @@ def deployment_age_verdict(
     max_age_hours: float = 24,
 ) -> Literal["fresh", "stale", "unknown"]:
     """Pure age gate: the bound is inclusive; invalid or future input is unknown."""
-    age = _age_hours(last_production_deployment_created_at, now)
-    if age is None or not math.isfinite(max_age_hours) or max_age_hours <= 0:
+    if type(max_age_hours) not in (int, float) or max_age_hours <= 0:
         return "unknown"
-    return "stale" if age > max_age_hours else "fresh"
+    if isinstance(max_age_hours, float) and not math.isfinite(max_age_hours):
+        return "unknown"
+    try:
+        age = _parse_utc(now) - _parse_utc(last_production_deployment_created_at or "")
+    except (TypeError, ValueError):
+        return "unknown"
+    if age < timedelta(0):
+        return "unknown"
+    # Compare integer microseconds to the caller's decimal hours. Float hours
+    # lose microseconds over long intervals, even at a whole-hour boundary.
+    bound = Decimal(str(max_age_hours)) if isinstance(max_age_hours, float) else Decimal(max_age_hours)
+    return "stale" if age // timedelta(microseconds=1) > bound * 3_600_000_000 else "fresh"
 
 
 def main(argv: list[str] | None = None) -> int:

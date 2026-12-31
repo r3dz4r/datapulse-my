@@ -16,6 +16,11 @@ from urllib.parse import urlsplit, urlunsplit
 
 import requests
 
+if __package__:
+    from scripts.hardening_common import strict_json
+else:
+    from hardening_common import strict_json
+
 
 class ArcGISProbeError(ValueError):
     """A fail-closed source or transport validation error."""
@@ -84,8 +89,8 @@ def _read_json(response: Response, max_bytes: int) -> dict[str, Any]:
             raise ArcGISProbeError("ArcGIS response exceeded the configured byte limit")
         chunks.append(chunk)
     try:
-        payload = json.loads(b"".join(chunks).decode("utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        payload = strict_json(b"".join(chunks))
+    except ValueError as exc:
         raise ArcGISProbeError("ArcGIS response contained malformed JSON") from exc
     if not isinstance(payload, dict) or "error" in payload:
         raise ArcGISProbeError("ArcGIS response was an error or non-data shell")
@@ -103,7 +108,13 @@ def _get(session: Session, url: str, params: dict[str, str], *, timeout: int, ma
     )
     if 300 <= response.status_code < 400:
         raise ArcGISProbeError("ArcGIS redirects are not permitted")
-    return _read_json(response, max_bytes)
+    try:
+        return _read_json(response, max_bytes)
+    except requests.RequestException as exc:
+        raise ArcGISProbeError(f"ArcGIS transfer failed: {type(exc).__name__}") from exc
+    finally:
+        if isinstance(response, requests.Response):
+            response.close()
 
 
 def _iso_observation(value: object) -> str | None:
@@ -194,12 +205,12 @@ def main() -> int:
     parser.add_argument("--config", required=True, help="ArcGIS policy object encoded as JSON")
     args = parser.parse_args()
     try:
-        config = json.loads(args.config)
+        config = strict_json(args.config.encode("utf-8"))
         if not isinstance(config, dict):
             raise ArcGISProbeError("ArcGIS policy configuration must be an object")
         print(json.dumps(probe_feature_layer(args.url, config), sort_keys=True))
         return 0
-    except (ArcGISProbeError, requests.RequestException, json.JSONDecodeError, KeyError, TypeError) as exc:
+    except (ArcGISProbeError, requests.RequestException, ValueError, KeyError, TypeError) as exc:
         print(f"arcgis probe failed closed: {exc}", flush=True)
         return 2
 

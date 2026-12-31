@@ -6,10 +6,16 @@ import argparse
 import json
 import os
 import re
+import re
 import sys
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
+
+if __package__:
+    from scripts.hardening_common import parse_instant, read_bounded, strict_json
+else:
+    from hardening_common import parse_instant, read_bounded, strict_json
 
 REALTIME_FREQUENCIES = {"30 seconds", "hourly"}
 WEEKDAY_DAILY_FREQUENCIES = {
@@ -130,20 +136,15 @@ def due_interval(tier: str, frequency: object | None = None) -> int:
     return TIER_DUE_SECONDS[tier]
 
 
-def _as_datetime(value: object) -> datetime | None:
-    if isinstance(value, datetime):
-        parsed = value
-    elif isinstance(value, str) and value.strip():
-        try:
-            parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
-        except ValueError:
-            return None
-    else:
+def _as_datetime(value: object, *, content: bool = False) -> datetime | None:
+    try:
+        if isinstance(value, datetime):
+            return value.astimezone(timezone.utc) if value.tzinfo is not None else None
+        if content and isinstance(value, str) and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
+            value += "T00:00:00Z"
+        return parse_instant(value)
+    except (OverflowError, ValueError):
         return None
-
-    if parsed.tzinfo is None:
-        return parsed.replace(tzinfo=timezone.utc)
-    return parsed.astimezone(timezone.utc)
 
 
 def is_due(
@@ -232,15 +233,16 @@ def select_due(
     """
     if tier is not None and tier not in TIER_DUE_SECONDS:
         raise ValueError(f"unsupported health scheduling tier {tier!r}")
-    previous_by_id: dict[object, dict] = {}
-    for row in previous_rows:
-        if isinstance(row, dict):
-            previous_by_id.setdefault(row.get("dataset_id"), row)
-
+    previous_by_id = _rows_by_id(previous_rows, "previous snapshot")
+    seen: set[str] = set()
     selected = []
     for entry in manifest_rows:
-        dataset_id = entry.get("id")
-        identifier = dataset_id if isinstance(dataset_id, str) else None
+        if not isinstance(entry, dict) or not isinstance(entry.get("id"), str) or not entry["id"]:
+            raise ValueError("invalid manifest dataset ID")
+        dataset_id = identifier = entry["id"]
+        if dataset_id in seen:
+            raise ValueError(f"duplicate manifest dataset ID {dataset_id!r}")
+        seen.add(dataset_id)
         frequency = entry.get("refresh_frequency")
         if tier is not None and frequency_to_tier(frequency, identifier) != tier:
             continue
@@ -257,10 +259,10 @@ def select_due(
     return selected
 
 
-def _valid_signal(value: object, observed_at: datetime | None) -> tuple[str | None, str | None]:
+def _valid_signal(value: object, observed_at: datetime | None, *, content: bool = False) -> tuple[str | None, str | None]:
     if not isinstance(value, str):
         return None, "invalid"
-    parsed = _as_datetime(value)
+    parsed = _as_datetime(value, content=content)
     if parsed is None:
         return None, "invalid"
     if observed_at is not None and parsed > observed_at:
@@ -278,25 +280,25 @@ def select_freshness_signal(row: dict[str, object]) -> tuple[str | None, str]:
     content_value = row.get("content_freshness_date")
     last_modified = row.get("last_modified")
 
+    if last_modified is not None:
+        _, problem = _valid_signal(last_modified, observed_at)
+        if problem:
+            return None, "future-last-modified" if problem == "future" else "invalid-freshness-signals"
+
     content_error = None
     if mode != "structural-hash" and content_value is not None:
-        content_signal, content_error = _valid_signal(content_value, observed_at)
+        content_signal, content_error = _valid_signal(content_value, observed_at, content=True)
         if content_signal is not None:
             return content_signal, "content-date"
 
     should_fallback = mode == "structural-hash" or fallback == "last-modified"
-    header_error = None
     if should_fallback and last_modified is not None:
-        header_signal, header_error = _valid_signal(last_modified, observed_at)
-        if header_signal is not None:
-            reason = "last-modified-fallback" if policy or content_value is not None else "last-modified"
-            return header_signal, reason
+        reason = "last-modified-fallback" if policy or content_value is not None else "last-modified"
+        return str(last_modified), reason
 
     if content_error == "future":
         return None, "future-content-date"
-    if header_error == "future":
-        return None, "future-last-modified"
-    if content_error == "invalid" or header_error == "invalid":
+    if content_error == "invalid":
         return None, "invalid-freshness-signals"
     return None, "no-freshness-signal"
 
@@ -307,7 +309,7 @@ def age_in_days(row: dict[str, object], now: datetime) -> float | None:
     if current_time is None:
         raise ValueError(f"invalid injected now value {now!r}")
     signal, _ = select_freshness_signal(row)
-    signal_time = _as_datetime(signal)
+    signal_time = _as_datetime(signal, content=True)
     if signal_time is None or signal_time > current_time:
         return None
     return (current_time - signal_time).total_seconds() / (24 * 60 * 60)
@@ -339,7 +341,7 @@ def _as_required_status(row: dict[str, object], now: datetime) -> tuple[str, str
         return "unknown-freshness", "as-required-no-publisher-date"
 
     signal, reason = select_freshness_signal(row)
-    signal_time = _as_datetime(signal)
+    signal_time = _as_datetime(signal, content=True)
     if reason == "content-date" and signal_time is not None and signal_time <= now:
         return "fresh", "as-required-publisher-date"
     return "unknown-freshness", reason
@@ -399,6 +401,8 @@ def classify_status(row: dict[str, object], now: datetime) -> tuple[str, str]:
 def _rows_by_id(rows: list[dict], source: str) -> dict[str, dict]:
     indexed = {}
     for row in rows:
+        if not isinstance(row, dict):
+            raise ValueError(f"{source} row must be an object")
         dataset_id = row.get("dataset_id")
         if not isinstance(dataset_id, str) or not dataset_id:
             raise ValueError(f"{source} row has invalid dataset_id {dataset_id!r}")
@@ -483,8 +487,8 @@ def derive_trust_summary(rows: list[dict]) -> dict:
 
 
 def _read_json_document(path: Path) -> object:
-    text = path.read_text(encoding="utf-8")
-    return json.loads(text) if text.strip() else {}
+    raw = read_bounded(path)
+    return strict_json(raw) if raw.strip() else {}
 
 
 def _atomic_write_text(path: Path, content: str) -> None:
@@ -521,8 +525,11 @@ def main(argv: list[str] | None = None) -> int:
         if value is not None and value < 1:
             parser.error(f"--{name.replace('_', '-')} must be a positive integer")
 
-    manifest = _read_json_document(args.manifest)
-    previous = _read_json_document(args.previous)
+    try:
+        manifest = _read_json_document(args.manifest)
+        previous = _read_json_document(args.previous)
+    except (OSError, ValueError) as error:
+        parser.error(f"invalid input: {error}")
     if not isinstance(manifest, dict) or not isinstance(manifest.get("datasets"), list):
         parser.error(f"invalid dataset manifest: {args.manifest}")
     previous_rows = previous.get("datasets", []) if isinstance(previous, dict) else []

@@ -39,6 +39,11 @@ from pathlib import Path
 from statistics import median_low
 from typing import Any, TextIO
 
+if __package__:
+    from scripts.hardening_common import strict_json
+else:
+    from hardening_common import strict_json
+
 SCHEMA = "datapulse/v1/gtfs-fleet-availability"
 PREFIX = "gtfs_realtime_"
 DEFAULT_HISTORY = Path("/srv/datapulse-my/health/history.jsonl")
@@ -83,7 +88,7 @@ def build_report(lines: Iterable[str], since: str | None = None) -> dict[str, An
         if PREFIX not in line:
             continue  # cheap pre-filter; cannot be a selected row
         try:
-            row = json.loads(line)
+            row = strict_json(line.encode("utf-8"))
         except ValueError:
             skipped += 1
             continue

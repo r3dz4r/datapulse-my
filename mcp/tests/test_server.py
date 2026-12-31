@@ -653,8 +653,7 @@ def test_dataset_count_follows_published_manifest_redirect(
         def raise_for_status(self) -> None:
             return None
 
-        def json(self) -> dict:
-            return {"datasets": [{"id": "redirected"}]}
+        content = b'{"datasets":[{"id":"redirected"}]}'
 
     def fake_get(url: str, *, timeout: float, follow_redirects: bool):
         assert url == f"{server.DATA_BASE}/datapulse.json"
@@ -677,8 +676,14 @@ async def test_fetch_json_follows_redirects(monkeypatch: pytest.MonkeyPatch) -> 
         def raise_for_status(self) -> None:
             return None
 
-        def json(self) -> dict:
-            return {"ok": True}
+        async def __aenter__(self) -> "RedirectedResponse":
+            return self
+
+        async def __aexit__(self, *exc) -> None:
+            return None
+
+        async def aiter_bytes(self):
+            yield b'{"ok": true}'
 
     class FakeAsyncClient:
         def __init__(self, *args, **kwargs) -> None:
@@ -690,7 +695,8 @@ async def test_fetch_json_follows_redirects(monkeypatch: pytest.MonkeyPatch) -> 
         async def __aexit__(self, *exc) -> None:
             return None
 
-        async def get(self, url: str, **kwargs) -> RedirectedResponse:
+        def stream(self, method: str, url: str, **kwargs) -> RedirectedResponse:
+            assert method == "GET"
             assert url == f"{server.DATA_BASE}/datapulse.json"
             assert kwargs.get("follow_redirects") is True
             return RedirectedResponse()

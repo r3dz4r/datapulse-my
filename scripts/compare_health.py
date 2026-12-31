@@ -1,22 +1,26 @@
 #!/usr/bin/env python3
-"""Compare the published health status with the pure policy classifier."""
+"""Diagnostic comparison only. check.sh owns published status, lag allowances,
+reference-table overrides, realtime clocks and due-mode carry-forward rules.
+This simpler content-first counterfactual is not a publication oracle.
+"""
 
 from __future__ import annotations
 
 import argparse
 import json
 import sys
-from datetime import datetime
 from pathlib import Path
 
 if __package__:
+    from .hardening_common import parse_instant, read_json
     from .health_policy import classify_status
 else:
+    from hardening_common import parse_instant, read_json
     from health_policy import classify_status
 
 
 def _load_json(path: Path) -> dict:
-    value = json.loads(path.read_text(encoding="utf-8"))
+    value = read_json(path)
     if not isinstance(value, dict):
         raise ValueError(f"{path} must contain a JSON object")
     return value
@@ -27,7 +31,7 @@ def compare_health(snapshot: dict, manifest: dict) -> dict:
     checked_at = snapshot.get("checked_at")
     if not isinstance(checked_at, str):
         raise ValueError("health snapshot checked_at must be a string")
-    now = datetime.fromisoformat(checked_at.replace("Z", "+00:00"))
+    now = parse_instant(checked_at)
 
     manifest_rows = manifest.get("datasets")
     health_rows = snapshot.get("datasets")

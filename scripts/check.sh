@@ -78,6 +78,17 @@ if [[ ! -r "$probe_policy" ]] || ! jq -e '
   exit 1
 fi
 
+# Invalid wire values stay available for the classifier and its diagnostic.
+# Do not let GNU date interpret relative phrases as publisher timestamps.
+normalize_http_modified() {
+  local raw="$1"
+  if [[ "$raw" =~ ^[A-Za-z]{3},\ [0-9]{2}\ [A-Za-z]{3}\ [0-9]{4}\ [0-9]{2}:[0-9]{2}:[0-9]{2}\ GMT$ ]] &&
+      date -u -d "$raw" +'%Y-%m-%dT%H:%M:%SZ'; then
+    return 0
+  fi
+  printf '%s' "$raw"
+}
+
 if [[ ! -r "$manifest" ]]; then
   printf 'Cannot read manifest: %s\n' "$manifest" >&2
   exit 1
@@ -104,6 +115,9 @@ if [[ -s health/latest.json ]]; then
 elif command -v git >/dev/null 2>&1; then
   git show HEAD:health/latest.json > "$previous_file" 2>/dev/null || true
 fi
+
+# Reject duplicate members and identities before jq can collapse them.
+python3 "$script_dir/hardening_common.py" "$manifest" "$previous_file"
 
 if $due_mode; then
   retry_cadence_minutes="${RETRY_CADENCE_MINUTES:-240}"
@@ -1125,7 +1139,7 @@ check_direct_dataset() {
 
   last_modified="$(awk 'BEGIN { IGNORECASE=1 } /^last-modified:/ { sub(/^[^:]+:[[:space:]]*/, ""); value=$0 } END { gsub("\\r", "", value); print value }' "$headers_file")"
   if [[ -n "$last_modified" ]]; then
-    last_modified="$(date -u -d "$last_modified" +'%Y-%m-%dT%H:%M:%SZ' 2>/dev/null || true)"
+    last_modified="$(normalize_http_modified "$last_modified")"
   fi
 
   content_length="$(wc -c < "$body_file" | tr -d '[:space:]')"
@@ -1466,7 +1480,7 @@ check_npra_guidance_dataset() {
   content_length="$(wc -c < "$body_file" | tr -d '[:space:]')"
   last_modified="$(awk 'BEGIN { IGNORECASE=1 } /^last-modified:/ { sub(/^[^:]+:[[:space:]]*/, ""); value=$0 } END { gsub("\\r", "", value); print value }' "$headers_file")"
   if [[ -n "$last_modified" ]]; then
-    last_modified="$(date -u -d "$last_modified" +'%Y-%m-%dT%H:%M:%SZ' 2>/dev/null || true)"
+    last_modified="$(normalize_http_modified "$last_modified")"
   fi
 
   guidance_metrics="$(extract_npra_guidance_metrics "$body_file")"
@@ -1820,11 +1834,31 @@ build_health_snapshot() {
        and $ts > 0 and $resp > 0 and $ts <= $resp then $ts else null end;
   def status_key($status):
     $status | gsub("-"; "_");
+  # The observation clock has zero forward tolerance. Date-only values
+  # are source vintages, never HTTP instants. Check the calendar round
+  # trip because jq normalizes impossible dates such as 31 February.
+  def instant_epoch($value):
+    if ($value | type) != "string" then null
+    else try (
+      ($value | capture("^(?<local>[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-5][0-9])(?<frac>[.][0-9]{1,6})?(?<zone>[Zz]|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$") // null) as $parts
+      | ($parts.local + "Z") as $utc
+      | ($utc | fromdateiso8601) as $seconds
+      | if ($seconds | todateiso8601) != $utc then null
+        else ($parts.zone | if . == "Z" or . == "z" then 0
+              else ((.[1:3] | tonumber) * 3600 + (.[4:6] | tonumber) * 60)
+                   * (if startswith("-") then -1 else 1 end) end) as $offset
+          | $seconds - $offset + (("0" + ($parts.frac // "")) | tonumber)
+        end
+    ) catch null end;
   def content_epoch($value):
+    if ($value | type) == "string" and ($value | length) == 10
+    then instant_epoch($value + "T00:00:00Z") else instant_epoch($value) end;
+  def header_error($value; $epoch; $observed):
     if $value == null then null
-    else (try ($value | fromdateiso8601)
-          catch (try (($value + "T00:00:00Z") | fromdateiso8601) catch null))
-    end;
+    elif $epoch == null then "invalid-last-modified"
+    elif $observed == null or $observed > $checked_epoch then "invalid-observation-time"
+    elif $epoch > $observed then "future-last-modified"
+    else null end;
   # Optional per-dataset observation-lag allowance (AUDIT 2026-09-17, mechanism 2):
   # observation-period publishers whose newest in-file observation trails the
   # publication date by a fixed series lag are judged on lateness against their
@@ -1868,7 +1902,9 @@ build_health_snapshot() {
      else null end)
     // staged_observation_lag_days($id);
 
-  ($manifest[0].datasets // []) as $manifest_rows
+  if (instant_epoch($checked_at) | floor) != $checked_epoch then error("invalid observation timestamp") else . end
+  | instant_epoch($checked_at) as $checked_epoch
+  | ($manifest[0].datasets // []) as $manifest_rows
   | ((($previous[0] // {}).datasets) // []) as $previous_rows
   | map(
       . as $probe
@@ -1900,10 +1936,10 @@ build_health_snapshot() {
              and (($old.content_freshness_date // null) == null
                   or $old.content_freshness_date == $content_freshness_date))
          then true else false end) as $publisher_likely_retired
-      | (if $last_modified == null then null
-         else (($last_modified | fromdateiso8601) as $modified
-           | ([0, (($checked_epoch - $modified) / 86400 | floor)] | max))
-         end) as $last_modified_age
+      | instant_epoch($last_modified) as $modified
+      | header_error($last_modified; $modified; $checked_epoch) as $header_error
+      | (if $header_error == null and $modified != null
+         then (($checked_epoch - $modified) / 86400 | floor) else null end) as $last_modified_age
       | (content_epoch($content_freshness_date) as $content_date
          | if $content_date == null then null
            else [0, (((($checked_epoch - $content_date) / 86400) - ($obs_lag // 0)) | floor)] | max
@@ -1918,7 +1954,8 @@ build_health_snapshot() {
            and ([$probe.response_timestamp, $probe.realtime_timestamp,
                  $probe.header_timestamp, $probe.newest_vehicle_timestamp]
                 | any(. != null))) as $is_realtime
-      | (if $is_realtime then
+      | (if $header_error != null then null
+         elif $is_realtime then
            (if $realtime_epoch != null then (($checked_epoch - $realtime_epoch) / 86400) else null end)
          elif $realtime_epoch != null then
            ([0, (($checked_epoch - $realtime_epoch) / 86400)] | max)
@@ -2003,6 +2040,9 @@ build_health_snapshot() {
       | (if $discontinued_status == "discontinued" then
            (if ($probe.http_status == 404 or $probe.http_status == 410) then "discontinued-on-404"
             else "manifest-discontinued" end)
+         elif $status == "unknown-freshness" and $header_error != null then $header_error
+         elif $status == "unknown-freshness" and $content_freshness_candidate != null and $content_freshness_date == null then
+           (if content_epoch($content_freshness_candidate) == null then "invalid-content-date" else "future-content-date" end)
          elif $publisher_likely_retired then
            "publisher-likely-retired"
          else null
@@ -2079,6 +2119,8 @@ build_health_snapshot() {
                                     elif $content_freshness_date != null then "content_date_parse"
                                     else "none" end)
         }
+      + (if $content_freshness_candidate != null and $content_freshness_date == null
+         then {rejected_content_freshness_date: $content_freshness_candidate} else {} end)
     )
   | map(
       . as $updated
@@ -2102,13 +2144,13 @@ build_health_snapshot() {
         | (first($manifest_rows[] | select(.id == $carried.dataset_id)) // {}) as $entry
         | cadence_days($entry.refresh_frequency) as $cadence
         | observation_lag_days($entry; $carried.dataset_id) as $obs_lag
-        | (($carried.last_modified // null) as $carry_lm
-           | if $carry_lm == null then null
-             else (($carry_lm | fromdateiso8601) as $modified
-               | [0, (($checked_epoch - $modified) / 86400 | floor)] | max)
-             end) as $carry_lm_age
+        | instant_epoch($carried.last_checked) as $observed
+        | instant_epoch($carried.last_modified) as $modified
+        | header_error($carried.last_modified; $modified; $observed) as $carry_error
+        | (if $modified == null or $carry_error != null then null
+           else (($checked_epoch - $modified) / 86400 | floor) end) as $carry_lm_age
         | (content_epoch($carried.content_freshness_date) as $content_date
-           | if $content_date == null then null
+           | if $content_date == null or $content_date > $observed then null
              else [0, (((($checked_epoch - $content_date) / 86400) - ($obs_lag // 0)) | floor)] | max
              end) as $carry_content_age
         | ((($entry.refresh_frequency // "" | ascii_downcase) as $freq
@@ -2121,7 +2163,8 @@ build_health_snapshot() {
              and ([$carried.response_timestamp, $carried.realtime_timestamp,
                    $carried.header_timestamp, $carried.newest_vehicle_timestamp]
                   | any(. != null))) as $carry_is_realtime
-        | (if $carry_is_realtime then
+        | (if $carry_error != null then null
+           elif $carry_is_realtime then
              (if $carry_realtime_epoch != null then (($checked_epoch - $carry_realtime_epoch) / 86400) else null end)
            elif $carry_realtime_epoch != null then
              ([0, (($checked_epoch - $carry_realtime_epoch) / 86400)] | max)
@@ -2140,7 +2183,9 @@ build_health_snapshot() {
              end
            else "unknown-freshness"
            end) as $carry_staleness_status
-        | (if (($carried.access_method // "" | ascii_downcase) == "camofox") then
+        | (if $carry_error != null and (["fresh","aging","stale","unknown-freshness"] | index($carried.status)) != null then
+             "unknown-freshness"
+           elif (($carried.access_method // "" | ascii_downcase) == "camofox") then
              $carried.status
            elif ($carried.status == "fresh" or $carried.status == "aging"
                  or $carried.status == "stale" or $carried.status == "unknown-freshness") then
@@ -2148,9 +2193,10 @@ build_health_snapshot() {
            else $carried.status
            end) as $carry_status
         | $carried + {
-            staleness_days: (if (($carried.access_method // "" | ascii_downcase) == "camofox")
+            status_reason: (if $carry_status == "unknown-freshness" and $carry_error != null then $carry_error else $carried.status_reason end),
+            staleness_days: (if $carry_error != null then null elif (($carried.access_method // "" | ascii_downcase) == "camofox")
                              then $carried.staleness_days else $carry_staleness_days end),
-            staleness_status: (if (($carried.access_method // "" | ascii_downcase) == "camofox")
+            staleness_status: (if $carry_error != null then "unknown-freshness" elif (($carried.access_method // "" | ascii_downcase) == "camofox")
                                then $carried.staleness_status else $carry_staleness_status end),
             status: $carry_status
           }
