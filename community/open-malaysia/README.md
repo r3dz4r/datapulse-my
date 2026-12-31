@@ -3,7 +3,9 @@
 
 January 2027 pilot: Malaysia Data Integrity Challenge. Help verify public Malaysian data through reproducible evidence.
 
-**Draft release candidate for private tester review; public launch on HOLD.**
+**RC2: independent technical acceptance pending. Human trials and public launch on HOLD.**
+
+- [Evidence integrity hardening and verification limitations](OPEN_MY_004.md)
 
 - [Start here (English)](START_HERE.md)
 - [Mula di sini (Bahasa Melayu)](MULA_DI_SINI.md)
