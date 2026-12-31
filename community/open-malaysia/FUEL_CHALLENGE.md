@@ -1,7 +1,14 @@
-# Challenge 001: Fuel price detective | Detektif harga bahan api
-Source: Ministry of Finance via https://data.gov.my/data-catalogue/fuelprice (CC BY 4.0). CSV: https://storage.data.gov.my/commodities/fuelprice.csv
-Catalogue observed 31 December 2026: last update 30 December 23:59; next scheduled update 6 January 2027 23:59. Weekly cadence. Catalogue date field denotes effective date, not publication timestamp. Do not use it as ingestion time.
+# Challenge 001: Fuel Price Detective | Detektif Harga Bahan Api
 
-Download the CSV, record retrieval time and SHA-256, inspect latest level rows and compare effective dates with the official announcement. Record catalogue update separately. Unchanged prices are not necessarily stale. Report unknown if evidence is missing. Submit evidence and reproduction steps; no production writes.
+- Source: Ministry of Finance, Malaysia, via [data.gov.my](https://data.gov.my/data-catalogue/fuelprice).
+- [CSV](https://storage.data.gov.my/commodities/fuelprice.csv); [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Retain attribution and source/license links; clearly mark any modified or derived data.
+- Catalogue checked 31 Dec 2026: weekly updates; last listed update 30 Dec 23:59 MYT; next 6 Jan 2027 23:59 MYT. These are historical observations, not today's status on later runs.
+- The date field is the effective date, not a publication timestamp. Rows include levels and weekly changes; do not mix them.
 
-Baseline: catalogue metadata indicates update is not yet overdue; raw CSV bytes and independent reproduction have not been verified. No anomaly claimed.
+Run the collector and verifier as described in [English](START_HERE.md) or [BM](MULA_DI_SINI.md). Independently compare the raw file's hash (Linux: sha256sum FOLDER/source.csv; macOS: shasum -a 256 FOLDER/source.csv; Windows PowerShell: Get-FileHash -Algorithm SHA256 FOLDER/source.csv). Replace FOLDER with your own evidence directory.
+
+Inspect the latest level rows and compare effective dates and values with the relevant official announcement. Record catalogue update separately, including retrieval time and link. Unchanged values and pre-scheme blanks are not automatically anomalous. Unknown if evidence is missing. Never describe a network failure as a confirmed outage.
+
+Hermes reported a successful capture on 31 Dec 2026 for the original draft. See [validation handoff](OPEN_MY_002.md) for evidence status; its archive has not been supplied. The revised collector requires its own live run. See [field documentation investigation](FIELD_REVIEW.md) before interpreting diesel_skds or diesel_budi. No anomaly is asserted.
+
+BM: Semak baris level terkini dan bandingkan dengan kenyataan rasmi yang berkaitan. Catat tarikh kuat kuasa berasingan daripada tarikh penerbitan. Jangan anggap nilai tidak berubah atau ruang kosong sebelum skim diperkenalkan sebagai ralat tanpa bukti.
