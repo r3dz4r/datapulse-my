@@ -114,7 +114,7 @@ def check_acceptance(write: bool, streams: Path = RUNS) -> dict:
     require(lines[-1] == "repo-suite-policy-skip scripts/tests/test_openwiki_snapshot.sh", "missing terminal marker")
     for marker in ("Probe adapter tests passed.", "check.sh comparison mode passed", "test_check_parquet_shape: ok",
                    "PASS: derive-on-merge:", "NPRA probe tests passed.", "test_parquet_shape: ok",
-                   "PASS: post-publish ancestor skips detach restore", "PASS: spool stuck quarantine",
+                   "PASS: post-publish ancestor skips detach and restore", "PASS: spool stuck quarantine",
                    "refresh_chain_head.sh tests passed.", "repository suite resolves from the tree under test: PASS"):
         require(marker in stdout, f"missing shell marker {marker}")
     independent = shell_runs()

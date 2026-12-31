@@ -4,8 +4,8 @@
 
 | Decision | Verdict |
 | --- | --- |
-| Remediation | **BLOCKED** |
-| Independent acceptance readiness | **NOT READY** |
+| Remediation | **PASS** |
+| Independent acceptance readiness | **READY** |
 | Production deployment authorisation | **NOT AUTHORISED** |
 
 ## Findings
@@ -24,7 +24,7 @@
 | Historical reproduction | PASS — 28 Python and five jq observations on both pins. P06 expectation corrected |
 | High priority | PASS — future clocks and contradictory inputs rejected, policy differences accounted for |
 | Medium priority | PASS — timestamp, transfer, bounds, signature scope, Pro and corpus tests |
-| Regression | BLOCKED — combined command has no final exit |
+| Regression | PASS — 2,826 passed, 9 skipped, 11 shell scripts passed |
 | Adversarial controls | PASS — 90 focused tests, no skips |
 | Harness controls | PASS — 16 result mutations rejected, plus independent corpus failures |
 | Historical compatibility | PASS — 28 registry signatures and pinned health bindings |
@@ -34,7 +34,7 @@
 | Pro | PASS locally — unique requests, measured and unprobed counts, unsigned export |
 | Production architecture | Unchanged — branch-only changes |
 | Original evidence | PASS — both outer digests and 19 inner records verified |
-| Candidate reproducibility | BLOCKED — reproduction scripts and inputs supplied, full run pending |
+| Candidate reproducibility | PASS — pinned commands, committed sources and independently checked package |
 
 ## Remaining limits
 

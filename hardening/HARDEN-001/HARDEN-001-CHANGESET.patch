@@ -683,7 +683,7 @@ index 0000000000000000000000000000000000000000..99cdfc9cd596051812c6d99e17d51a49
 +C02,X11,HARD-009,empty failure record mutation,reject,accepted,accepted,rejected,confirmed and reproducible,corpus with derived test history,case ID and affected set validation,runs/*-components.json
 diff --git a/hardening/HARDEN-001/HARDEN-001-EXECUTIVE-SUMMARY.md b/hardening/HARDEN-001/HARDEN-001-EXECUTIVE-SUMMARY.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..6f93dfedece1d7498105826324beb9c527a08dcc
+index 0000000000000000000000000000000000000000..5d90e3ea18a927125975133e7e96ecb2d863bdbd
 --- /dev/null
 +++ b/hardening/HARDEN-001/HARDEN-001-EXECUTIVE-SUMMARY.md
 @@ -0,0 +1,43 @@
@@ -693,8 +693,8 @@ index 0000000000000000000000000000000000000000..6f93dfedece1d7498105826324beb9c5
 +
 +| Decision | Verdict |
 +| --- | --- |
-+| Remediation | **BLOCKED** |
-+| Independent acceptance readiness | **NOT READY** |
++| Remediation | **PASS** |
++| Independent acceptance readiness | **READY** |
 +| Production deployment authorisation | **NOT AUTHORISED** |
 +
 +## Findings
@@ -713,7 +713,7 @@ index 0000000000000000000000000000000000000000..6f93dfedece1d7498105826324beb9c5
 +| Historical reproduction | PASS — 28 Python and five jq observations on both pins. P06 expectation corrected |
 +| High priority | PASS — future clocks and contradictory inputs rejected, policy differences accounted for |
 +| Medium priority | PASS — timestamp, transfer, bounds, signature scope, Pro and corpus tests |
-+| Regression | BLOCKED — combined command has no final exit |
++| Regression | PASS — 2,826 passed, 9 skipped, 11 shell scripts passed |
 +| Adversarial controls | PASS — 90 focused tests, no skips |
 +| Harness controls | PASS — 16 result mutations rejected, plus independent corpus failures |
 +| Historical compatibility | PASS — 28 registry signatures and pinned health bindings |
@@ -723,7 +723,7 @@ index 0000000000000000000000000000000000000000..6f93dfedece1d7498105826324beb9c5
 +| Pro | PASS locally — unique requests, measured and unprobed counts, unsigned export |
 +| Production architecture | Unchanged — branch-only changes |
 +| Original evidence | PASS — both outer digests and 19 inner records verified |
-+| Candidate reproducibility | BLOCKED — reproduction scripts and inputs supplied, full run pending |
++| Candidate reproducibility | PASS — pinned commands, committed sources and independently checked package |
 +
 +## Remaining limits
 +
@@ -1230,26 +1230,52 @@ index 0000000000000000000000000000000000000000..86630b921115e2307fa3411f7a1500be
 +6. Require separate owner approval for any push, merge or deployment. No operator action is implied by successful local tests.
 diff --git a/hardening/HARDEN-001/HARDEN-001-REGRESSION-RESULTS.json b/hardening/HARDEN-001/HARDEN-001-REGRESSION-RESULTS.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..bbeb3ad5fad987e198baaf9f873483183c7f2681
+index 0000000000000000000000000000000000000000..349b2256ac5e52c925b48f8ddcd27f35baa6be47
 --- /dev/null
 +++ b/hardening/HARDEN-001/HARDEN-001-REGRESSION-RESULTS.json
-@@ -0,0 +1,220 @@
+@@ -0,0 +1,246 @@
 +{
 +  "acceptance": {
-+    "captured": "2026-12-31T18:17:00.459232+00:00",
 +    "collected": 2835,
 +    "command": "bash -c 'unset PYTHONPATH; export PATH=/home/redza/datapulse-dev/.venv/bin:/home/redza/.worktrees/wt-dp-hardening-evidence-integrity-001/var/node-bin:$PATH; python3 -m pytest -q scripts/tests/generator_harness.py scripts/tests/test_acceptance_step_diagnostics.py scripts/tests/test_accepted_health_clock_alignment.py scripts/tests/test_anomaly_detection.py scripts/tests/test_append_candidate_resolution.py scripts/tests/test_append_cost_scaling.py scripts/tests/test_append_fork_resolution.py scripts/tests/test_append_set_isolation.py scripts/tests/test_artifact_modes.py scripts/tests/test_artifact_path_overrides.py scripts/tests/test_attestation_binding.py scripts/tests/test_attestation_projections.py scripts/tests/test_attestation_rekor_wiring.py scripts/tests/test_attestation_snapshot_cost.py scripts/tests/test_audit_mcpgrade.py scripts/tests/test_bind_candidate_witness.py mcp/tests/test_bounded_listing.py scripts/tests/test_cadence_claims.py scripts/tests/test_cadence_classification.py scripts/tests/test_canary_thresholds.py scripts/tests/test_canonical_vectors.py scripts/tests/test_check_due.py scripts/tests/test_check_url_drift.py scripts/tests/test_ci_gate_context_contract.py scripts/tests/test_ci_regenerates_before_validation.py scripts/tests/test_classify_change.py scripts/tests/test_classify_health_merge.py scripts/tests/test_compact_path_memory_bound.py scripts/tests/test_custodians.py scripts/tests/test_daily_history_retention.py scripts/tests/test_dashboard.py scripts/tests/test_data_file_isolation.py scripts/tests/test_datacontract_validation.py scripts/tests/test_dataset_deltas.py scripts/tests/test_deploy_accepted_pin.py scripts/tests/test_deploy_cloudflare_pages_contract.py scripts/tests/test_deploy_served_pairing.py scripts/tests/test_derive_expectations.py scripts/tests/test_discontinued_status.py scripts/tests/test_discovery_artifact_change_gate.py scripts/tests/test_dosm_boundaries_onboarding.py scripts/tests/test_drift.py mcp/tests/test_dynamic_dataset_count.py scripts/tests/test_embed_dashboard_data.py mcp/tests/test_error_contract.py scripts/tests/test_evidence_coverage.py scripts/tests/test_evidence_graph.py scripts/tests/test_extract_content_freshness.py scripts/tests/test_extract_parquet_freshness.py scripts/tests/test_extract_pdf_freshness.py scripts/tests/test_fact_lint.py scripts/tests/test_fact_lint_claims.py scripts/tests/test_failure_corpus_format.py scripts/tests/test_gen_ai_catalog.py scripts/tests/test_gen_as_of.py scripts/tests/test_gen_attestations.py scripts/tests/test_gen_data_reports.py scripts/tests/test_gen_dataset_passports.py scripts/tests/test_gen_mcp_reference.py scripts/tests/test_gen_okf_bundle.py scripts/tests/test_gen_quality_profile.py scripts/tests/test_gen_rss_golden.py scripts/tests/test_generate_profiles.py scripts/tests/test_generator_harness.py scripts/tests/test_gtfs_fleet_availability.py scripts/tests/test_health_canary.py scripts/tests/test_health_history.py scripts/tests/test_health_methodology.py scripts/tests/test_health_policy.py scripts/tests/test_heartbeat_append_atomic.py scripts/tests/test_historical_observation_schema.py scripts/tests/test_history_memory_bound.py scripts/tests/test_lookup_classification.py mcp/tests/test_mcp_accept_header.py mcp/tests/test_mcp_answerability_benchmark.py mcp/tests/test_mcp_citation_resource.py mcp/tests/test_mcp_data_passport.py scripts/tests/test_mcp_default_branch_derivation.py mcp/tests/test_mcp_freshness_summary.py mcp/tests/test_mcp_latency_budget.py scripts/tests/test_mcp_provenance_hardening.py scripts/tests/test_mcp_session_readiness.py scripts/tests/test_mcp_source_marker_parser.py scripts/tests/test_mcp_source_sync.py scripts/tests/test_mcp_sync_circuit_breaker.py scripts/tests/test_mcp_sync_verification_contract.py mcp/tests/test_mcp_three_call_path.py mcp/tests/test_mcp_verify_dataset.py mcp/tests/test_mcp_version_endpoint.py scripts/tests/test_meco_results_onboarding.py scripts/tests/test_metadata_page_freshness.py scripts/tests/test_observation_gates.py scripts/tests/test_observation_normalize.py scripts/tests/test_observation_pilot.py scripts/tests/test_observation_receipt.py scripts/tests/test_observation_verify.py scripts/tests/test_odin_onboarding.py scripts/tests/test_okf_unprobed_tolerance.py scripts/tests/test_operations_contract.py scripts/tests/test_per_dataset_derivation.py scripts/tests/test_pipeline_entrypoint_sync.py scripts/tests/test_pipeline_history_daily_hold.py scripts/tests/test_pipeline_main_selfheal.py scripts/tests/test_pipeline_mcp_sync_args.py scripts/tests/test_pipeline_mcp_sync_contract.py scripts/tests/test_pipeline_orphan_pending.py scripts/tests/test_pipeline_script_home.py scripts/tests/test_pipeline_squash_recovery.py scripts/tests/test_pipeline_stage_parity.py scripts/tests/test_preview_credential_free.py scripts/tests/test_preview_served_verification.py scripts/tests/test_probe_arcgis.py scripts/tests/test_probe_facts.py scripts/tests/test_probe_gtfs.py scripts/tests/test_probe_request_headers.py scripts/tests/test_public_summary.py scripts/tests/test_publication_freshness_gate.py scripts/tests/test_publication_stall.py scripts/tests/test_publish_pipeline_split.py scripts/tests/test_python_generators.py scripts/tests/test_receipt_coalesce.py scripts/tests/test_receipt_snapshot_publication.py scripts/tests/test_reconciliation.py scripts/tests/test_record_evidence.py mcp/tests/test_refusal_taxonomy.py scripts/tests/test_registry_distribution.py scripts/tests/test_registry_status_reconcile.py scripts/tests/test_release_app_token.py scripts/tests/test_release_invariant_retry.py scripts/tests/test_release_proof.py scripts/tests/test_release_reproducible.py scripts/tests/test_repository_contract.py scripts/tests/test_restore_attestations.py scripts/tests/test_robots_compliance.py scripts/tests/test_run_all_runner.py scripts/tests/test_same_day_correction.py mcp/tests/test_search_vocabulary.py scripts/tests/test_select_served_attestations.py mcp/tests/test_server.py scripts/tests/test_sg_datagov_freshness.py scripts/tests/test_shadow_health_publication.py scripts/tests/test_shape_basis_schema_agreement.py scripts/tests/test_shell_generators.py scripts/tests/test_sign_per_dataset_receipts.py scripts/tests/test_signed_health_publication.py scripts/tests/test_sigstore_rekor_migration_contract.py scripts/tests/test_source_card_format.py scripts/tests/test_source_stamp_agreement.py scripts/tests/test_st_energy_adapter.py scripts/tests/test_staging_isolation.py scripts/tests/test_submit_attestation_append_rebuild.py scripts/tests/test_summarize_pipeline_telemetry.py scripts/tests/test_trends.py scripts/tests/test_trust_gate_bundle.py scripts/tests/test_validate_at_runtime.py scripts/tests/test_validate_historical_observation.py scripts/tests/test_vector_keys.py scripts/tests/test_verifier_discovery_equivalence.py scripts/tests/test_verifier_integrity_cost.py scripts/tests/test_verify_ai_catalog.py scripts/tests/test_verify_attestation_append_acceptance.py scripts/tests/test_verify_attestation_plane_state.py scripts/tests/test_verify_attestation_workflow_contract.py mcp/tests/test_verify_dataset_contract.py scripts/tests/test_verify_documentation.py scripts/tests/test_verify_failure_corpus.py scripts/tests/test_verify_mcp_deployment.py scripts/tests/test_verify_per_dataset_receipt.py scripts/tests/test_verify_public_internal_refs.py scripts/tests/test_verify_served_release_transport.py scripts/tests/test_verify_sigstore_bundle.py scripts/tests/test_verify_source_cards.py scripts/tests/test_verify_svg_namespace.py scripts/tests/test_website_publisher_retirement.py scripts/tests/test_workflow_rewire.py  && bash scripts/tests/test_browser_shape_basis.sh && bash scripts/tests/test_check_adapters.sh && bash scripts/tests/test_check_comparison.sh && bash scripts/tests/test_check_parquet_shape.sh && bash scripts/tests/test_derive_on_merge.sh && bash scripts/tests/test_npra_registration_formats.sh && bash scripts/tests/test_parquet_shape.sh && bash scripts/tests/test_pipeline_checkout_restore.sh && bash scripts/tests/test_pipeline_spool_stuck_quarantine.sh && bash scripts/tests/test_refresh_chain_head.sh && bash scripts/tests/test_suite_from_linked_worktree.sh && echo repo-suite-policy-skip scripts/tests/test_openwiki_snapshot.sh'",
 +    "commit": "f512b47d4687d7c8f7ff1bb2a203cbf41c44ed41",
-+    "exit": null,
-+    "failures_or_errors": 0,
++    "end": "2026-12-31T19:25:19Z",
++    "excluded_wrapper": "scripts/tests/test_shell_suite.py",
++    "exit": 0,
 +    "ordered_nodeids_sha256": "9eab300f5cd5421ff32e60e684c1b502fc05707617eac466864b349d28ae9eea",
-+    "partial_stderr": "",
-+    "partial_stdout": "........................................................................ [  2%]\n........................................................................ [  5%]\n........................................................................ [  7%]\n........................................................................ [ 10%]\n........................................................................ [ 12%]\n........................................................................ [ 15%]\n........................................................................ [ 17%]\n........................................................................ [ 20%]\n........................................................................ [ 22%]\n........................................................................ [ 25%]\n........................................................................ [ 27%]\n.....................................................................s.. [ 30%]\n...............ss....................................................... [ 33%]\n........................................................................ [ 35%]\n........................................................................ [ 38%]\n........................................................................ [ 40%]\n........................................................................ [ 43%]\n........................................................................ [ 45%]\n..........................................",
-+    "pass_marks": 1335,
-+    "progress_marks": 1338,
-+    "skip_marks": 3,
-+    "start": "2026-12-31T18:01:50Z",
-+    "status": "INCOMPLETE"
++    "policy_skip": [
++      "scripts/tests/test_openwiki_snapshot.sh"
++    ],
++    "pytest_failed": 0,
++    "pytest_passed": 2826,
++    "pytest_skipped": [
++      "scripts/tests/test_failure_corpus_format.py::test_cross_family_corpus_baseline",
++      "scripts/tests/test_gen_as_of.py::test_real_bnm_open_api_2026_09_01_has_eight_datasets",
++      "scripts/tests/test_gen_as_of.py::test_real_gtfs_api_2026_09_01_has_thirty_datasets",
++      "scripts/tests/test_verify_source_cards.py::test_clean_state_passes",
++      "scripts/tests/test_verify_source_cards.py::test_bnm_card_lying_about_status_fails",
++      "scripts/tests/test_verify_source_cards.py::test_gtfs_card_missing_offpeak_quirk_fails",
++      "scripts/tests/test_verify_source_cards.py::test_bnm_card_wrong_dataset_count_fails",
++      "scripts/tests/test_verify_source_cards.py::test_hansard_card_wrong_dataset_count_fails",
++      "scripts/tests/test_verify_source_cards.py::test_hansard_card_wrong_recess_claim_fails"
++    ],
++    "python_paths": 175,
++    "shell_passed": [
++      "scripts/tests/test_browser_shape_basis.sh",
++      "scripts/tests/test_check_adapters.sh",
++      "scripts/tests/test_check_comparison.sh",
++      "scripts/tests/test_check_parquet_shape.sh",
++      "scripts/tests/test_derive_on_merge.sh",
++      "scripts/tests/test_npra_registration_formats.sh",
++      "scripts/tests/test_parquet_shape.sh",
++      "scripts/tests/test_pipeline_checkout_restore.sh",
++      "scripts/tests/test_pipeline_spool_stuck_quarantine.sh",
++      "scripts/tests/test_refresh_chain_head.sh",
++      "scripts/tests/test_suite_from_linked_worktree.sh"
++    ],
++    "start": "2026-12-31T18:35:44Z",
++    "stderr_sha256": "ae49b2d98afb5d81c96bc73a0a24c152cfb0ec53ba8a1a920bc1c9f955d04d27",
++    "stdout_sha256": "f1c3f9625f8815951b82f13bdabb0a0f56f1387a09dcf5bdffc8afb9d713152e"
 +  },
 +  "additional_runs_overlap": true,
 +  "boundary": {
@@ -1456,7 +1482,7 @@ index 0000000000000000000000000000000000000000..bbeb3ad5fad987e198baaf9f87348318
 +}
 diff --git a/hardening/HARDEN-001/HARDEN-001-REMEDIATION-REPORT.md b/hardening/HARDEN-001/HARDEN-001-REMEDIATION-REPORT.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..d9c838b7e5575c14fc41bcb18d6b18c5203427a1
+index 0000000000000000000000000000000000000000..2736cc9811553b6b4790fc5dc3b4beeb250c6877
 --- /dev/null
 +++ b/hardening/HARDEN-001/HARDEN-001-REMEDIATION-REPORT.md
 @@ -0,0 +1,133 @@
@@ -1514,9 +1540,9 @@ index 0000000000000000000000000000000000000000..d9c838b7e5575c14fc41bcb18d6b18c5
 +
 +## Acceptance record
 +
-+**BLOCKED pending completion of the exact command.** Started 2026-12-31T18:01:50Z. At 2026-12-31T18:17:00.459232+00:00 the final process had no exit code. Its last observed partial stdout and stderr are embedded in the regression JSON. The stream showed 1338 of 2835 progress marks, including 1335 dots, 3 skips and 0 failure or error marks. This does not establish suite totals or a passing verdict. All 11 shell scripts passed separately. The wrapper timeout and the declared policy exclusion are recorded below. Independently collected pytest inventory contains 2835 cases. Collection is distinct from execution.
++The exact command exited **0** on f512b47d4687d7c8f7ff1bb2a203cbf41c44ed41. It ran from 2026-12-31T18:35:44Z to 2026-12-31T19:25:19Z. Of 2,835 pytest cases, **2,826 passed, 0 failed and 9 skipped**. The skipped cases require an absent health/history.jsonl file. See [explicit reasons](runs/history-skips.stdout). All 11 chained shell scripts exited zero and matched the separate runs. The final policy marker was observed.
 +
-+The worker’s dispatch limit was 5,400 seconds. The exact selection restarted on the final revision after the documentation gate correction. Do not infer its final exit from separate checks. The complete verification command intentionally cannot issue a passing verdict until the exact acceptance streams, including a zero exit and the terminal marker, are available. Archive integrity can be verified with `--archive-only`.
++The selection names 175 Python paths including generator_harness.py, a helper with no collected tests. The remaining 174 supply the unique node IDs. Eleven shell scripts and one explicit policy exclusion account for the rest of the 187 entries. The two focused hardening modules are additional to the fixed command.
 +
 +The browser test deliberately simulates a missing tab. Its one expected retry diagnostic is pinned in the checker. Other diagnostics fail the check. The [separate shell captures](runs/shell-individual.json) include commands, stdout, stderr, clocks and individual exit codes. The individual runs overlap the chained selection.
 +
@@ -1563,7 +1589,7 @@ index 0000000000000000000000000000000000000000..d9c838b7e5575c14fc41bcb18d6b18c5
 +bash hardening/HARDEN-001/scripts/acceptance.sh
 +```
 +
-+The final script contains the exact header command, including the absolute paths, the 175 explicit Python paths and all shell clauses. The command was started verbatim. Only the recorded partial streams are included in this checkpoint. The collector test uses loopback. The provenance checker reuses the recorded GET digests, local Git blobs and the supplied original captures. It does not issue further public requests. The independent verifier checks recorded output and reruns the offline invariants. Running the suite afresh is a separate step. Run `python3 hardening/HARDEN-001/scripts/recheck.py` in place of the final bash line to execute that same selection with a fresh capture, validate its streams and print the path of a separate regression JSON. The recorded files and verdict are never overwritten by a recheck. The command `python3 hardening/HARDEN-001/scripts/recheck.py --recorded hardening/HARDEN-001/work/latest` independently checks the dispatch capture on the original worker once that process finishes. Missing exit status, stream drift or a nonzero result blocks that check.
++The final script contains the exact header command, including the absolute paths, the 175 explicit Python paths and all shell clauses. The command itself was run verbatim with stdout, stderr and exit saved under runs/. The collector test uses loopback. The provenance checker reuses the recorded GET digests, local Git blobs and the supplied original captures. It does not issue further public requests. The independent verifier checks recorded output and reruns the offline invariants. Running the suite afresh is a separate step. Run `python3 hardening/HARDEN-001/scripts/recheck.py` in place of the final bash line to execute that same selection with a fresh capture, validate its streams and print the path of a separate regression JSON. The recorded files and verdict are never overwritten by a recheck. The command `python3 hardening/HARDEN-001/scripts/recheck.py --recorded hardening/HARDEN-001/work/latest` independently checks the dispatch capture on the original worker once that process finishes. Missing exit status, stream drift or a nonzero result blocks that check.
 +
 +The original reproduction used the following invocations after the hash checks and extraction under work/original. The replay script repeats them in disposable archive directories and saves fresh streams below work/. The code and artifact trees must be available in the local object database.
 +
@@ -1701,6 +1727,107 @@ index 0000000000000000000000000000000000000000..9a07877dac5d77618df49109028e70b2
 +## Fuel fields
 +
 +The fuel projection preserves diesel_skds and diesel_budi, including nulls. The mutation test changes each value separately and observes a different projection digest. Whitespace changes raw bytes without changing that projection. These fields can therefore affect normalized difference detection and digests of captured observations. Neither field defines a freshness clock or a direct economic claim in the reviewed health or receipt paths. Receipts bind health claims and artifacts. They supply no formal definition for either price. No official definition was established within the permitted sources. Keep the values and exclude unverified subsidy, eligibility or price interpretations from economic conclusions.
+diff --git a/hardening/HARDEN-001/runs/acceptance.end b/hardening/HARDEN-001/runs/acceptance.end
+new file mode 100644
+index 0000000000000000000000000000000000000000..8bce61a511c00b70ce5d5f8637c96b8d1257dd4b
+--- /dev/null
++++ b/hardening/HARDEN-001/runs/acceptance.end
+@@ -0,0 +1 @@
++2026-12-31T19:25:19Z
+diff --git a/hardening/HARDEN-001/runs/acceptance.exit b/hardening/HARDEN-001/runs/acceptance.exit
+new file mode 100644
+index 0000000000000000000000000000000000000000..573541ac9702dd3969c9bc859d2b91ec1f7e6e56
+--- /dev/null
++++ b/hardening/HARDEN-001/runs/acceptance.exit
+@@ -0,0 +1 @@
++0
+diff --git a/hardening/HARDEN-001/runs/acceptance.start b/hardening/HARDEN-001/runs/acceptance.start
+new file mode 100644
+index 0000000000000000000000000000000000000000..9189a34b3e3594d4c61bc4b9db31fa444f9bf0ff
+--- /dev/null
++++ b/hardening/HARDEN-001/runs/acceptance.start
+@@ -0,0 +1 @@
++2026-12-31T18:35:44Z
+diff --git a/hardening/HARDEN-001/runs/acceptance.stderr b/hardening/HARDEN-001/runs/acceptance.stderr
+new file mode 100644
+index 0000000000000000000000000000000000000000..d921d5246d64757c1266d6005c977a832a991dcb
+--- /dev/null
++++ b/hardening/HARDEN-001/runs/acceptance.stderr
+@@ -0,0 +1 @@
++Browser check failed for browser-fixture; retrying once
+diff --git a/hardening/HARDEN-001/runs/acceptance.stdout b/hardening/HARDEN-001/runs/acceptance.stdout
+new file mode 100644
+index 0000000000000000000000000000000000000000..362ddc3d5c68acf3e125aeda8f22b057eb0e99c1
+--- /dev/null
++++ b/hardening/HARDEN-001/runs/acceptance.stdout
+@@ -0,0 +1,67 @@
++........................................................................ [  2%]
++........................................................................ [  5%]
++........................................................................ [  7%]
++........................................................................ [ 10%]
++........................................................................ [ 12%]
++........................................................................ [ 15%]
++........................................................................ [ 17%]
++........................................................................ [ 20%]
++........................................................................ [ 22%]
++........................................................................ [ 25%]
++........................................................................ [ 27%]
++.....................................................................s.. [ 30%]
++...............ss....................................................... [ 33%]
++........................................................................ [ 35%]
++........................................................................ [ 38%]
++........................................................................ [ 40%]
++........................................................................ [ 43%]
++........................................................................ [ 45%]
++........................................................................ [ 48%]
++........................................................................ [ 50%]
++........................................................................ [ 53%]
++........................................................................ [ 55%]
++........................................................................ [ 58%]
++........................................................................ [ 60%]
++........................................................................ [ 63%]
++........................................................................ [ 66%]
++........................................................................ [ 68%]
++........................................................................ [ 71%]
++........................................................................ [ 73%]
++........................................................................ [ 76%]
++........................................................................ [ 78%]
++........................................................................ [ 81%]
++........................................................................ [ 83%]
++........................................................................ [ 86%]
++........................................................................ [ 88%]
++........................................................................ [ 91%]
++........................................................................ [ 93%]
++........................................................................ [ 96%]
++..........................................ssssss........................ [ 99%]
++...........................                                              [100%]
++2826 passed, 9 skipped in 2967.20s (0:49:27)
++Probe adapter tests passed.
++check.sh comparison mode passed
++test_check_parquet_shape: ok (body 2828660 bytes; estimate 23573; exact 1912731)
++PASS: ci.yml runs derive-on-merge on full verification, before the gates that judge README
++PASS: health-cycle change carrying the paths it derived passes
++PASS: control: carrying the derived surfaces conflicts with the intervening health cycle
++PASS: source-only dataset change merges cleanly after a health cycle and passes
++PASS: merge-side derivation derives the new dataset, is byte-identical across two runs, and writes only the working tree
++PASS: hand-edited README.md is rejected (rejected at derive-on-merge)
++PASS: hand-edited catalog-graph.json is rejected (rejected at derive-on-merge)
++PASS: hand-edited public summary is rejected apart from its clock (rejected at derive-on-merge)
++PASS: manifest entry without its per-dataset report is rejected (rejected at Verify repository contract)
++PASS: derive-on-merge: source-only change lands, wrong changes fail, derivation is idempotent
++NPRA probe tests passed.
++test_parquet_shape: ok
++PASS: post-publish success restores checkout and preserves exit status
++PASS: post-publish die restores checkout and preserves exit status
++PASS: post-publish TERM restores checkout and preserves exit status
++PASS: post-publish ancestor skips detach and restore
++PASS: spool stuck quarantine
++refresh_chain_head.sh tests passed.
++interpreter: /home/redza/datapulse-dev/.venv/bin/python3
++linked-worktree import resolves to the tree under test: PASS
++without the pin the foreign tree is imported: PASS
++repository suite resolves from the tree under test: PASS
++repo-suite-policy-skip scripts/tests/test_openwiki_snapshot.sh
 diff --git a/hardening/HARDEN-001/runs/audited-main-audit.exit b/hardening/HARDEN-001/runs/audited-main-audit.exit
 new file mode 100644
 index 0000000000000000000000000000000000000000..573541ac9702dd3969c9bc859d2b91ec1f7e6e56
@@ -2782,10 +2909,10 @@ index 0000000000000000000000000000000000000000..375233e92abe1f9ce3a57d1789fcfcd9
 +NameError: name '_dataset_index' is not defined. Did you mean: 'dataset_ids'?
 diff --git a/hardening/HARDEN-001/runs/changed-files.txt b/hardening/HARDEN-001/runs/changed-files.txt
 new file mode 100644
-index 0000000000000000000000000000000000000000..d4b9454e7df3aa90d27737e08cccff18ca3d05c7
+index 0000000000000000000000000000000000000000..0bb1709d5bf978ef0e5b81a5cf7b4c0f748e826c
 --- /dev/null
 +++ b/hardening/HARDEN-001/runs/changed-files.txt
-@@ -0,0 +1,121 @@
+@@ -0,0 +1,126 @@
 +hardening/HARDEN-001/.gitignore
 +hardening/HARDEN-001/HARDEN-001-ADVERSARIAL-RESULTS.json
 +hardening/HARDEN-001/HARDEN-001-API-COMPATIBILITY.md
@@ -2800,6 +2927,11 @@ index 0000000000000000000000000000000000000000..d4b9454e7df3aa90d27737e08cccff18
 +hardening/HARDEN-001/HARDEN-001-ROLLBACK-PLAN.md
 +hardening/HARDEN-001/HARDEN-001-ROOT-CAUSE-ANALYSIS.md
 +hardening/HARDEN-001/SHA256SUMS
++hardening/HARDEN-001/runs/acceptance.end
++hardening/HARDEN-001/runs/acceptance.exit
++hardening/HARDEN-001/runs/acceptance.start
++hardening/HARDEN-001/runs/acceptance.stderr
++hardening/HARDEN-001/runs/acceptance.stdout
 +hardening/HARDEN-001/runs/audited-main-audit.exit
 +hardening/HARDEN-001/runs/audited-main-audit.json
 +hardening/HARDEN-001/runs/audited-main-audit.stderr
@@ -6108,7 +6240,7 @@ index 0000000000000000000000000000000000000000..6fb1cad828a1c4acc4764c6c1ce3d076
 +    print(json.dumps(assess(out), indent=2))
 diff --git a/hardening/HARDEN-001/scripts/results.py b/hardening/HARDEN-001/scripts/results.py
 new file mode 100755
-index 0000000000000000000000000000000000000000..4980d33c56522a61ae184bc70b032a51cb2ae154
+index 0000000000000000000000000000000000000000..a86caa0fbf6b372dcd971fb8dffcc75e09c9ec56
 --- /dev/null
 +++ b/hardening/HARDEN-001/scripts/results.py
 @@ -0,0 +1,186 @@
@@ -6228,7 +6360,7 @@ index 0000000000000000000000000000000000000000..4980d33c56522a61ae184bc70b032a51
 +    require(lines[-1] == "repo-suite-policy-skip scripts/tests/test_openwiki_snapshot.sh", "missing terminal marker")
 +    for marker in ("Probe adapter tests passed.", "check.sh comparison mode passed", "test_check_parquet_shape: ok",
 +                   "PASS: derive-on-merge:", "NPRA probe tests passed.", "test_parquet_shape: ok",
-+                   "PASS: post-publish ancestor skips detach restore", "PASS: spool stuck quarantine",
++                   "PASS: post-publish ancestor skips detach and restore", "PASS: spool stuck quarantine",
 +                   "refresh_chain_head.sh tests passed.", "repository suite resolves from the tree under test: PASS"):
 +        require(marker in stdout, f"missing shell marker {marker}")
 +    independent = shell_runs()
