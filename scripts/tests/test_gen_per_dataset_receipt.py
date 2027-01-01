@@ -70,6 +70,34 @@ def test_malformed_health_is_rejected(tmp_path: Path) -> None:
         generate_receipts(health, manifest, data, quick_test=True)
 
 
+@pytest.mark.parametrize("source", ["health", "manifest"])
+@pytest.mark.parametrize("fault", ["duplicate", "oversized"])
+def test_receipts_reject_ambiguous_inputs_before_selection(
+    tmp_path: Path, source: str, fault: str,
+) -> None:
+    health, manifest, data = _inputs(tmp_path)
+    path = health if source == "health" else manifest
+    raw = path.read_bytes()
+    if fault == "duplicate":
+        if source == "health":
+            raw = raw.replace(b'"status": "fresh"', b'"status":"stale","status":"fresh"', 1)
+        else:
+            raw = raw.replace(b'"licence":', b'"lic\\u0065nce":"restricted","licence":', 1)
+        reason = "duplicate JSON member"
+    else:
+        # The limit is on decoded UTF-8 bytes, even for a field outside the projection.
+        key = ("ü" * 2048 + "x").encode()
+        raw = b'{"' + key + b'":0,' + raw[1:]
+        reason = "JSON field name exceeds byte limit"
+    assert raw != path.read_bytes()
+    path.write_bytes(raw)
+
+    with pytest.raises(StatementError, match=reason):
+        generate_receipts(health, manifest, data, quick_test=True)
+    assert not data.exists()
+    assert path.read_bytes() == raw
+
+
 def _unprobed_row() -> dict[str, object]:
     return {
         "dataset_id": "other", "last_checked": None, "status": "unknown-freshness",

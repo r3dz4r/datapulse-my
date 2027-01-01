@@ -2760,7 +2760,7 @@ async def test_pro_bulk_verify_datasets_returns_compact_records(monkeypatch):
     monkeypatch.setattr(server, "_load_catalogue", load)
     async with Client(server.pro_mcp) as client:
         data = (await client.call_tool("bulk_verify_datasets", {"dataset_ids": ["fuelprice", "pricecatcher", "fuelprice"]})).data
-    assert data["schema"] == "datapulse/pro/bulk-verification/v1"
+    assert data["schema"] == "datapulse/pro/bulk-verification/v2"
     assert data["scope"] == "published_observations" and data["semantic_truth_claimed"] is False
     assert data["snapshot_checked_at"] == health["checked_at"] and data["health_schema"] == health["schema"]
     assert (data["requested_count"], data["verified_count"], data["error_count"]) == (3, 2, 0)
@@ -2774,6 +2774,44 @@ async def test_pro_bulk_verify_datasets_returns_compact_records(monkeypatch):
         assert record["evidence_url"].endswith(f"/data/{record['dataset_id']}.receipt.evidence.json")
         assert record["receipt_bundle_url"].endswith(f"/data/{record['dataset_id']}.receipt.sigstore.json")
         assert record["name"] in record["citation_text"] and "2026-08-30T08:06:09Z" in record["citation_text"] and "published status fresh." in record["citation_text"]
+
+
+async def test_pro_v2_accounts_for_unprobed_rows_without_claiming_receipt_checks(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def load() -> tuple[dict, dict]:
+        return (
+            {"datasets": [{"id": "fuelprice", "licence": "CC BY 4.0"}]},
+            {"checked_at": "2027-01-01T00:00:00Z", "datasets": [
+                {"dataset_id": "fuelprice", "last_checked": None, "status": "unknown-freshness"},
+            ]},
+        )
+
+    async def no_fetch(path: str) -> bytes:
+        pytest.fail(f"unexpected receipt retrieval: {path}")
+
+    monkeypatch.setattr(server, "_load_catalogue", load)
+    monkeypatch.setattr(server, "_fetch_bytes", no_fetch)
+    args = {"dataset_ids": ["fuelprice", "fuelprice", "absent"]}
+    async with Client(server.pro_mcp) as client:
+        bulk = (await client.call_tool("bulk_verify_datasets", args)).data
+        report = (await client.call_tool("export_evidence_report", args)).data
+
+    assert bulk["schema"] == "datapulse/pro/bulk-verification/v2"
+    assert report["schema"] == "datapulse/pro/evidence-report/v2"
+    assert bulk["results"] == report["datasets"]
+    [row] = bulk["results"]
+    assert row["last_checked"] is row["receipt_digest"] is None
+    for response in (bulk, report):
+        assert response["requested_count"] == 3
+        assert response["unique_requested_count"] == response["published_row_count"] + response["error_count"] == 2
+        assert response["published_row_count"] == response["unprobed_count"] == 1
+        assert response["published_observation_count"] == response["verified_count"] == 0
+        assert response["summary"]["with_receipt_digest"] == 0
+        assert response["receipt_scope"] == "expected_references_only"
+        assert response["receipts_retrieved_count"] == response["evidence_structurally_validated_count"] == 0
+        assert response["receipt_content_matched_count"] == response["cryptographically_authenticated_count"] == 0
+        assert response["semantic_truth_claimed"] is False
 
 
 async def test_pro_bulk_verify_datasets_reports_unknown_and_missing_rows(monkeypatch):
@@ -2824,7 +2862,7 @@ async def test_pro_export_evidence_report_is_deterministic_and_digest_bound(monk
         data = (await client.call_tool("export_evidence_report", args)).data
         repeat = (await client.call_tool("export_evidence_report", args)).data
         different = (await client.call_tool("export_evidence_report", {"dataset_ids": ["fuelprice"]})).data
-    assert data["schema"] == "datapulse/pro/evidence-report/v1" and data["title"] == "Audit"
+    assert data["schema"] == "datapulse/pro/evidence-report/v2" and data["title"] == "Audit"
     assert data["semantic_truth_claimed"] is False and len(data["datasets"]) == 2
     assert "not a new signature" in data["note"]
     body = data.copy()

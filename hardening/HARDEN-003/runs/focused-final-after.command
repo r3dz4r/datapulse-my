@@ -1,0 +1,1 @@
+python3 -m pytest -q scripts/tests/test_gen_per_dataset_receipt.py scripts/tests/test_verify_per_dataset_receipt.py scripts/tests/test_observation_pilot.py mcp/tests/test_server.py -k 'receipts_reject_ambiguous_inputs or receipt_round_trip or content_encoding_must_be_unambiguous or test_pro_'

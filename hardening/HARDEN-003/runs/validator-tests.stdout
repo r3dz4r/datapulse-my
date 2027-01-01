@@ -1,0 +1,44 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-8.4.1, pluggy-1.6.0 -- /home/redza/datapulse-dev/.venv/bin/python3
+cachedir: .pytest_cache
+rootdir: /home/redza/.worktrees/wt-dp-harden-003
+configfile: pytest.ini
+plugins: anyio-4.15.1, typeguard-4.6.0
+collecting ... collected 34 items
+
+hardening/HARDEN-003/test_validate_acceptance.py::test_historical_stream_is_a_positive_parser_control PASSED [  2%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_historical_stdout_mutation_rejected[contradictory-count] PASSED [  5%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_historical_stdout_mutation_rejected[error-before-success] PASSED [  8%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_historical_stdout_mutation_rejected[false-final-percentage] PASSED [ 11%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_historical_stdout_mutation_rejected[false-intermediate-percentage] PASSED [ 14%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_historical_stdout_mutation_rejected[missing-marker] PASSED [ 17%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_historical_stdout_mutation_rejected[missing-case] PASSED [ 20%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_historical_stdout_mutation_rejected[moved-skip] PASSED [ 23%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_historical_stdout_mutation_rejected[wrong-skip-count] PASSED [ 26%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_historical_stdout_mutation_rejected[wrong-duration] PASSED [ 29%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_historical_stdout_mutation_rejected[error-before-summary] PASSED [ 32%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_historical_stdout_mutation_rejected[error-after-summary] PASSED [ 35%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_historical_stdout_mutation_rejected[trailing-error] PASSED [ 38%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_gate_enforces_the_direct_command_exit PASSED [ 41%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_passing_control_cannot_substitute_for_acceptance PASSED [ 44%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_direct_stdout_mutation_rejected[202 passed-1 failed, 202 passed] PASSED [ 47%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_direct_stdout_mutation_rejected[Probe adapter tests passed.-ERROR: unexpected diagnostic\nProbe adapter tests passed.] PASSED [ 50%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_direct_stdout_mutation_rejected[[100%]-[  1%]] PASSED [ 52%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_direct_stdout_mutation_rejected[PASS: spool stuck quarantine\n-] PASSED [ 55%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_pytest_duration_cannot_exceed_enclosing_command PASSED [ 58%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_incomplete_or_inconsistent_run_rejected[exit-2\n] PASSED [ 61%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_incomplete_or_inconsistent_run_rejected[exit-0\n1\n] PASSED [ 64%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_incomplete_or_inconsistent_run_rejected[start-None] PASSED [ 67%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_incomplete_or_inconsistent_run_rejected[stdout-None] PASSED [ 70%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_incomplete_or_inconsistent_run_rejected[end-1\n] PASSED [ 73%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_incomplete_or_inconsistent_run_rejected[stderr-Browser check failed for browser-fixture; retrying once\nERROR: unexpected diagnostic\n] PASSED [ 76%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_incomplete_or_inconsistent_run_rejected[stdout-] PASSED [ 79%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_incomplete_or_inconsistent_run_rejected[command-true\n] PASSED [ 82%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_reject_changed_command_or_independent_controls[acceptance.command-true\n-acceptance command drift] PASSED [ 85%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_reject_changed_command_or_independent_controls[collection.stdout-no tests collected\n-collection drift] PASSED [ 88%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_reject_changed_command_or_independent_controls[collection.command-true\n-collection: wrong command] PASSED [ 91%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_reject_changed_command_or_independent_controls[collection.stderr-warning\n-collection: unexpected stderr] PASSED [ 94%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_reject_changed_command_or_independent_controls[shell.stdout-PASS: spool stuck quarantine\n-standalone shell output drift] PASSED [ 97%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_reject_changed_command_or_independent_controls[shell.exit-1\n-shell: wrong command or unsuccessful exit] PASSED [100%]
+
+============================== 34 passed in 0.27s ==============================

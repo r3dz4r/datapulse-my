@@ -34,10 +34,15 @@ import re
 import shutil
 import sys
 import tempfile
+from http.client import HTTPMessage
+from io import BytesIO
 from pathlib import Path
 from typing import Any, Final
+from urllib.response import addinfourl
 
 import pytest
+
+from scripts import verify_external
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -75,6 +80,41 @@ REFUSAL_SUFFIX: Final[str] = (
     "is the production observation store root; this pilot writes only "
     "scratch stores — pass a scratch root such as .pilot-scratch"
 )
+
+
+@pytest.mark.parametrize("reader", ["pilot", "external"])
+@pytest.mark.parametrize("encodings,accepted", [
+    ((), True), (("Identity",), True),
+    (("",), False), (("gzip",), False), (("identity, gzip",), False),
+    (("identity", "gzip"), False), (("gzip", "identity"), False),
+    (("identity", "identity"), False), (("identity", ""), False),
+])
+def test_content_encoding_must_be_unambiguous(
+    monkeypatch: pytest.MonkeyPatch, reader: str, encodings: tuple[str, ...], accepted: bool,
+) -> None:
+    url = "https://example.invalid/data"
+    headers = HTTPMessage()
+    for encoding in encodings:
+        headers.add_header("Content-Encoding", encoding)
+    headers.add_header("Content-Length", "2")
+
+    def open_fixture(*args: object, **kwargs: object) -> addinfourl:
+        return addinfourl(BytesIO(b"{}"), headers, url, 200)
+
+    if reader == "pilot":
+        monkeypatch.setattr(pilot, "urlopen", open_fixture)
+        if accepted:
+            assert pilot._fetch(url, 1).body == b"{}"
+        else:
+            with pytest.raises(pilot.TransportError, match="content encoding"):
+                pilot._fetch(url, 1)
+    else:
+        monkeypatch.setattr(verify_external, "urlopen", open_fixture)
+        if accepted:
+            assert verify_external.fetch_json(url, "fixture") == (b"{}", {})
+        else:
+            with pytest.raises(verify_external.VerificationError, match="content encoding"):
+                verify_external.fetch_json(url, "fixture")
 
 
 def _fake_run_pilot_recorder(seen: dict[str, Any]) -> Any:

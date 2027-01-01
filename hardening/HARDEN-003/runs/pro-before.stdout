@@ -1,0 +1,66 @@
+public tool input schemas unchanged
+pro tool input schemas unchanged
+baseline datapulse/pro/bulk-verification/v1 digest type str count 1 errors 1
+candidate datapulse/pro/bulk-verification/v1 digest type NoneType count 0 errors 1
+checkout datapulse/pro/bulk-verification/v1 digest type NoneType count 0 errors 1
+{
+  "cryptographically_authenticated_count": 0,
+  "error_count": 1,
+  "errors": [
+    {
+      "dataset_id": "absent",
+      "error": "unknown_dataset_id"
+    }
+  ],
+  "evidence_structurally_validated_count": 0,
+  "freshness_classified_count": 0,
+  "health_schema": null,
+  "published_observation_count": 0,
+  "published_row_count": 1,
+  "receipt_scope": "expected_references_only",
+  "receipts_retrieved_count": 0,
+  "requested_count": 3,
+  "results": [
+    {
+      "anomaly_detected": null,
+      "citation_text": "Example \u2014 unknown source; last observed unknown; published status unknown-freshness.",
+      "content_freshness_date": null,
+      "content_shape_changed": null,
+      "custodian": null,
+      "dataset_id": "no-probe",
+      "evidence_url": "https://www.data-pulse.my/data/no-probe.receipt.evidence.json",
+      "expected_record_count": null,
+      "freshness_signal_source": null,
+      "health_report": null,
+      "last_checked": null,
+      "licence": "Open",
+      "licence_url": null,
+      "message": null,
+      "name": "Example",
+      "receipt_bundle_url": "https://www.data-pulse.my/data/no-probe.receipt.sigstore.json",
+      "receipt_digest": null,
+      "record_count": null,
+      "source": null,
+      "source_url": null,
+      "staleness_days": null,
+      "status": "unknown-freshness",
+      "status_reason": null,
+      "steward": null
+    }
+  ],
+  "schema": "datapulse/pro/bulk-verification/v1",
+  "scope": "published_observations",
+  "semantic_truth_claimed": false,
+  "snapshot_checked_at": "2027-01-01T00:00:00Z",
+  "summary": {
+    "by_status": {
+      "unknown-freshness": 1
+    },
+    "with_receipt_digest": 0
+  },
+  "unique_requested_count": 2,
+  "unknown_freshness_count": 1,
+  "unprobed_count": 1,
+  "verified_count": 0,
+  "verified_count_scope": "published_observations_with_projectable_evidence"
+}

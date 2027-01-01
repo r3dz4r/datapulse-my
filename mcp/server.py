@@ -3271,7 +3271,7 @@ async def _pro_verification_payload(dataset_ids: list[str]) -> dict[str, Any]:
         status = record["status"]
         counts[status] = counts.get(status, 0) + 1
     return {
-        "schema": "datapulse/pro/bulk-verification/v1",
+        "schema": "datapulse/pro/bulk-verification/v2",
         "scope": "published_observations",
         "semantic_truth_claimed": False,
         "snapshot_checked_at": health.get("checked_at"),
@@ -3288,6 +3288,7 @@ async def _pro_verification_payload(dataset_ids: list[str]) -> dict[str, Any]:
         "receipt_scope": "expected_references_only",
         "receipts_retrieved_count": 0,
         "evidence_structurally_validated_count": 0,
+        "receipt_content_matched_count": 0,
         "cryptographically_authenticated_count": 0,
         "error_count": len(errors),
         "summary": {"by_status": dict(sorted(counts.items())), "with_receipt_digest": sum(bool(record["receipt_digest"]) for record in results)},
@@ -3296,9 +3297,17 @@ async def _pro_verification_payload(dataset_ids: list[str]) -> dict[str, Any]:
     }
 
 
+PRO_V2_SCOPE = (
+    "Read-only v2 uses published DataPulse observations. Unprobed rows have a null receipt_digest "
+    "and count toward published_row_count but are excluded from verified_count. "
+    "Receipt URLs are expected references only. No upstream fetch, receipt retrieval, "
+    "content comparison or authentication occurs. No semantic truth is asserted."
+)
+
+
 @pro_mcp.tool(
     title="Bulk Verify Datasets",
-    description="Read-only batch verification reads published DataPulse observations only, does not fetch upstream sources, and does not assert semantic truth of publisher data.",
+    description=PRO_V2_SCOPE,
     icons=TOOL_ICONS,
     annotations=READ_ONLY_TOOL_ANNOTATIONS,
     meta=TOOL_META,
@@ -3311,7 +3320,7 @@ async def bulk_verify_datasets(
 
 @pro_mcp.tool(
     title="Export Evidence Report",
-    description="Read-only report reads published DataPulse observations only, does not fetch upstream sources, and does not assert semantic truth of publisher data. report_sha256 is report integrity, not a new signature.",
+    description=PRO_V2_SCOPE + " report_sha256 checks report integrity only.",
     icons=TOOL_ICONS,
     annotations=READ_ONLY_TOOL_ANNOTATIONS,
     meta=TOOL_META,
@@ -3322,7 +3331,7 @@ async def export_evidence_report(
 ) -> dict[str, Any]:
     payload = await _pro_verification_payload(dataset_ids)
     report = {
-        "schema": "datapulse/pro/evidence-report/v1",
+        "schema": "datapulse/pro/evidence-report/v2",
         "title": (title or "").strip() or "DataPulse evidence report",
         **{key: value for key, value in payload.items() if key not in {"schema", "results"}},
         "datasets": payload["results"],

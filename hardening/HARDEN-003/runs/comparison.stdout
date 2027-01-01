@@ -1,0 +1,18 @@
+acceptance-before {'.': 1305, 'F': 14} 14 failed, 1305 passed in 1099.44s (0:18:19)
+acceptance {'.': 1318, 'F': 1} 1 failed, 1318 passed in 961.41s (0:16:01)
+F -> . mcp/tests/test_server.py::test_pro_bulk_verify_datasets_returns_compact_records
+F -> . mcp/tests/test_server.py::test_pro_v2_accounts_for_unprobed_rows_without_claiming_receipt_checks
+F -> . mcp/tests/test_server.py::test_pro_export_evidence_report_is_deterministic_and_digest_bound
+. -> F scripts/tests/test_gen_okf_bundle.py::test_matches_golden_fixture
+F -> . scripts/tests/test_gen_per_dataset_receipt.py::test_receipts_reject_ambiguous_inputs_before_selection[duplicate-health]
+F -> . scripts/tests/test_gen_per_dataset_receipt.py::test_receipts_reject_ambiguous_inputs_before_selection[duplicate-manifest]
+F -> . scripts/tests/test_gen_per_dataset_receipt.py::test_receipts_reject_ambiguous_inputs_before_selection[oversized-health]
+F -> . scripts/tests/test_gen_per_dataset_receipt.py::test_receipts_reject_ambiguous_inputs_before_selection[oversized-manifest]
+F -> . scripts/tests/test_observation_pilot.py::test_content_encoding_must_be_unambiguous[encodings5-False-pilot]
+F -> . scripts/tests/test_observation_pilot.py::test_content_encoding_must_be_unambiguous[encodings5-False-external]
+F -> . scripts/tests/test_observation_pilot.py::test_content_encoding_must_be_unambiguous[encodings7-False-pilot]
+F -> . scripts/tests/test_observation_pilot.py::test_content_encoding_must_be_unambiguous[encodings7-False-external]
+F -> . scripts/tests/test_observation_pilot.py::test_content_encoding_must_be_unambiguous[encodings8-False-pilot]
+F -> . scripts/tests/test_observation_pilot.py::test_content_encoding_must_be_unambiguous[encodings8-False-external]
+F -> . scripts/tests/test_verify_per_dataset_receipt.py::test_receipt_round_trip_preserves_projection_and_rejects_ambiguous_raw_claims
+All 14 original failures cleared. Full acceptance still fails on the OKF fixture.

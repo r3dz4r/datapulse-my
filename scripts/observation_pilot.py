@@ -403,8 +403,9 @@ MAX_TRANSFER_BYTES = 25 * 1024 * 1024
 
 
 def _read_body(response: Any) -> bytes:
-    if response.headers.get("Content-Encoding", "identity").lower() != "identity":
-        raise TransportError("unsupported content encoding")
+    encodings = response.headers.get_all("Content-Encoding", [])
+    if encodings and (len(encodings) != 1 or encodings[0].lower() != "identity"):
+        raise TransportError("ambiguous or unsupported content encoding")
     lengths = response.headers.get_all("Content-Length", [])
     if lengths and (len(lengths) != 1 or not re.fullmatch(r"[0-9]{1,19}", lengths[0])
                     or response.headers.get("Transfer-Encoding")):

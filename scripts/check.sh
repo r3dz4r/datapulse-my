@@ -1915,7 +1915,8 @@ build_health_snapshot() {
       | (($entry.freshness_policy // {}) | .reference_table // false) as $policy_reference_table
       | (($entry.freshness_policy // {}) | .family // null) as $policy_family
       | (($entry.data_type // "") == "reference" or ($entry.data_type // "") == "policy-reference") as $no_clock_reference
-      | ($probe.last_modified // null) as $last_modified
+      # Missing members already yield null. The // operator would also hide a malformed false.
+      | $probe.last_modified as $last_modified
       | (if ($probe | has("content_freshness_date")) then
            $probe.content_freshness_date
          elif ($probe.access_method // "" | ascii_downcase) == "camofox" then
