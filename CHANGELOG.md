@@ -14,6 +14,13 @@ consumers kept resolving a superseded entry. Publishing above `3.4.6` is the onl
 registry provides. All earlier releases remain tagged and published; only the numbering continues
 from this point.
 
+## [3.77.2](https://github.com/r3dz4r/datapulse-my/compare/v3.77.1...v3.77.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* **hardening:** remediate HARDEN-001 cross-impact audit defects with the release-candidate evidence package ([#6334](https://github.com/r3dz4r/datapulse-my/issues/6334)) ([ede90cf](https://github.com/r3dz4r/datapulse-my/commit/ede90cf19f79c461e6e937132b5cb25d24cf305a))
+
 ## [3.77.1](https://github.com/r3dz4r/datapulse-my/compare/v3.77.0...v3.77.1) (2027-01-01)
 
 
