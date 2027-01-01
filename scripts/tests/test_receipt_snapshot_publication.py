@@ -34,7 +34,7 @@ def write_snapshot_receipt(root: Path, payload_overrides: dict | None = None) ->
         'public_key_base64': base64.b64encode(private.public_key().public_bytes(
             Encoding.Raw, PublicFormat.Raw)).decode(),
         'status': 'active', 'not_before': '2026-01-01T00:00:00Z',
-        'not_after': '2027-01-01T00:00:00Z',
+        'not_after': '2099-01-01T00:00:00Z',
     })
     dump(registry_path, registry)
     day = health['checked_at'][:10]

@@ -76,7 +76,7 @@ def sign_receipt(root: Path, signed_at: datetime) -> Path:
         registry["keys"].append({
             "key_id": RECEIPT_KEY_ID, "purpose": "observation-receipt-signing",
             "public_key_base64": public, "status": "active",
-            "not_before": "2026-01-01T00:00:00Z", "not_after": "2027-01-01T00:00:00Z",
+            "not_before": "2026-01-01T00:00:00Z", "not_after": "2099-01-01T00:00:00Z",
         })
         dump(registry_path, registry)
     summary = observation_receipt.sign_observation(

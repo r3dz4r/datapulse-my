@@ -50,7 +50,7 @@ def make_material(
     signed: str = NOW,
     marker: str = "signed",
     not_before: str = "2026-01-01T00:00:00Z",
-    not_after: str = "2027-01-01T00:00:00Z",
+    not_after: str = "2099-01-01T00:00:00Z",
 ) -> dict[str, Any]:
     private, key_id = shi.disposable_key()
     registry = shi.registry_fixture(private, key_id=key_id, not_before=not_before, not_after=not_after)
@@ -517,7 +517,7 @@ def test_signer_key_document_roundtrip_and_rejections() -> None:
 
 def test_registry_validation_rejects_bad_shapes() -> None:
     private, key_id = shi.disposable_key()
-    base = shi.registry_fixture(private, key_id=key_id, not_before="2026-01-01T00:00:00Z", not_after="2027-01-01T00:00:00Z")
+    base = shi.registry_fixture(private, key_id=key_id, not_before="2026-01-01T00:00:00Z", not_after="2099-01-01T00:00:00Z")
     cases: dict[str, dict[str, Any]] = {}
     cases["schema"] = {**base, "schema": "datapulse/v1/probe-key-registry"}
     cases["version"] = {**base, "version": 2.0}
@@ -573,7 +573,7 @@ def test_invalid_signer_output_never_reaches_the_pointer(server: shi.MockKVRestS
 
 def test_pages_artifact_is_reproducible_and_clearly_not_signature_authority(tmp_path: Path) -> None:
     private, key_id = shi.disposable_key()
-    registry_bytes = shp.canonical(shi.registry_fixture(private, key_id=key_id, not_before="2026-01-01T00:00:00Z", not_after="2027-01-01T00:00:00Z"))
+    registry_bytes = shp.canonical(shi.registry_fixture(private, key_id=key_id, not_before="2026-01-01T00:00:00Z", not_after="2099-01-01T00:00:00Z"))
     first = shi.build_pages_artifact(registry_bytes, root=ROOT, out_dir=tmp_path / "first", source_commit=COMMIT)
     second = shi.build_pages_artifact(registry_bytes, root=ROOT, out_dir=tmp_path / "second", source_commit=COMMIT)
     assert (tmp_path / "first/manifest.json").read_bytes() == (tmp_path / "second/manifest.json").read_bytes()
@@ -595,7 +595,7 @@ def test_pages_artifact_rejects_invalid_registry_before_writing(tmp_path: Path) 
 
 def test_pages_artifact_requires_explicit_source_commit(tmp_path: Path) -> None:
     private, key_id = shi.disposable_key()
-    registry_bytes = shp.canonical(shi.registry_fixture(private, key_id=key_id, not_before="2026-01-01T00:00:00Z", not_after="2027-01-01T00:00:00Z"))
+    registry_bytes = shp.canonical(shi.registry_fixture(private, key_id=key_id, not_before="2026-01-01T00:00:00Z", not_after="2099-01-01T00:00:00Z"))
     with pytest.raises(shi.IntegrationError, match="invalid_source_commit"):
         shi.build_pages_artifact(registry_bytes, root=ROOT, out_dir=tmp_path / "commit", source_commit="not-a-commit")
 

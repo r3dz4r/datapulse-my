@@ -93,7 +93,7 @@ def _prepare(tmp_path: Path, *, checked_at: str) -> dict[str, Any]:
                     "public_key_base64": public_b64,
                     "created_at": "2026-01-01T00:00:00Z",
                     "not_before": "2026-01-01T00:00:00Z",
-                    "not_after": "2027-01-01T00:00:00Z",
+                    "not_after": "2099-01-01T00:00:00Z",
                     "status": "active",
                     "supersedes": None,
                     "compromised_at": None,
