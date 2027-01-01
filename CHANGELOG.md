@@ -14,6 +14,13 @@ consumers kept resolving a superseded entry. Publishing above `3.4.6` is the onl
 registry provides. All earlier releases remain tagged and published; only the numbering continues
 from this point.
 
+## [3.77.1](https://github.com/r3dz4r/datapulse-my/compare/v3.77.0...v3.77.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **tests:** extend attestation fixture key window past 2027 ([#6343](https://github.com/r3dz4r/datapulse-my/issues/6343)) ([afe4f82](https://github.com/r3dz4r/datapulse-my/commit/afe4f8204ed630adba378cbec8df21494b7a57f5))
+
 ## [3.77.0](https://github.com/r3dz4r/datapulse-my/compare/v3.76.0...v3.77.0) (2026-12-30)
 
 
