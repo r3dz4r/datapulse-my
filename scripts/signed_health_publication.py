@@ -316,7 +316,7 @@ def fixture() -> tuple[bytes, dict[str, Any], Ed25519PrivateKey, str]:
     private = Ed25519PrivateKey.generate()
     public = private.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
     key_id = "ed25519-" + digest(public)[:16]
-    registry = {"schema": "datapulse/v2/probe-key-registry", "version": 2, "current_key_id": key_id, "keys": [{"key_id": key_id, "algorithm": "Ed25519", "purpose": ATTESTATION_KEY_PURPOSE, "status": "active", "public_key_base64": b64(public), "not_before": "2026-01-01T00:00:00Z", "not_after": "2027-01-01T00:00:00Z", "compromised_at": None}]}
+    registry = {"schema": "datapulse/v2/probe-key-registry", "version": 2, "current_key_id": key_id, "keys": [{"key_id": key_id, "algorithm": "Ed25519", "purpose": ATTESTATION_KEY_PURPOSE, "status": "active", "public_key_base64": b64(public), "not_before": "2026-01-01T00:00:00Z", "not_after": "2099-01-01T00:00:00Z", "compromised_at": None}]}
     raw = canonical({"schema": "datapulse/v0.4/dataset-health", "checked_at": "2026-10-01T00:00:00Z", "_trust_summary": {"pipeline_heartbeat_at": "2026-10-01T00:00:01Z"}, "datasets": [{"dataset_id": "fixture", "status": "fresh", "extra": ["preserved", 123]}]}) + b"\n"
     return raw, registry, private, key_id
 
