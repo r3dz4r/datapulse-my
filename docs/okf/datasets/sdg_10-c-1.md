@@ -12,7 +12,7 @@ verified:
 status: "stable"
 datapulse:licence: "Open Government Licence (Malaysia)"
 datapulse:attribution: "Data source: Department of Statistics Malaysia"
-datapulse:real_status: "aging"
+datapulse:real_status: "stale"
 datapulse:health_report: "/data/sdg_10-c-1.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: 7
@@ -22,7 +22,7 @@ datapulse:stale_after_basis: "cadence"
 
 # Summary
 
-SDG 10-C-1: Remittance Costs as a % of the Amount Remitted is published by Department of Statistics Malaysia and tracked by DataPulse. The latest published probe classifies it as `aging`.
+SDG 10-C-1: Remittance Costs as a % of the Amount Remitted is published by Department of Statistics Malaysia and tracked by DataPulse. The latest published probe classifies it as `stale`.
 
 # Schema
 

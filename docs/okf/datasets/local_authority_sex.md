@@ -12,7 +12,7 @@ verified:
 status: "stable"
 datapulse:licence: "Creative Commons Attribution 4.0"
 datapulse:attribution: "Ministry of Housing & Local Government"
-datapulse:real_status: "aging"
+datapulse:real_status: "stale"
 datapulse:health_report: "/data/local_authority_sex.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: null
@@ -22,7 +22,7 @@ datapulse:stale_after_basis: "cadence"
 
 # Summary
 
-data.gov.my Female Representation in Local Authorities is published by Ministry of Housing and Local Government and tracked by DataPulse. The latest published probe classifies it as `aging`.
+data.gov.my Female Representation in Local Authorities is published by Ministry of Housing and Local Government and tracked by DataPulse. The latest published probe classifies it as `stale`.
 
 # Schema
 

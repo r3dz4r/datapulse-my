@@ -10,12 +10,12 @@ executor: {"resource": "scripts/gen_per_dataset_receipt.py","receipt": ["dataset
 attester: {"resource": "scripts/verify_per_dataset_receipt.py"}
 sources:
   - {"id": "receipt-generator","resource": "scripts/gen_per_dataset_receipt.py","title": "Per-dataset receipt generator","digest": "sha256:34c960a70db59ccc6b20a6b5444fe57519b8fdd6c250bcc770fa3bf6c34b17da"}
-  - {"id": "receipt-verifier","resource": "scripts/verify_per_dataset_receipt.py","title": "Per-dataset receipt verifier (attester)","digest": "sha256:c63435dc0b85117b206c740ecdf63da034fea97e312bbe1d46d30cd59b206d38"}
+  - {"id": "receipt-verifier","resource": "scripts/verify_per_dataset_receipt.py","title": "Per-dataset receipt verifier (attester)","digest": "sha256:ce85c5683fc050f02c87cbf8828f7431a746489df84c10a6246b3a9b314f451d"}
   - {"id": "bundle-signer","resource": "scripts/gen_sigstore_bundle.py","title": "Sigstore bundle statement helpers","digest": "sha256:e806cf9b46662cf34a927424825936ee319da7045c1aff7cf67ddee59d3bf50c"}
-generated: {"by": "process:datapulse-pipeline","at": "2026-12-31T09:16:21Z"}
+generated: {"by": "process:datapulse-pipeline","at": "2027-01-01T09:31:23Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-12-31T09:16:21Z"}
-stale_after: "2027-03-31T09:16:21Z"
+  - {"by": "process:datapulse-health-timer","at": "2027-01-01T09:31:23Z"}
+stale_after: "2027-04-01T09:31:23Z"
 ---
 
 # Computation

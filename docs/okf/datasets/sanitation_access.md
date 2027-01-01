@@ -12,7 +12,7 @@ verified:
 status: "stable"
 datapulse:licence: "Open Government Licence (Malaysia)"
 datapulse:attribution: "Source: Ministry of Health Malaysia (Kementerian Kesihatan Malaysia)"
-datapulse:real_status: "aging"
+datapulse:real_status: "stale"
 datapulse:health_report: "/data/sanitation_access.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: 308
@@ -22,7 +22,7 @@ datapulse:stale_after_basis: "cadence"
 
 # Summary
 
-Access to Sanitary Latrines by State is published by Ministry of Health Malaysia and tracked by DataPulse. The latest published probe classifies it as `aging`.
+Access to Sanitary Latrines by State is published by Ministry of Health Malaysia and tracked by DataPulse. The latest published probe classifies it as `stale`.
 
 # Schema
 

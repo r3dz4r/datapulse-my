@@ -12,7 +12,7 @@ verified:
 status: "stable"
 datapulse:licence: "Open Government Licence (Malaysia)"
 datapulse:attribution: "Tenaga Nasional Berhad, Sabah Electricity Sdn. Bhd., Sarawak Energy Berhad, Energy Commission of Malaysia"
-datapulse:real_status: "aging"
+datapulse:real_status: "stale"
 datapulse:health_report: "/data/electricity_access.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: 44
@@ -22,7 +22,7 @@ datapulse:stale_after_basis: "cadence"
 
 # Summary
 
-Households with Access to Electricity is published by Energy Commission and Malaysian electricity utilities and tracked by DataPulse. The latest published probe classifies it as `aging`.
+Households with Access to Electricity is published by Energy Commission and Malaysian electricity utilities and tracked by DataPulse. The latest published probe classifies it as `stale`.
 
 # Schema
 

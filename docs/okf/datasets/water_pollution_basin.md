@@ -12,7 +12,7 @@ verified:
 status: "stable"
 datapulse:licence: "Open Government Licence (Malaysia)"
 datapulse:attribution: "Department of Environment"
-datapulse:real_status: "aging"
+datapulse:real_status: "stale"
 datapulse:health_report: "/data/water_pollution_basin.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: 198
@@ -22,7 +22,7 @@ datapulse:stale_after_basis: "cadence"
 
 # Summary
 
-River Basin Pollution Monitoring is published by Department of Environment Malaysia and tracked by DataPulse. The latest published probe classifies it as `aging`.
+River Basin Pollution Monitoring is published by Department of Environment Malaysia and tracked by DataPulse. The latest published probe classifies it as `stale`.
 
 # Schema
 
