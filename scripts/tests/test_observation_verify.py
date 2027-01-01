@@ -247,6 +247,9 @@ def test_existing_quiet_and_failure_paths_keep_their_exit_codes(
     captured = capsys.readouterr()
     assert broken == 1
     assert "receipt_id_mismatch" in captured.err
+    assert "signature: NOT verified" in captured.out
+    assert "receipt_identity: NOT verified" in captured.out
+    assert "signature: verified" not in captured.out
 
 
 def test_age_never_opens_a_network_socket(

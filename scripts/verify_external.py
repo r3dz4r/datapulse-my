@@ -11,10 +11,12 @@ import argparse
 import base64
 import hashlib
 import json
+import math
+import re
 import sys
+from http.client import HTTPException
 from pathlib import PurePosixPath
 from typing import Any
-from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 
@@ -22,6 +24,7 @@ PUBLIC_BASE = "https://www.data-pulse.my"
 RAW_BASE = "https://raw.githubusercontent.com/r3dz4r/datapulse-my/main"
 REKOR_BASE = "https://rekor.sigstore.dev/api/v1/log/entries"
 TIMEOUT_SECONDS = 20
+MAX_TRANSFER_BYTES = 64 * 1024 * 1024
 
 
 class VerificationError(ValueError):
@@ -36,15 +39,58 @@ def canonical_json(value: object) -> bytes:
 def fetch(url: str) -> bytes:
     """GET one fixed public artifact without following a caller-supplied URL."""
     request = Request(url, headers={"User-Agent": "datapulse-external-verifier/1"})
-    with urlopen(request, timeout=TIMEOUT_SECONDS) as response:
-        return response.read()
+    try:
+        with urlopen(request, timeout=TIMEOUT_SECONDS) as response:
+            if response.status != 200:
+                raise VerificationError(f"unexpected HTTP {response.status}")
+            if response.headers.get("Content-Encoding", "identity").lower() != "identity":
+                raise VerificationError("unsupported content encoding")
+            lengths = response.headers.get_all("Content-Length", [])
+            if lengths and (len(lengths) != 1 or not re.fullmatch(r"[0-9]{1,19}", lengths[0])
+                            or response.headers.get("Transfer-Encoding")):
+                raise VerificationError("ambiguous Content-Length")
+            if lengths and int(lengths[0]) > MAX_TRANSFER_BYTES:
+                raise VerificationError("response exceeds byte limit")
+            raw = response.read(MAX_TRANSFER_BYTES + 1)
+            if len(raw) > MAX_TRANSFER_BYTES:
+                raise VerificationError("response exceeds byte limit")
+            if lengths and len(raw) != int(lengths[0]):
+                raise VerificationError("incomplete transfer: Content-Length mismatch")
+            if not raw:
+                raise VerificationError("empty response body")
+            return raw
+    except (HTTPException, OSError) as error:
+        raise VerificationError(f"transfer failed: {type(error).__name__}: {error}") from error
+
+
+# Keep this verifier downloadable as a single stdlib-only file.
+def _unique(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result or len(key.encode()) > 4096:
+            raise VerificationError("duplicate or oversized JSON member")
+        result[key] = value
+    return result
+
+
+def _validate_tree(value: Any, depth: int = 0) -> None:
+    if isinstance(value, (list, dict)):
+        if depth >= 64:
+            raise VerificationError("JSON nesting exceeds limit")
+        for child in value.values() if isinstance(value, dict) else value:
+            _validate_tree(child, depth + 1)
+    elif isinstance(value, float) and not math.isfinite(value):
+        raise VerificationError("non-finite JSON number")
+    elif isinstance(value, str):
+        value.encode("utf-8")
 
 
 def fetch_json(url: str, label: str) -> tuple[bytes, dict[str, Any]]:
     try:
         raw = fetch(url)
-        value = json.loads(raw.decode("utf-8"))
-    except (HTTPError, URLError, OSError, UnicodeError, json.JSONDecodeError) as error:
+        value = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique)
+        _validate_tree(value)
+    except (OSError, ValueError, RecursionError) as error:
         raise VerificationError(f"{label}: could not fetch valid JSON ({error})") from error
     if not isinstance(value, dict):
         raise VerificationError(f"{label}: expected a JSON object")
@@ -250,7 +296,7 @@ def verify_rekor(bundle: dict[str, Any]) -> str:
     try:
         _, returned = fetch_json(f"{REKOR_BASE}/{uuid}", "Rekor public log")
     except VerificationError as error:
-        print(f"LAYER 3 PASS (importable evidence present; Rekor not independently refetched: {error})")
+        print(f"LAYER 3 UNVERIFIED (importable evidence present; Rekor not independently refetched: {error})")
         return "present"
     remote = returned.get(uuid)
     if not isinstance(remote, dict):
@@ -310,7 +356,10 @@ def verify_live(base_url: str) -> None:
     if (hashlib.sha256(canonical_json(selected_head.get("dataset_links", []))).hexdigest() != payload.get("dataset_links_sha256")
             or hashlib.sha256(bytes.fromhex(payload["previous_chain_head"]) + canonical_json(payload)).hexdigest() != selected_hash):
         raise VerificationError("selected head or membership digest is invalid")
-    Ed25519PublicKey.from_public_bytes(base64.b64decode(key["public_key_base64"], validate=True)).verify(base64.b64decode(selected_head["signature_base64"], validate=True), canonical_json(payload))
+    public = require_base64(key.get("public_key_base64"), "registry public key")
+    signature = require_base64(selected_head.get("signature_base64"), "head signature")
+    if not verify_ed25519(public, canonical_json(payload), signature):
+        raise VerificationError("selected head signature is invalid")
     if {"dataset_id": dataset_id, "chain_link": envelope["chain_link"]} not in selected_head["dataset_links"]:
         raise VerificationError("dataset is not a member of the selected head")
     if raw_latest != raw_dated:
@@ -363,7 +412,7 @@ def main() -> int:
             self_test()
         else:
             verify_live(args.base_url)
-    except VerificationError as error:
+    except (VerificationError, KeyError, TypeError, ValueError, AttributeError, IndexError) as error:
         print(f"FAIL: {error}", file=sys.stderr)
         return 1
     return 0

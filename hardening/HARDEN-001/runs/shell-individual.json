@@ -1,0 +1,90 @@
+[
+  {
+    "script": "scripts/tests/test_browser_shape_basis.sh",
+    "start": "2026-12-31T18:02:43.773838+00:00",
+    "end": "2026-12-31T18:02:45.658851+00:00",
+    "exit": 0,
+    "stdout": "",
+    "stderr": "Browser check failed for browser-fixture; retrying once\n"
+  },
+  {
+    "script": "scripts/tests/test_check_adapters.sh",
+    "start": "2026-12-31T18:02:45.659638+00:00",
+    "end": "2026-12-31T18:02:48.211109+00:00",
+    "exit": 0,
+    "stdout": "Probe adapter tests passed.\n",
+    "stderr": ""
+  },
+  {
+    "script": "scripts/tests/test_check_comparison.sh",
+    "start": "2026-12-31T18:02:48.211992+00:00",
+    "end": "2026-12-31T18:03:18.526391+00:00",
+    "exit": 0,
+    "stdout": "check.sh comparison mode passed\n",
+    "stderr": ""
+  },
+  {
+    "script": "scripts/tests/test_check_parquet_shape.sh",
+    "start": "2026-12-31T18:03:18.529817+00:00",
+    "end": "2026-12-31T18:03:23.652477+00:00",
+    "exit": 0,
+    "stdout": "test_check_parquet_shape: ok (body 2828660 bytes; estimate 23573; exact 1912731)\n",
+    "stderr": ""
+  },
+  {
+    "script": "scripts/tests/test_derive_on_merge.sh",
+    "start": "2026-12-31T18:03:23.653352+00:00",
+    "end": "2026-12-31T18:04:49.243215+00:00",
+    "exit": 0,
+    "stdout": "PASS: ci.yml runs derive-on-merge on full verification, before the gates that judge README\nPASS: health-cycle change carrying the paths it derived passes\nPASS: control: carrying the derived surfaces conflicts with the intervening health cycle\nPASS: source-only dataset change merges cleanly after a health cycle and passes\nPASS: merge-side derivation derives the new dataset, is byte-identical across two runs, and writes only the working tree\nPASS: hand-edited README.md is rejected (rejected at derive-on-merge)\nPASS: hand-edited catalog-graph.json is rejected (rejected at derive-on-merge)\nPASS: hand-edited public summary is rejected apart from its clock (rejected at derive-on-merge)\nPASS: manifest entry without its per-dataset report is rejected (rejected at Verify repository contract)\nPASS: derive-on-merge: source-only change lands, wrong changes fail, derivation is idempotent\n",
+    "stderr": ""
+  },
+  {
+    "script": "scripts/tests/test_npra_registration_formats.sh",
+    "start": "2026-12-31T18:04:49.261472+00:00",
+    "end": "2026-12-31T18:04:50.076645+00:00",
+    "exit": 0,
+    "stdout": "NPRA probe tests passed.\n",
+    "stderr": ""
+  },
+  {
+    "script": "scripts/tests/test_parquet_shape.sh",
+    "start": "2026-12-31T18:04:50.077599+00:00",
+    "end": "2026-12-31T18:04:55.060441+00:00",
+    "exit": 0,
+    "stdout": "test_parquet_shape: ok\n",
+    "stderr": ""
+  },
+  {
+    "script": "scripts/tests/test_pipeline_checkout_restore.sh",
+    "start": "2026-12-31T18:04:55.060983+00:00",
+    "end": "2026-12-31T18:04:56.832051+00:00",
+    "exit": 0,
+    "stdout": "PASS: post-publish success restores checkout and preserves exit status\nPASS: post-publish die restores checkout and preserves exit status\nPASS: post-publish TERM restores checkout and preserves exit status\nPASS: post-publish ancestor skips detach and restore\n",
+    "stderr": ""
+  },
+  {
+    "script": "scripts/tests/test_pipeline_spool_stuck_quarantine.sh",
+    "start": "2026-12-31T18:04:56.832612+00:00",
+    "end": "2026-12-31T18:05:28.501556+00:00",
+    "exit": 0,
+    "stdout": "PASS: spool stuck quarantine\n",
+    "stderr": ""
+  },
+  {
+    "script": "scripts/tests/test_refresh_chain_head.sh",
+    "start": "2026-12-31T18:05:28.503512+00:00",
+    "end": "2026-12-31T18:05:30.083376+00:00",
+    "exit": 0,
+    "stdout": "refresh_chain_head.sh tests passed.\n",
+    "stderr": ""
+  },
+  {
+    "script": "scripts/tests/test_suite_from_linked_worktree.sh",
+    "start": "2026-12-31T18:05:30.084331+00:00",
+    "end": "2026-12-31T18:05:42.447177+00:00",
+    "exit": 0,
+    "stdout": "interpreter: /home/redza/datapulse-dev/.venv/bin/python3\nlinked-worktree import resolves to the tree under test: PASS\nwithout the pin the foreign tree is imported: PASS\nrepository suite resolves from the tree under test: PASS\n",
+    "stderr": ""
+  }
+]

@@ -5,11 +5,15 @@ from __future__ import annotations
 
 import argparse
 from datetime import datetime, timedelta, timezone
-import json
 import logging
 from pathlib import Path
 from typing import Any
 
+
+if __package__:
+    from scripts.health_policy import parse_instant, read_json, strict_json
+else:
+    from health_policy import parse_instant, read_json, strict_json
 
 LOGGER = logging.getLogger(__name__)
 ROOT = Path(__file__).resolve().parents[1]
@@ -34,7 +38,10 @@ def _parse_iso8601(value: Any, field: str) -> None:
     if not isinstance(value, str):
         raise ValueError(f"{field} must be an ISO8601 string")
     try:
-        datetime.fromisoformat(value.replace("Z", "+00:00"))
+        if field in ("recorded_at", "served_verification.last_verified") and len(value) == 10:
+            datetime.strptime(value, "%Y-%m-%d")
+        else:
+            parse_instant(value)
     except ValueError as exc:
         raise ValueError(f"{field} is not ISO8601: {value!r}") from exc
 
@@ -44,8 +51,8 @@ def load_records(corpus_dir: Path) -> list[dict[str, Any]]:
     records: list[dict[str, Any]] = []
     for path in sorted(corpus_dir.rglob("*.json")):
         try:
-            record = json.loads(path.read_text(encoding="utf-8"))
-        except json.JSONDecodeError as exc:
+            record = read_json(path)
+        except ValueError as exc:
             raise ValueError(f"{path}: invalid JSON") from exc
         if not isinstance(record, dict):
             raise ValueError(f"{path}: record must be a JSON object")
@@ -56,13 +63,18 @@ def load_records(corpus_dir: Path) -> list[dict[str, Any]]:
 
 def load_history(history_path: Path) -> list[dict[str, Any]]:
     """Load local JSONL history without contacting an upstream service."""
+    with history_path.open("rb") as stream:
+        return _history_rows(stream, history_path)
+
+
+def _history_rows(stream: Any, history_path: Path) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
-    for line_number, line in enumerate(history_path.read_text(encoding="utf-8").splitlines(), 1):
-        if not line:
+    for line_number, line in enumerate(stream, 1):
+        if not line.strip():
             continue
         try:
-            row = json.loads(line)
-        except json.JSONDecodeError as exc:
+            row = strict_json(line)
+        except ValueError as exc:
             raise ValueError(f"{history_path}:{line_number}: invalid JSONL") from exc
         if not isinstance(row, dict):
             raise ValueError(f"{history_path}:{line_number}: row must be an object")
@@ -87,7 +99,7 @@ def _signal_matches(failure_type: str, dataset_id: str, history: list[dict[str, 
         return any(row.get("probe_outcome") == "success" and row.get("record_count") == 0 for row in rows)
     if failure_type == "realtime_zero_vehicles_outside_off_peak":
         return any(_is_successful_zero_vehicle_outside_off_peak(row) for row in rows)
-    return True
+    return False
 
 
 def _is_successful_zero_vehicle_outside_off_peak(row: dict[str, Any]) -> bool:
@@ -96,7 +108,7 @@ def _is_successful_zero_vehicle_outside_off_peak(row: dict[str, Any]) -> bool:
     if not isinstance(observed_at, str):
         return False
     try:
-        observed_myt = datetime.fromisoformat(observed_at.replace("Z", "+00:00")).astimezone(MYT)
+        observed_myt = parse_instant(observed_at).astimezone(MYT)
     except ValueError:
         return False
     return row.get("probe_outcome") == "success" and row.get("record_count") == 0 and not 1 <= observed_myt.hour < 5
@@ -119,12 +131,14 @@ def verify_records(records: list[dict[str, Any]], history: list[dict[str, Any]])
     seen: set[str] = set()
     history_start = min(
         (
-            datetime.fromisoformat(row["observed_at"].replace("Z", "+00:00"))
+            parse_instant(row["observed_at"])
             for row in history
             if isinstance(row.get("observed_at"), str)
         ),
         default=None,
     )
+    if history_start is None:
+        errors.append("no dated history rows")
     for record in records:
         path = record.get("_path", "<record>")
         missing = REQUIRED_FIELDS - record.keys()
@@ -135,11 +149,13 @@ def verify_records(records: list[dict[str, Any]], history: list[dict[str, Any]])
         if not isinstance(failure_id, str):
             errors.append(f"{path}: failure_id must be a string")
             continue
+        if failure_id in seen:
+            errors.append(f"{path}: duplicate failure_id {failure_id!r}")
         seen.add(failure_id)
         if record["schema"] != "datapulse/v1/failure-record": errors.append(f"{path}: invalid schema")
-        if record["family"] not in FAMILIES: errors.append(f"{path}: invalid family")
-        if record["failure_type"] not in FAILURE_TYPES: errors.append(f"{path}: invalid failure_type")
-        if record["severity"] not in {"low", "medium", "high"}: errors.append(f"{path}: invalid severity")
+        if not isinstance(record["family"], str) or record["family"] not in FAMILIES: errors.append(f"{path}: invalid family")
+        if not isinstance(record["failure_type"], str) or record["failure_type"] not in FAILURE_TYPES: errors.append(f"{path}: invalid failure_type")
+        if not isinstance(record["severity"], str) or record["severity"] not in {"low", "medium", "high"}: errors.append(f"{path}: invalid severity")
         expected = EXPECTED.get(failure_id)
         if expected is None:
             errors.append(f"{path}: unrecognized failure_id {failure_id!r}")
@@ -151,13 +167,34 @@ def verify_records(records: list[dict[str, Any]], history: list[dict[str, Any]])
             try:
                 _parse_iso8601(record[field], field)
                 if field == "first_observed_at":
-                    first_observed_at = datetime.fromisoformat(record[field].replace("Z", "+00:00"))
+                    first_observed_at = parse_instant(record[field])
                 if field == "most_recent_observed_at":
-                    most_recent_observed_at = datetime.fromisoformat(record[field].replace("Z", "+00:00"))
+                    most_recent_observed_at = parse_instant(record[field])
             except ValueError as exc: errors.append(f"{path}: {exc}")
-        if not isinstance(record["affected_datasets"], list): errors.append(f"{path}: affected_datasets must be a list")
+        if first_observed_at and most_recent_observed_at and first_observed_at > most_recent_observed_at:
+            errors.append(f"{path}: reversed observation interval")
+        # These three records describe an estate-wide statistic, a cycle
+        # invariant, or an explicitly empty BNM sentinel.
+        aggregate = failure_id in {
+            "cross-family-http-200-stale-content-broad",
+            "cross-family-duplicate-observation-key-distinct-cycle",
+            "bnm-open-api-row-date-missing-200",
+        }
+        affected = record["affected_datasets"]
+        if (not isinstance(affected, list) or bool(affected) == aggregate
+                or not all(isinstance(item, str) and item.strip() for item in affected)
+                or len(set(affected)) != len(affected)):
+            errors.append(f"{path}: invalid or duplicate affected_datasets")
+        regression = record["regression_test"]
+        if not isinstance(regression, dict) or not all(
+            isinstance(regression.get(k), str) and regression[k].strip() for k in ("path", "description")
+        ):
+            errors.append(f"{path}: missing regression_test path or description")
         evidence = record["evidence"]
         if not isinstance(evidence, dict) or not isinstance(evidence.get("example_history_lines"), list): errors.append(f"{path}: evidence.example_history_lines must be a list")
+        elif (not evidence["example_history_lines"] and record["failure_type"] != "row_date_missing_200"
+              or not all(isinstance(item, dict) and item.get("dataset_id") for item in evidence["example_history_lines"])):
+            errors.append(f"{path}: missing example evidence")
         served = record["served_verification"]
         if not isinstance(served, dict): errors.append(f"{path}: served_verification must be an object")
         else:
@@ -190,7 +227,7 @@ def verify_records(records: list[dict[str, Any]], history: list[dict[str, Any]])
             latest = [row for row in history if row.get("observed_at") == latest_at]
             actual = 100 * sum(row.get("status") == "stale" and row.get("http_status") == 200 for row in latest) / len(latest) if latest else 0
             baseline = signals.get("stale_http_200_pct") if isinstance(signals, dict) else None
-            if not isinstance(baseline, (int, float)) or abs(actual - baseline) > 5:
+            if type(baseline) not in (int, float) or not 0 <= baseline <= 100 or abs(actual - baseline) > 5:
                 errors.append(f"{path}: stale HTTP-200 percentage {actual:.1f} contradicts baseline {baseline!r}")
         if record["family"] == "cross-family" and record["failure_type"] == "duplicate_observation_key_distinct_cycle" and not _has_duplicate_observation_key_distinct_cycles(history):
             errors.append(f"{path}: duplicate observation key has no distinct live-history cycles")

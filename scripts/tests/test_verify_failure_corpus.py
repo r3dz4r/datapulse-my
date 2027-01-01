@@ -227,3 +227,33 @@ def test_zero_vehicle_outside_off_peak_requires_successful_observation(
     synthetic_history[0]["record_count"] = 1
     errors = verify_records(load_records(corpus), synthetic_history)
     assert any("realtime_zero_vehicles_outside_off_peak" in error for error in errors)
+
+
+@pytest.mark.parametrize("mutation", [
+    "duplicate", "empty", "missing_expectation", "wrong_expectation", "empty_affected",
+    "duplicate_dataset", "empty_evidence", "invalid_time", "unavailable_history",
+])
+def test_hardening_negative_controls(mutation: str, history: list[dict[str, object]]) -> None:
+    records = load_records(CORPUS)
+    record = next(item for item in records if item["failure_id"] == "gtfs-api-discontinued-line-404")
+    if mutation == "duplicate":
+        records.append(dict(record))
+    elif mutation == "empty":
+        records.clear()
+    elif mutation == "missing_expectation":
+        del record["regression_test"]["path"]
+    elif mutation == "wrong_expectation":
+        record["failure_type"] = "http_200_stale_content"
+    elif mutation == "empty_affected":
+        record["affected_datasets"] = []
+    elif mutation == "duplicate_dataset":
+        record["affected_datasets"] *= 2
+    elif mutation == "empty_evidence":
+        record["evidence"]["example_history_lines"] = []
+    elif mutation == "invalid_time":
+        record["first_observed_at"] = "2026-12-30T21:45:00+00:99"
+    elif mutation == "unavailable_history":
+        history = []
+    else:
+        pytest.fail(mutation)
+    assert verify_records(records, history), mutation

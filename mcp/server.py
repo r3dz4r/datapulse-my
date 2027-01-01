@@ -53,6 +53,7 @@ from scripts.gen_per_dataset_receipt import (
     generate_statement as generate_per_dataset_statement,
     statement_bytes as receipt_statement_bytes,
 )
+from scripts.health_policy import MAX_JSON_BYTES, parse_instant, read_bounded, read_json, strict_json
 from scripts.verify_per_dataset_receipt import BundleError, _decode_payload
 
 
@@ -706,7 +707,7 @@ def _manifest_dataset_count(manifest_path: Path | None = None) -> int:
         manifest_path = Path(__file__).resolve().parents[1] / "datapulse.json"
 
     if manifest_path.is_file():
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest = read_json(manifest_path)
     else:
         response = httpx.get(
             f"{DATA_BASE}/datapulse.json",
@@ -714,12 +715,11 @@ def _manifest_dataset_count(manifest_path: Path | None = None) -> int:
             follow_redirects=True,
         )
         response.raise_for_status()
-        manifest = response.json()
+        manifest = strict_json(response.content)
 
-    datasets = manifest.get("datasets")
-    if not isinstance(datasets, list):
-        raise ValueError("datapulse.json must contain a datasets array")
-    return len(datasets)
+    if not isinstance(manifest, dict):
+        raise ValueError("datapulse.json must be a JSON object")
+    return len(_dataset_index(manifest, "id"))
 
 
 def current_dataset_count() -> int:
@@ -1053,7 +1053,7 @@ def _load_local_json(path: str) -> dict[str, Any] | None:
     if local is None:
         return None
     try:
-        return json.loads(local.read_text(encoding="utf-8"))
+        return _artifact_object(read_bounded(local))
     except OSError:
         # A colocated artefact we cannot read (for example an ACL-denied
         # health snapshot) must fall back to the bounded upstream fetch rather
@@ -1067,30 +1067,35 @@ def _load_local_bytes(path: str) -> bytes | None:
     if local is None:
         return None
     try:
-        return local.read_bytes()
+        return read_bounded(local)
     except OSError:
         logger.warning("mcp-artifact: local %s is unreadable; using upstream", path)
         return None
 
 
+def _artifact_object(raw: bytes) -> dict[str, Any]:
+    value = strict_json(raw)
+    if not isinstance(value, dict):
+        raise ValueError("published JSON artifact must be an object")
+    return value
+
+
 async def _fetch_remote_json(path: str) -> dict[str, Any]:
     """Fetch one JSON document from the published DataPulse site."""
-    async with httpx.AsyncClient(timeout=_upstream_timeout()) as client:
-        response = await client.get(
-            f"{DATA_BASE}/{path.lstrip('/')}", follow_redirects=True
-        )
-        response.raise_for_status()
-        return response.json()
+    return _artifact_object(await _fetch_remote_bytes(path))
 
 
 async def _fetch_remote_bytes(path: str) -> bytes:
-    """Fetch one published immutable artifact without caller-controlled URLs."""
+    """Bound the decoded bytes even when the upstream streams compressed data."""
     async with httpx.AsyncClient(timeout=_upstream_timeout()) as client:
-        response = await client.get(
-            f"{DATA_BASE}/{path.lstrip('/')}", follow_redirects=True
-        )
-        response.raise_for_status()
-        return response.content
+        async with client.stream("GET", f"{DATA_BASE}/{path.lstrip('/')}", follow_redirects=True) as response:
+            response.raise_for_status()
+            body = bytearray()
+            async for chunk in response.aiter_bytes():
+                if len(body) + len(chunk) > MAX_JSON_BYTES:
+                    raise ValueError("published artifact exceeds byte limit")
+                body.extend(chunk)
+            return bytes(body)
 
 
 async def _fetch_json(path: str) -> dict[str, Any]:
@@ -1115,11 +1120,15 @@ async def _fetch_bytes(path: str) -> bytes:
 
 
 async def _load_manifest() -> dict[str, Any]:
-    return await _fetch_json("datapulse.json")
+    manifest = await _fetch_json("datapulse.json")
+    _dataset_index(manifest, "id")
+    return manifest
 
 
 async def _load_health() -> dict[str, Any]:
-    return await _fetch_json("health/latest.json")
+    health = await _fetch_json("health/latest.json")
+    _health_by_id(health)
+    return health
 
 
 async def _load_trends() -> dict[str, Any]:
@@ -1198,8 +1207,21 @@ async def _load_catalogue() -> tuple[dict[str, Any], dict[str, Any]]:
     return manifest, health
 
 
+def _dataset_index(document: dict[str, Any], key: str) -> dict[str, dict[str, Any]]:
+    rows = document.get("datasets")
+    if not isinstance(rows, list):
+        raise ValueError("expected a datasets array")
+    index: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        identifier = row.get(key) if isinstance(row, dict) else None
+        if not isinstance(identifier, str) or not identifier or identifier in index:
+            raise ValueError(f"invalid or duplicate dataset {key}")
+        index[identifier] = row
+    return index
+
+
 def _health_by_id(health: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    return {item["dataset_id"]: item for item in health.get("datasets", [])}
+    return _dataset_index(health, "dataset_id")
 
 
 class _LiveVerificationBlocked(ValueError):
@@ -1230,7 +1252,7 @@ def _evidence_refusal(
     try:
         if not isinstance(checked_at, str):
             raise ValueError("missing timestamp")
-        datetime.fromisoformat(checked_at.replace("Z", "+00:00"))
+        parse_instant(checked_at)
     except ValueError:
         code = "snapshot_stale"
         message = "The published health snapshot has no usable checked_at."
@@ -1248,7 +1270,7 @@ def _evidence_refusal(
         if isinstance(value, str) and value
     ]
     if not reasons:
-        return None
+        reasons = [code]
     return {
         "outcome": "refusal", "code": code, "dataset_id": dataset_id,
         "reason_codes": reasons,
@@ -1630,8 +1652,11 @@ async def get_data_passport(
 def _snapshot_age_seconds(checked_at: str | None) -> int | None:
     if not checked_at:
         return None
-    checked = datetime.fromisoformat(checked_at.replace("Z", "+00:00"))
-    return max(0, int((datetime.now(timezone.utc) - checked).total_seconds()))
+    try:
+        age = datetime.now(timezone.utc) - parse_instant(checked_at)
+    except ValueError:
+        return None
+    return int(age.total_seconds()) if age.days >= 0 else None
 
 
 async def find_stale(
@@ -2363,14 +2388,10 @@ def _parse_observation_time(value: Any) -> datetime | None:
     """Parse a timezone-aware ISO-8601 observation timestamp, else ``None``."""
     if not isinstance(value, str) or not value:
         return None
-    text = value[:-1] + "+00:00" if value[-1] in "Zz" else value
     try:
-        parsed = datetime.fromisoformat(text)
+        return parse_instant(value)
     except ValueError:
         return None
-    if parsed.tzinfo is None or parsed.utcoffset() is None:
-        return None
-    return parsed
 
 
 def _signed_statement_identity_matches(
@@ -2543,7 +2564,7 @@ async def verify_dataset(
             )
             code = RECEIPT_VERIFIER_UNAVAILABLE
             message = "The receipt could not be checked within the per-tool time budget; verification fails closed."
-        except (httpx.HTTPError, OSError) as exc:
+        except (httpx.HTTPError, OSError, ValueError) as exc:
             if isinstance(exc, httpx.TimeoutException):
                 verifier_output = (
                     "receipt verification failed closed: unverified within the "
@@ -2567,14 +2588,14 @@ async def verify_dataset(
             try:
                 try:
                     published_statement = await _fetch_bytes(f"data/{dataset_id}.receipt.statement.json")
-                except (httpx.HTTPError, OSError, _ToolBudgetExceeded) as exc:
+                except (httpx.HTTPError, OSError, ValueError, _ToolBudgetExceeded) as exc:
                     raise BundleError("published statement could not be fetched") from exc
-                decoded_bundle = json.loads(bundle)
+                decoded_bundle = strict_json(bundle)
                 if not isinstance(decoded_bundle, dict):
                     raise BundleError("bundle must be a JSON object")
                 if _decode_payload(decoded_bundle) != published_statement:
                     raise BundleError("bundle DSSE payload differs from canonical per-dataset statement")
-                published = json.loads(published_statement)
+                published = strict_json(published_statement)
                 if not isinstance(published, dict) or not isinstance(published.get("predicate"), dict):
                     raise BundleError("published statement lacks a predicate")
                 published_evidence = published["predicate"].get("health")
@@ -2589,7 +2610,7 @@ async def verify_dataset(
                     canonical_evidence,
                     statement_bytes_match=statement_bytes_match,
                 )
-            except (json.JSONDecodeError, UnicodeDecodeError, BundleError) as exc:
+            except ValueError as exc:
                 verifier_output = f"receipt verification failed closed: {exc.__class__.__name__}"
                 message = (
                     "The published receipt bundle does not bind the canonical per-dataset statement "
@@ -2744,8 +2765,8 @@ async def get_freshness_summary() -> dict[str, Any]:
     def parse_utc(value: Any) -> datetime:
         if not isinstance(value, str):
             raise ValueError("timestamp must be a string")
-        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-        if parsed.utcoffset() != timezone.utc.utcoffset(parsed):
+        parsed = parse_instant(value)
+        if not value.endswith(("Z", "+00:00")):
             raise ValueError("timestamp must be UTC")
         return parsed
 
@@ -2756,7 +2777,8 @@ async def get_freshness_summary() -> dict[str, Any]:
             last_checked = parse_utc(record.get("last_checked") if isinstance(record, dict) else None)
         except (ValueError, OverflowError):
             continue
-        ages.append((reference - last_checked).total_seconds() / 3600)
+        if last_checked <= reference:
+            ages.append((reference - last_checked).total_seconds() / 3600)
     if not ages:
         raise ValueError("health snapshot has no parseable last_checked timestamps")
     ages.sort()
@@ -2985,7 +3007,7 @@ def _safe_attestation_ref(reference: str, index: dict[str, Any]) -> str:
 
 
 def _iso_datetime(value: str) -> datetime:
-    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+    return parse_instant(value)
 
 
 def _daily_head_valid(head: dict[str, Any], registry: dict[str, Any]) -> bool:
@@ -3004,11 +3026,11 @@ async def _verify_git_anchor(anchor: dict[str, Any], expected_head: str) -> bool
     tag, declared_commit = anchor.get("tag"), anchor.get("commit")
     if not isinstance(tag, str) or not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", tag): return False
     async with httpx.AsyncClient(timeout=_upstream_timeout(), follow_redirects=True) as client:
-        response = await client.get(f"https://api.github.com/repos/r3dz4r/datapulse-my/git/ref/tags/{tag}"); response.raise_for_status(); target = response.json()["object"]
+        response = await client.get(f"https://api.github.com/repos/r3dz4r/datapulse-my/git/ref/tags/{tag}"); response.raise_for_status(); target = _artifact_object(response.content)["object"]
         if target["type"] == "tag":
-            response = await client.get(f"https://api.github.com/repos/r3dz4r/datapulse-my/git/tags/{target['sha']}"); response.raise_for_status(); target = response.json()["object"]
+            response = await client.get(f"https://api.github.com/repos/r3dz4r/datapulse-my/git/tags/{target['sha']}"); response.raise_for_status(); target = _artifact_object(response.content)["object"]
         if target["type"] != "commit" or target["sha"] != declared_commit: return False
-        response = await client.get(f"https://raw.githubusercontent.com/r3dz4r/datapulse-my/{target['sha']}/.attestations/chain_head.json"); response.raise_for_status(); committed = response.json()
+        response = await client.get(f"https://raw.githubusercontent.com/r3dz4r/datapulse-my/{target['sha']}/.attestations/chain_head.json"); response.raise_for_status(); committed = _artifact_object(response.content)
     return committed.get("chain_head") == expected_head
 
 
@@ -3190,8 +3212,10 @@ async def usage_summary(
 
 async def _pro_verification_payload(dataset_ids: list[str]) -> dict[str, Any]:
     manifest, health = await _load_catalogue()
-    entries = {entry["id"]: entry for entry in manifest.get("datasets", [])}
+    entries = _dataset_index(manifest, "id")
     health_rows = _health_by_id(health)
+    snapshot = _parse_observation_time(health.get("checked_at"))
+    observed = classified = unprobed = unknown = 0
     results: list[dict[str, Any]] = []
     errors: list[dict[str, str]] = []
     for dataset_id in dict.fromkeys(dataset_ids):
@@ -3204,6 +3228,22 @@ async def _pro_verification_payload(dataset_ids: list[str]) -> dict[str, Any]:
             errors.append({"dataset_id": dataset_id, "error": "no_published_health_row"})
             continue
         status = row.get("status") or "unknown"
+        if not isinstance(status, str):
+            errors.append({"dataset_id": dataset_id, "error": "invalid_evidence_row"})
+            continue
+        checked = _parse_observation_time(row.get("last_checked"))
+        if row.get("last_checked") is not None and (checked is None or snapshot is None or checked > snapshot):
+            errors.append({"dataset_id": dataset_id, "error": "invalid_observation_time"})
+            continue
+        try:
+            digest = _published_receipt_digest(row, entry) if checked else None
+        except (KeyError, TypeError, ValueError):
+            errors.append({"dataset_id": dataset_id, "error": "invalid_evidence_row"})
+            continue
+        observed += checked is not None
+        unprobed += checked is None
+        classified += checked is not None and status in ("fresh", "aging", "stale")
+        unknown += status in ("unknown", "unknown-freshness")
         record = {
             "dataset_id": dataset_id,
             "name": entry.get("name"),
@@ -3220,7 +3260,7 @@ async def _pro_verification_payload(dataset_ids: list[str]) -> dict[str, Any]:
                 "expected_record_count", "content_shape_changed", "anomaly_detected", "message",
             )},
             "citation_text": f"{entry.get('name', dataset_id)} — {entry.get('source', 'unknown source')}; last observed {row.get('last_checked') or 'unknown'}; published status {status}.",
-            "receipt_digest": _published_receipt_digest(row, entry),
+            "receipt_digest": digest,
             "evidence_url": f"{DATA_BASE}/data/{dataset_id}.receipt.evidence.json",
             "receipt_bundle_url": f"{DATA_BASE}/data/{dataset_id}.receipt.sigstore.json",
             "health_report": entry.get("health_report"),
@@ -3237,7 +3277,18 @@ async def _pro_verification_payload(dataset_ids: list[str]) -> dict[str, Any]:
         "snapshot_checked_at": health.get("checked_at"),
         "health_schema": health.get("schema"),
         "requested_count": len(dataset_ids),
-        "verified_count": len(results),
+        "unique_requested_count": len(dict.fromkeys(dataset_ids)),
+        "published_row_count": len(results),
+        "published_observation_count": observed,
+        "freshness_classified_count": classified,
+        "unprobed_count": unprobed,
+        "unknown_freshness_count": unknown,
+        "verified_count": observed,
+        "verified_count_scope": "published_observations_with_projectable_evidence",
+        "receipt_scope": "expected_references_only",
+        "receipts_retrieved_count": 0,
+        "evidence_structurally_validated_count": 0,
+        "cryptographically_authenticated_count": 0,
         "error_count": len(errors),
         "summary": {"by_status": dict(sorted(counts.items())), "with_receipt_digest": sum(bool(record["receipt_digest"]) for record in results)},
         "errors": errors,
@@ -3273,10 +3324,7 @@ async def export_evidence_report(
     report = {
         "schema": "datapulse/pro/evidence-report/v1",
         "title": (title or "").strip() or "DataPulse evidence report",
-        **{key: payload[key] for key in (
-            "scope", "semantic_truth_claimed", "snapshot_checked_at", "health_schema",
-            "requested_count", "verified_count", "error_count", "summary", "errors",
-        )},
+        **{key: value for key, value in payload.items() if key not in {"schema", "results"}},
         "datasets": payload["results"],
         "note": "Aggregates published DataPulse observations and per-dataset receipt references; it is not a new signature and does not assert that a publisher's data is semantically true or fit for purpose. Recompute report_sha256 over the canonical JSON of this report with report_sha256 omitted.",
     }

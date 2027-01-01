@@ -73,18 +73,24 @@ metadata with no ``features`` member to project.
 from __future__ import annotations
 
 import argparse
-import json
 import logging
+import re
 import shutil
 import sqlite3
 import sys
 import tempfile
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
+from http.client import HTTPException
 from pathlib import Path
 from typing import Any, Callable, Final, Mapping, Sequence
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
+
+if __package__:
+    from scripts.health_policy import parse_instant, read_json
+else:
+    from health_policy import parse_instant, read_json
 
 try:
     # Absolute form when the repo root is on sys.path (pipeline, pytest rootdir).
@@ -304,13 +310,7 @@ def _parse_instant(value: Any) -> datetime:
     """Parse the index's canonical UTC Z-form instant; ValueError on garbage."""
     if not isinstance(value, str) or not value.strip():
         raise ValueError(f"observed_at {value!r} is not a string")
-    text = value.strip()
-    if text.endswith(("Z", "z")):
-        text = text[:-1] + "+00:00"
-    moment = datetime.fromisoformat(text)
-    if moment.tzinfo is None:
-        raise ValueError(f"observed_at {value!r} carries no timezone offset")
-    return moment.astimezone(timezone.utc)
+    return parse_instant(value)
 
 
 def cadence_gate(
@@ -370,15 +370,19 @@ def cadence_gate(
 def _load_manifest_frequencies() -> dict[str, str]:
     """dataset_id -> refresh_frequency from ``datapulse.json`` (cadence source)."""
     try:
-        document = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as error:
+        document = read_json(MANIFEST_PATH)
+    except (OSError, ValueError) as error:
         raise PilotError(f"cannot read manifest {MANIFEST_PATH}: {error}") from error
     entries = document.get("datasets") if isinstance(document, dict) else document
     if not isinstance(entries, list):
         raise PilotError(f"manifest {MANIFEST_PATH} carries no datasets list")
     frequencies: dict[str, str] = {}
+    seen: set[str] = set()
     for entry in entries:
         if isinstance(entry, dict) and isinstance(entry.get("id"), str):
+            if entry["id"] in seen:
+                raise PilotError("duplicate manifest dataset id")
+            seen.add(entry["id"])
             frequency = entry.get("refresh_frequency")
             if isinstance(frequency, str) and frequency:
                 frequencies[entry["id"]] = frequency
@@ -394,20 +398,40 @@ def _now_z() -> str:
     return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
+# Matches the global observation-store ceiling. Dataset policy may be stricter.
+MAX_TRANSFER_BYTES = 25 * 1024 * 1024
+
+
+def _read_body(response: Any) -> bytes:
+    if response.headers.get("Content-Encoding", "identity").lower() != "identity":
+        raise TransportError("unsupported content encoding")
+    lengths = response.headers.get_all("Content-Length", [])
+    if lengths and (len(lengths) != 1 or not re.fullmatch(r"[0-9]{1,19}", lengths[0])
+                    or response.headers.get("Transfer-Encoding")):
+        raise TransportError("ambiguous Content-Length")
+    if lengths and int(lengths[0]) > MAX_TRANSFER_BYTES:
+        raise TransportError("response exceeds byte limit")
+    body = response.read(MAX_TRANSFER_BYTES + 1)
+    if len(body) > MAX_TRANSFER_BYTES:
+        raise TransportError("response exceeds byte limit")
+    if lengths and len(body) != int(lengths[0]):
+        raise TransportError("incomplete transfer: Content-Length mismatch")
+    if not body:
+        raise TransportError("empty response body")
+    return body
+
+
 def _fetch(source_url: str, timeout: int) -> RetrievalResult:
     """One real HTTP GET, recorded truthfully as a RetrievalResult.
 
-    Only complete transfers are returned: ``http.client`` raises on a body
-    that ends early, so a truncated read surfaces as :class:`TransportError`
-    instead of a ``truncated=True`` filing.  Truncation is never inferred
-    from ``Content-Length`` because urllib decodes transfer encodings, which
-    would let a compressed hop masquerade as truncation.
+    Request identity coding so the declared length counts the bytes retained.
+    A bounded urllib read can return short without raising IncompleteRead.
     """
     request = Request(source_url, headers={"User-Agent": USER_AGENT}, method="GET")
     started_at = _now_z()
     try:
         with urlopen(request, timeout=timeout) as response:
-            body = response.read()
+            body = _read_body(response)
             status = int(getattr(response, "status", None) or response.getcode())
             headers = response.headers
             final_url = response.geturl()
@@ -415,13 +439,15 @@ def _fetch(source_url: str, timeout: int) -> RetrievalResult:
         # A non-200 is a transfer fact, not a crash: capture's decision table
         # files it truthfully (never as a complete capture).
         try:
-            body = error.read()
-        except Exception:  # noqa: BLE001 — the status is the fact that matters
+            body = _read_body(error)
+        except (HTTPException, OSError, TransportError):
             body = None
+        finally:
+            error.close()
         status = int(error.code)
         headers = error.headers
         final_url = source_url
-    except (URLError, TimeoutError, OSError) as error:
+    except (HTTPException, URLError, OSError) as error:
         raise TransportError(f"fetch of {source_url} failed: {type(error).__name__}: {error}") from error
     ended_at = _now_z()
 

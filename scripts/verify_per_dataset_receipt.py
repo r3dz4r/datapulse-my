@@ -6,18 +6,20 @@ from __future__ import annotations
 import argparse
 import base64
 import hashlib
-import json
 import logging
 import subprocess
+import tempfile
 from pathlib import Path
 from typing import Any
 
 if __package__:
+    from scripts.health_policy import read_bounded, strict_json
     from scripts.gen_per_dataset_receipt import (
         PREDICATE_TYPE, QUICK_TEST_IDS, StatementError, _validated_inputs,
         canonical_evidence_row, generate_statement, statement_bytes,
     )
 else:
+    from health_policy import read_bounded, strict_json
     from gen_per_dataset_receipt import (  # type: ignore[no-redef]
         PREDICATE_TYPE, QUICK_TEST_IDS, StatementError, _validated_inputs,
         canonical_evidence_row, generate_statement, statement_bytes,
@@ -36,9 +38,9 @@ class BundleError(ValueError):
 
 def _load_json(path: Path, label: str) -> dict[str, Any]:
     try:
-        value = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
-        raise BundleError(f"{label} is not readable JSON: {path}") from exc
+        value = strict_json(read_bounded(path))
+    except (OSError, ValueError) as exc:
+        raise BundleError(f"{label} is not readable JSON: {path}: {exc}") from exc
     if not isinstance(value, dict):
         raise BundleError(f"{label} must be a JSON object: {path}")
     return value
@@ -57,17 +59,37 @@ def _decode_payload(bundle: dict[str, Any]) -> bytes:
     if not isinstance(payload, str) or not isinstance(signatures[0].get("sig"), str):
         raise BundleError("bundle DSSE payload or signature is missing")
     try:
-        base64.b64decode(signatures[0]["sig"], validate=True)
+        if not base64.b64decode(signatures[0]["sig"], validate=True):
+            raise ValueError("empty signature")
         return base64.b64decode(payload, validate=True)
     except (ValueError, TypeError) as exc:
         raise BundleError("bundle DSSE payload or signature is not valid base64") from exc
 
 
+def _inputs(health: Path, manifest: Path) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]]]:
+    # The canonical generator accepts paths. Give it exactly the bytes that
+    # passed strict parsing, once for the entire batch.
+    with tempfile.TemporaryDirectory() as directory:
+        paths = []
+        for label, source in (("health", health), ("manifest", manifest)):
+            raw = read_bounded(source)
+            strict_json(raw)
+            path = Path(directory) / label
+            path.write_bytes(raw)
+            paths.append(path)
+        return _validated_inputs(*paths)
+
+
 def verify_receipt(*, dataset_id: str, health: Path, manifest: Path, data_dir: Path, identity: str, issuer: str, cosign: Path | None = None) -> str:
     """Verify one receipt's deterministic DSSE payload and optional Sigstore proof."""
+    rows, manifest_by_id = _inputs(health, manifest)
+    return _verify(dataset_id, rows, manifest_by_id, data_dir, identity, issuer, cosign)
+
+
+def _verify(dataset_id: str, rows: list[dict[str, Any]], manifest_by_id: dict[str, dict[str, Any]],
+            data_dir: Path, identity: str, issuer: str, cosign: Path | None) -> str:
     if not identity.startswith("https://") or not issuer.startswith("https://"):
         raise BundleError("certificate identity and OIDC issuer must be explicit HTTPS values")
-    rows, manifest_by_id = _validated_inputs(health, manifest)
     health_row = next((row for row in rows if row["dataset_id"] == dataset_id), None)
     if health_row is None:
         raise BundleError(f"dataset is absent from health snapshot: {dataset_id}")
@@ -76,9 +98,9 @@ def verify_receipt(*, dataset_id: str, health: Path, manifest: Path, data_dir: P
     statement_path = data_dir / f"{dataset_id}.receipt.statement.json"
     bundle_path = data_dir / f"{dataset_id}.receipt.sigstore.json"
     expected_statement = generate_statement(dataset_id, expected_evidence)
-    if evidence_path.is_file() and evidence_path.read_bytes() != statement_bytes(expected_evidence):
+    if evidence_path.is_file() and read_bounded(evidence_path) != statement_bytes(expected_evidence):
         raise BundleError("persisted evidence row differs from canonical health evidence")
-    if statement_path.is_file() and statement_path.read_bytes() != statement_bytes(expected_statement):
+    if statement_path.is_file() and read_bounded(statement_path) != statement_bytes(expected_statement):
         raise BundleError("persisted statement differs from canonical per-dataset statement")
     payload = _decode_payload(_load_json(bundle_path, "bundle"))
     if payload != statement_bytes(expected_statement):
@@ -87,11 +109,13 @@ def verify_receipt(*, dataset_id: str, health: Path, manifest: Path, data_dir: P
     if subject["digest"]["sha256"] != hashlib.sha256(statement_bytes(expected_evidence)).hexdigest():
         raise BundleError("statement subject digest does not match canonical evidence row")
     if cosign is not None:
+        if not evidence_path.is_file():
+            raise BundleError("cosign verification requires the evidence file")
         completed = subprocess.run([
             str(cosign), "verify-blob-attestation", "--bundle", str(bundle_path),
             "--certificate-identity", identity, "--certificate-oidc-issuer", issuer,
             "--type", PREDICATE_TYPE, str(evidence_path),
-        ], check=False, capture_output=True, text=True)
+        ], check=False, capture_output=True, timeout=60)
         if completed.returncode != 0:
             raise BundleError("cosign verification failed for the expected identity and issuer")
     return subject["digest"]["sha256"]
@@ -114,15 +138,20 @@ def main() -> None:
     args = parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     try:
-        rows, _ = _validated_inputs(args.health, args.manifest)
+        rows, manifest = _inputs(args.health, args.manifest)
         identifiers = args.dataset_id or [row["dataset_id"] for row in rows]
         if args.quick_test:
             identifiers = sorted(QUICK_TEST_IDS)
+        if not identifiers or len(set(identifiers)) != len(identifiers):
+            raise BundleError("expected a nonempty set of unique receipt identifiers")
         for identifier in identifiers:
-            verify_receipt(dataset_id=identifier, health=args.health, manifest=args.manifest, data_dir=args.data_dir, identity=args.certificate_identity, issuer=args.certificate_oidc_issuer, cosign=args.cosign)
-    except (OSError, StatementError, BundleError, ValueError) as exc:
+            _verify(identifier, rows, manifest, args.data_dir, args.certificate_identity,
+                    args.certificate_oidc_issuer, args.cosign)
+    except (OSError, subprocess.SubprocessError, StatementError, BundleError, ValueError) as exc:
         raise SystemExit(f"Per-dataset receipt verification failed: {exc}") from exc
-    LOGGER.info("Verified %d per-dataset receipt(s)", len(identifiers))
+    LOGGER.info("Validated %d receipt structure(s), subject digests and canonical artifact bindings. "
+                "Signature, signing identity, issuer and trust chain: %s", len(identifiers),
+                "verified by cosign" if args.cosign is not None else "NOT verified (structural checks only)")
 
 
 if __name__ == "__main__":

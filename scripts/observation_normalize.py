@@ -137,7 +137,6 @@ import argparse
 import csv
 import hashlib
 import io
-import json
 import logging
 import math
 import re
@@ -147,6 +146,11 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Final, Mapping, Sequence
+
+if __package__:
+    from scripts.health_policy import strict_json
+else:
+    from health_policy import strict_json
 
 try:
     # Absolute form when the repo root is on sys.path (pipeline, pytest rootdir).
@@ -560,18 +564,11 @@ def _normalize_csv(profile: NormalizationProfile, payload: bytes) -> Normalizati
 def _normalize_json_features(profile: NormalizationProfile, payload: bytes) -> NormalizationResult:
     """Apply the pinned ArcGIS-JSON rules documented at module scope."""
     try:
-        text = bytes(payload).decode("utf-8")
+        document = strict_json(bytes(payload))
     except UnicodeDecodeError as error:
-        raise NormalizationParseError(
-            f"byte offset {error.start}: payload is not valid UTF-8 JSON"
-        ) from error
-
-    try:
-        document = json.loads(text)
-    except json.JSONDecodeError as error:
-        raise NormalizationParseError(
-            f"offset {error.pos}: JSON parse failed: {error.msg}"
-        ) from error
+        raise NormalizationParseError(f"byte offset {error.start}: payload is not valid UTF-8 JSON") from error
+    except ValueError as error:
+        raise NormalizationParseError(f"JSON parse failed: {error}") from error
 
     if not isinstance(document, dict):
         raise NormalizationParseError(
@@ -712,18 +709,11 @@ def _normalize_json_array(
 ) -> NormalizationResult:
     """Apply the pinned top-level-array rules documented at module scope."""
     try:
-        text = bytes(payload).decode("utf-8")
+        document = strict_json(bytes(payload))
     except UnicodeDecodeError as error:
-        raise NormalizationParseError(
-            f"byte offset {error.start}: payload is not valid UTF-8 JSON"
-        ) from error
-
-    try:
-        document = json.loads(text)
-    except json.JSONDecodeError as error:
-        raise NormalizationParseError(
-            f"offset {error.pos}: JSON parse failed: {error.msg}"
-        ) from error
+        raise NormalizationParseError(f"byte offset {error.start}: payload is not valid UTF-8 JSON") from error
+    except ValueError as error:
+        raise NormalizationParseError(f"JSON parse failed: {error}") from error
 
     if not isinstance(document, list):
         raise NormalizationParseError(

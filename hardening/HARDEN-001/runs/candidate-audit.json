@@ -1,0 +1,342 @@
+[
+  {
+    "name": "health-offset:2026-12-30T21:45:00+00:99",
+    "expected": "unknown-freshness",
+    "actual": [
+      "unknown-freshness",
+      "invalid-freshness-signals"
+    ],
+    "classification": "confirmed analogous"
+  },
+  {
+    "name": "receipt-offset:2026-12-30T21:45:00+00:99",
+    "expected": "reject invalid offset",
+    "actual": "ObservationReceiptError",
+    "classification": "control passed"
+  },
+  {
+    "name": "health-offset:2026-12-30T22:45:00Z:30",
+    "expected": "unknown-freshness",
+    "actual": [
+      "unknown-freshness",
+      "invalid-freshness-signals"
+    ],
+    "classification": "confirmed analogous"
+  },
+  {
+    "name": "receipt-offset:2026-12-30T22:45:00Z:30",
+    "expected": "reject invalid offset",
+    "actual": "ObservationReceiptError",
+    "classification": "control passed"
+  },
+  {
+    "name": "deployment-age:0.011",
+    "expected": "fresh",
+    "actual": "fresh",
+    "classification": "control passed"
+  },
+  {
+    "name": "deployment-age:87649392",
+    "expected": "stale",
+    "actual": "fresh",
+    "classification": "confirmed analogous synthetic edge"
+  },
+  {
+    "name": "deployment-age:24",
+    "expected": "stale",
+    "actual": "stale",
+    "classification": "control passed"
+  },
+  {
+    "name": "deployment-age boolean",
+    "expected": "unknown for nonnumeric boolean",
+    "actual": "unknown",
+    "classification": "direct API only; CLI parses string float"
+  },
+  {
+    "name": "curl /complete",
+    "expected": "exit 0",
+    "actual": {
+      "exit": 0,
+      "http": "200",
+      "stderr": ""
+    },
+    "classification": "control passed"
+  },
+  {
+    "name": "curl /short",
+    "expected": "nonzero",
+    "actual": {
+      "exit": 18,
+      "http": "200",
+      "stderr": "curl: (18) transfer closed with 20 bytes remaining to read\n"
+    },
+    "classification": "control passed"
+  },
+  {
+    "name": "curl /chunk",
+    "expected": "nonzero",
+    "actual": {
+      "exit": 18,
+      "http": "200",
+      "stderr": "curl: (18) transfer closed with outstanding read data remaining\n"
+    },
+    "classification": "control passed"
+  },
+  {
+    "name": "observation pilot /short",
+    "expected": "typed controlled failure; no successful capture",
+    "actual": {
+      "exception": "TransportError",
+      "message": "incomplete transfer: Content-Length mismatch"
+    },
+    "classification": "review"
+  },
+  {
+    "name": "external verifier /short",
+    "expected": "typed controlled failure; no successful capture",
+    "actual": {
+      "exception": "VerificationError",
+      "message": "fixture: could not fetch valid JSON (incomplete transfer: Content-Length mismatch)"
+    },
+    "classification": "review"
+  },
+  {
+    "name": "observation pilot /chunk",
+    "expected": "typed controlled failure; no successful capture",
+    "actual": {
+      "exception": "TransportError",
+      "message": "fetch of http://127.0.0.1:46363/chunk failed: IncompleteRead: IncompleteRead(0 bytes read)"
+    },
+    "classification": "review"
+  },
+  {
+    "name": "external verifier /chunk",
+    "expected": "typed controlled failure; no successful capture",
+    "actual": {
+      "exception": "VerificationError",
+      "message": "fixture: could not fetch valid JSON (transfer failed: IncompleteRead: IncompleteRead(0 bytes read))"
+    },
+    "classification": "review"
+  },
+  {
+    "name": "signed receipt valid",
+    "expected": {
+      "exit": 0,
+      "traceback": false
+    },
+    "actual": {
+      "exit": 0,
+      "traceback": false,
+      "stdout": "structure and receipt digest verified; Ed25519 signature verified against supplied registry; independent signing identity and trust chain not checked\nobservation receipt verification completed: artifact claims verified: /home/redza/.hermes/cache/scratch/tmpo5xrh3q9/receipt.json\n  receipt_id: 3002dc284312f660a9daf02fdafb028f03fca714fdb69e0d4f2750e2672ec790\n  key_id: test-only\n  key_window: status=active not_before=2026-01-01T00:00:00Z not_after=2027-01-01T00:00:00Z\n  observed_at: 2026-12-31T00:00:00Z\n  observation_age: 0s (observed_at 2026-12-31T00:00:00Z minus artifact checked_at 2026-12-31T00:00:00Z)\n  linkage: unchecked\n  health_binding: checked\n  artifact_binding: absent\n  signature: verified\n  receipt_identity: verified\n  registry_validity_window: verified\n  chain_linkage: NOT verified (reason: no chain linkage walk was performed)\n  artifact_claims: verified\n",
+      "stderr": ""
+    },
+    "classification": "control passed"
+  },
+  {
+    "name": "signed receipt duplicate envelope receipt_id",
+    "expected": {
+      "exit": 1,
+      "traceback": false
+    },
+    "actual": {
+      "exit": 1,
+      "traceback": false,
+      "stdout": "",
+      "stderr": "observation receipt verification failed: receipt_malformed: /home/redza/.hermes/cache/scratch/tmpo5xrh3q9/receipt.json is not valid JSON: duplicate JSON member 'receipt_id'\n"
+    },
+    "classification": "control passed"
+  },
+  {
+    "name": "signed receipt malformed array",
+    "expected": {
+      "exit": 1,
+      "traceback": false
+    },
+    "actual": {
+      "exit": 1,
+      "traceback": false,
+      "stdout": "",
+      "stderr": "observation receipt verification failed: receipt_malformed: /home/redza/.hermes/cache/scratch/tmpo5xrh3q9/receipt.json must contain a JSON object\n"
+    },
+    "classification": "control passed"
+  },
+  {
+    "name": "signed receipt invalid UTF8",
+    "expected": {
+      "exit": 1,
+      "traceback": false
+    },
+    "actual": {
+      "exit": 1,
+      "traceback": false,
+      "stdout": "",
+      "stderr": "observation receipt verification failed: receipt_malformed: /home/redza/.hermes/cache/scratch/tmpo5xrh3q9/receipt.json is not valid JSON: 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte\n"
+    },
+    "classification": "control passed"
+  },
+  {
+    "name": "signed receipt nested",
+    "expected": {
+      "exit": 1,
+      "traceback": false
+    },
+    "actual": {
+      "exit": 1,
+      "traceback": false,
+      "stdout": "",
+      "stderr": "observation receipt verification failed: receipt_malformed: /home/redza/.hermes/cache/scratch/tmpo5xrh3q9/receipt.json is not valid JSON: JSON nesting exceeds limit\n"
+    },
+    "classification": "control passed"
+  },
+  {
+    "name": "signed receipt tampered signed payload",
+    "expected": {
+      "exit": 1,
+      "traceback": false
+    },
+    "actual": {
+      "exit": 1,
+      "traceback": false,
+      "stdout": "  receipt_id: 3002dc284312f660a9daf02fdafb028f03fca714fdb69e0d4f2750e2672ec790\n  key_id: test-only\n  key_window: status=active not_before=2026-01-01T00:00:00Z not_after=2027-01-01T00:00:00Z\n  observed_at: 2026-12-31T00:00:00Z\n  observation_age: 0s (observed_at 2026-12-31T00:00:00Z minus artifact checked_at 2026-12-31T00:00:00Z)\n  linkage: unchecked\n  health_binding: checked\n  artifact_binding: absent\n  signature: NOT verified\n  receipt_identity: NOT verified\n  registry_validity_window: verified\n  chain_linkage: NOT verified (reason: no chain linkage walk was performed)\n  artifact_claims: NOT verified (reason: artifact claim binding failed)\n",
+      "stderr": "observation receipt verification failed: receipt_id_mismatch: declared '3002dc284312f660a9daf02fdafb028f03fca714fdb69e0d4f2750e2672ec790' does not match canonical payload hash 2c3c6e1ed9b24896b01304132fa34a5dc8333bebc607109a7360b7e46ad6ddb0\nobservation receipt verification failed: signature_invalid: Ed25519 signature does not verify over the canonical payload\nobservation receipt verification failed: claim_mismatch: field=dataset_count claimed=2 derived=1\n"
+    },
+    "classification": "control passed"
+  },
+  {
+    "name": "signed health mutation",
+    "expected": "nonzero",
+    "actual": {
+      "exit": 1,
+      "traceback": false,
+      "stdout": "  receipt_id: 3002dc284312f660a9daf02fdafb028f03fca714fdb69e0d4f2750e2672ec790\n  key_id: test-only\n  key_window: status=active not_before=2026-01-01T00:00:00Z not_after=2027-01-01T00:00:00Z\n  observed_at: 2026-12-31T00:00:00Z\n  observation_age: 0s (observed_at 2026-12-31T00:00:00Z minus artifact checked_at 2026-12-31T00:00:00Z)\n  linkage: unchecked\n  health_binding: checked\n  artifact_binding: absent\n  signature: verified\n  receipt_identity: verified\n  registry_validity_window: verified\n  chain_linkage: NOT verified (reason: no chain linkage walk was performed)\n  artifact_claims: NOT verified (reason: artifact claim binding failed)\n",
+      "stderr": "observation receipt verification failed: health_artifact_mismatch: artifact /home/redza/.hermes/cache/scratch/tmpo5xrh3q9/health.json yields 3ad137938471fda4a53b4419de4627763ca15ab5dfc9ca6f35ce8254fe37433a but payload declares health_artifact_sha256=559485a67372349b3dcc38f91c7be0d2fa38e66472d0517cfcc7961bf1520217\n"
+    },
+    "classification": "negative control"
+  },
+  {
+    "name": "per-dataset CLI without cosign (matching payload, fake signature)",
+    "expected": "distinguish structural verification from signature",
+    "actual": {
+      "exit": 0,
+      "traceback": false,
+      "stdout": "",
+      "stderr": "INFO Validated 1 receipt structure(s), subject digests and canonical artifact bindings. Signature, signing identity, issuer and trust chain: NOT verified (structural checks only)\n"
+    },
+    "classification": "confirmed labeling gap; structural path intended"
+  },
+  {
+    "name": "Pro unprobed row and duplicate request",
+    "expected": "published row projection, not signature proof",
+    "actual": {
+      "schema": "datapulse/pro/bulk-verification/v1",
+      "scope": "published_observations",
+      "semantic_truth_claimed": false,
+      "snapshot_checked_at": "2026-12-31T00:00:00Z",
+      "health_schema": null,
+      "requested_count": 3,
+      "unique_requested_count": 2,
+      "published_row_count": 1,
+      "published_observation_count": 0,
+      "freshness_classified_count": 0,
+      "unprobed_count": 1,
+      "unknown_freshness_count": 1,
+      "verified_count": 0,
+      "verified_count_scope": "published_observations_with_projectable_evidence",
+      "receipt_scope": "expected_references_only",
+      "receipts_retrieved_count": 0,
+      "evidence_structurally_validated_count": 0,
+      "cryptographically_authenticated_count": 0,
+      "error_count": 1,
+      "summary": {
+        "by_status": {
+          "unknown-freshness": 1
+        },
+        "with_receipt_digest": 0
+      },
+      "errors": [
+        {
+          "dataset_id": "missing",
+          "error": "unknown_dataset_id"
+        }
+      ],
+      "results": [
+        {
+          "dataset_id": "fixture",
+          "name": "fixture",
+          "source": null,
+          "steward": null,
+          "custodian": null,
+          "licence": "CC BY 4.0",
+          "licence_url": null,
+          "source_url": null,
+          "status": "unknown-freshness",
+          "status_reason": null,
+          "last_checked": null,
+          "content_freshness_date": null,
+          "freshness_signal_source": null,
+          "staleness_days": null,
+          "record_count": null,
+          "expected_record_count": null,
+          "content_shape_changed": null,
+          "anomaly_detected": null,
+          "message": null,
+          "citation_text": "fixture \u2014 unknown source; last observed unknown; published status unknown-freshness.",
+          "receipt_digest": null,
+          "evidence_url": "https://www.data-pulse.my/data/fixture.receipt.evidence.json",
+          "receipt_bundle_url": "https://www.data-pulse.my/data/fixture.receipt.sigstore.json",
+          "health_report": null
+        }
+      ]
+    },
+    "classification": "confirmed semantics gap: verified_count includes unprobed rows; deduped counts"
+  },
+  {
+    "name": "Pro digest",
+    "expected": "independent digest match",
+    "actual": {
+      "match": true,
+      "scope": "published_observations",
+      "note": "Aggregates published DataPulse observations and per-dataset receipt references; it is not a new signature and does not assert that a publisher's data is semantically true or fit for purpose. Recompute report_sha256 over the canonical JSON of this report with report_sha256 omitted."
+    },
+    "classification": "control passed"
+  },
+  {
+    "name": "MCP duplicate health IDs",
+    "expected": "reject ambiguous IDs or validated upstream",
+    "actual": {
+      "exception": "ValueError",
+      "message": "invalid or duplicate dataset dataset_id"
+    },
+    "classification": "confirmed helper last-wins; malformed artifact prerequisite"
+  },
+  {
+    "name": "MCP refusal malformed offset",
+    "expected": "refuse unusable timestamp",
+    "actual": {
+      "outcome": "refusal",
+      "code": "snapshot_stale",
+      "dataset_id": "fixture",
+      "reason_codes": [
+        "fresh"
+      ],
+      "snapshot_checked_at": "2026-12-30T21:45:00+00:99",
+      "message": "The published health snapshot has no usable checked_at."
+    },
+    "classification": "confirmed helper accepts invalid offset"
+  },
+  {
+    "name": "fuel JSON duplicate conflicting date",
+    "expected": "reject duplicate field",
+    "actual": {
+      "clean_projection": "sha256:fb7452ccb80cd609b5f128c5bb48c5f977b3ec54d50900ddd76e5f79f64a56eb",
+      "ambiguous_projection": {
+        "exception": "NormalizationParseError",
+        "message": "JSON parse failed: duplicate JSON member 'date'"
+      },
+      "projection_equal": false,
+      "raw_equal": false
+    },
+    "classification": "confirmed analogous"
+  }
+]

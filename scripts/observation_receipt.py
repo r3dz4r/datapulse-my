@@ -48,13 +48,16 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable
 
+
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
 try:  # imported as scripts.observation_receipt (tests)
     from scripts.artifact_modes import replace_file
+    from scripts.health_policy import parse_instant, read_json, strict_json
 except ImportError:  # executed directly: scripts/ is on sys.path
     from artifact_modes import replace_file
+    from health_policy import parse_instant, read_json, strict_json
 
 LOGGER = logging.getLogger(__name__)
 
@@ -140,16 +143,10 @@ def parse_time(value: object, *, label: str = "timestamp") -> datetime:
     """
     if not isinstance(value, str) or not value.strip():
         raise ObservationReceiptError(f"{label}_malformed: expected an ISO-8601 string, got {value!r}")
-    text = value.strip()
-    if text.endswith(("Z", "z")):
-        text = text[:-1] + "+00:00"
     try:
-        moment = datetime.fromisoformat(text)
+        return parse_instant(value)
     except ValueError as error:
-        raise ObservationReceiptError(f"{label}_malformed: {value!r} is not an ISO-8601 instant") from error
-    if moment.tzinfo is None:
-        raise ObservationReceiptError(f"{label}_malformed: {value!r} has no timezone offset")
-    return moment.astimezone(timezone.utc)
+        raise ObservationReceiptError(f"{label}_malformed: {error}") from error
 
 
 def format_time(value: datetime) -> str:
@@ -165,10 +162,10 @@ def format_time(value: datetime) -> str:
 def load_json(path: Path, label: str) -> dict[str, Any]:
     """Read a JSON object, failing with a named reason rather than a traceback."""
     try:
-        document = json.loads(path.read_text(encoding="utf-8"))
+        document = read_json(path)
     except OSError as error:
         raise ObservationReceiptError(f"{label}_unreadable: {path}: {error}") from error
-    except json.JSONDecodeError as error:
+    except ValueError as error:
         raise ObservationReceiptError(f"{label}_malformed: {path} is not valid JSON: {error}") from error
     if not isinstance(document, dict):
         raise ObservationReceiptError(f"{label}_malformed: {path} must contain a JSON object")
@@ -176,7 +173,12 @@ def load_json(path: Path, label: str) -> dict[str, Any]:
 
 
 def _json_bytes(value: object) -> bytes:
-    return (json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+    try:
+        raw = (json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode("utf-8")
+        strict_json(raw)  # Never publish a day file outside the reader's limits.
+        return raw
+    except (ValueError, RecursionError) as error:
+        raise ObservationReceiptError(f"receipt_output_invalid: {error}") from error
 
 
 def _atomic_write(path: Path, data: bytes) -> None:
@@ -335,7 +337,10 @@ def build_payload(
     artifact_path: str | None = None,
 ) -> dict[str, Any]:
     """Assemble the signed payload: exactly the fields in the receipt contract."""
-    valid_until = format_time(parse_time(observed_at, label="observed_at") + timedelta(hours=VALIDITY_HOURS))
+    try:
+        valid_until = format_time(parse_time(observed_at, label="observed_at") + timedelta(hours=VALIDITY_HOURS))
+    except OverflowError as error:
+        raise ObservationReceiptError("valid_until out of range") from error
     pointer = artifact_binding_fields(artifact_commit, artifact_path)
     payload: dict[str, Any] = {
         "schema": RECEIPT_SCHEMA,
@@ -437,8 +442,8 @@ def sign_payload_via_socket(signer_socket: Path, payload: dict[str, Any], *, exp
 
     line = b"".join(chunks).split(b"\n", 1)[0]
     try:
-        response = json.loads(line.decode("utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError) as error:
+        response = strict_json(line)
+    except ValueError as error:
         raise ObservationReceiptError(f"signer_unavailable: signer response is not valid JSON: {error}") from error
     if not isinstance(response, dict):
         raise ObservationReceiptError("signer_unavailable: signer response must be a JSON object")

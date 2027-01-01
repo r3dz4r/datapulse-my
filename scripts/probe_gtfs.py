@@ -194,9 +194,9 @@ def check_gtfs_static_dataset(
             "message": f"HTTP {status}" if status else "curl HEAD request failed",
         }
 
-    response = _curl(["--output", "-", "--write-out", "", "--", url], timeout)
+    response = _curl(["--fail", "--max-filesize", str(MAX_UNCOMPRESSED_BYTES), "--output", "-", "--write-out", "", "--", url], timeout)
     if response.returncode != 0:
-        return details | {"status": "unreachable", "message": "curl GET request failed"}
+        return details | {"status": "unreachable", "message": f"curl GET request failed (exit {response.returncode})"}
     payload = response.stdout
     _save_first_sample(sample_path, payload)
     details["content_length"] = len(payload)
@@ -266,7 +266,7 @@ def check_gtfs_realtime_dataset(
 ) -> dict[str, Any]:
     details = _base(dataset_id, url)
     response = _curl(
-        ["--output", "-", "--write-out", "%{http_code}", "--", url], timeout
+        ["--max-filesize", str(MAX_UNCOMPRESSED_BYTES), "--output", "-", "--write-out", "%{http_code}", "--", url], timeout
     )
     # Feed clock: captured when the payload is fully received, before parsing.
     response_timestamp = int(datetime.now(timezone.utc).timestamp())
@@ -274,7 +274,7 @@ def check_gtfs_realtime_dataset(
         return details | {
             "http_status": 0,
             "status": "unreachable",
-            "message": "curl GET request failed",
+            "message": f"curl GET request failed (exit {response.returncode})",
         }
 
     try:

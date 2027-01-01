@@ -1,0 +1,67 @@
+{
+  "corpus_derived": {
+    "duplicate": [],
+    "empty": [],
+    "original": []
+  },
+  "pro": {
+    "error_count": 1,
+    "errors": [
+      {
+        "dataset_id": "missing",
+        "error": "unknown_dataset_id"
+      }
+    ],
+    "health_schema": null,
+    "requested_count": 3,
+    "results": [
+      {
+        "anomaly_detected": null,
+        "citation_text": "fixture \u2014 unknown source; last observed unknown; published status unknown-freshness.",
+        "content_freshness_date": null,
+        "content_shape_changed": null,
+        "custodian": null,
+        "dataset_id": "fixture",
+        "evidence_url": "https://www.data-pulse.my/data/fixture.receipt.evidence.json",
+        "expected_record_count": null,
+        "freshness_signal_source": null,
+        "health_report": null,
+        "last_checked": null,
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "message": null,
+        "name": "fixture",
+        "receipt_bundle_url": "https://www.data-pulse.my/data/fixture.receipt.sigstore.json",
+        "receipt_digest": "sha256:f6256158d6e63c81dadd604c35069f602ca0925b3b33b860588497628eb76027",
+        "record_count": null,
+        "source": null,
+        "source_url": null,
+        "staleness_days": null,
+        "status": "unknown-freshness",
+        "status_reason": null,
+        "steward": null
+      }
+    ],
+    "schema": "datapulse/pro/bulk-verification/v1",
+    "scope": "published_observations",
+    "semantic_truth_claimed": false,
+    "snapshot_checked_at": "2026-12-30T21:45:00+00:99",
+    "summary": {
+      "by_status": {
+        "unknown-freshness": 1
+      },
+      "with_receipt_digest": 1
+    },
+    "verified_count": 1
+  },
+  "public": {
+    "code": "unknown_freshness",
+    "dataset_id": "fixture",
+    "message": "This dataset has unknown freshness.",
+    "outcome": "refusal",
+    "reason_codes": [
+      "unknown-freshness"
+    ],
+    "snapshot_checked_at": "2026-12-30T21:45:00+00:99"
+  }
+}

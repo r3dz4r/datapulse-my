@@ -86,6 +86,11 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Final, Mapping, Sequence
 
+if __package__:
+    from scripts.health_policy import parse_instant, read_json
+else:
+    from health_policy import parse_instant, read_json
+
 try:
     # Absolute form when the repo root is on sys.path (pipeline, pytest rootdir).
     from scripts.observation_gates import raw_size_check
@@ -264,13 +269,10 @@ def _utc_z_form(moment: datetime, context: str) -> str:
 
 
 def _parse_instant(value: str, context: str) -> str:
-    text = value.strip()
-    if text.endswith(("Z", "z")):
-        text = text[:-1] + "+00:00"
     try:
-        moment = datetime.fromisoformat(text)
+        moment = parse_instant(value)
     except ValueError as error:
-        raise CaptureError(f"{context} {value!r} is not a parseable ISO-8601 instant") from error
+        raise CaptureError(f"{context} must be a timezone-aware ISO-8601 instant: {error}") from error
     return _utc_z_form(moment, context)
 
 
@@ -318,8 +320,8 @@ def _policy_entry(dataset_id: str, config_path: Path | None) -> dict[str, Any] |
     """The dataset's raw policy entry, or None when it has none."""
     path = config_path if config_path is not None else policies_config_path()
     try:
-        document = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as error:
+        document = read_json(path)
+    except (OSError, ValueError) as error:
         raise PolicyConfigError(f"cannot read observation policy config {path}: {error}") from error
     datasets = document.get("datasets") if isinstance(document, dict) else None
     entry = datasets.get(dataset_id) if isinstance(datasets, dict) else None
@@ -1070,8 +1072,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 def _load_fixture(path: Path) -> RetrievalResult:
     """Build a RetrievalResult from a JSON fixture document."""
     try:
-        document = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as error:
+        document = read_json(path)
+    except (OSError, ValueError) as error:
         raise CaptureError(f"cannot read fixture {path}: {error}") from error
     if not isinstance(document, dict):
         raise CaptureError(f"fixture {path} must be a JSON object")
