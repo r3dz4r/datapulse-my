@@ -12,7 +12,7 @@ verified:
 status: "stable"
 datapulse:licence: "Open Government Licence (Malaysia)"
 datapulse:attribution: "The National Water Services Commission, Ministry of Natural Resources & Environmental Sustainability, Department of Statistics Malaysia"
-datapulse:real_status: "aging"
+datapulse:real_status: "stale"
 datapulse:health_report: "/data/water_consumption.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: 600
@@ -22,7 +22,7 @@ datapulse:stale_after_basis: "cadence"
 
 # Summary
 
-Water Consumption by State and Sector is published by National Water Services Commission and tracked by DataPulse. The latest published probe classifies it as `aging`.
+Water Consumption by State and Sector is published by National Water Services Commission and tracked by DataPulse. The latest published probe classifies it as `stale`.
 
 # Schema
 

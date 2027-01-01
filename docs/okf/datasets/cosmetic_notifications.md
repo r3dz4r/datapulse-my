@@ -8,11 +8,11 @@ sources:
   - {"id": "npra","resource": "https://storage.data.gov.my/healthcare/cosmetic_notifications.csv","title": "National Pharmaceutical Regulatory Agency"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-08T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-12-31T09:16:21Z"}
+  - {"by": "process:datapulse-health-timer","at": "2027-01-01T09:31:23Z"}
 status: "stable"
 datapulse:licence: "Creative Commons Attribution 4.0"
 datapulse:attribution: "National Pharmaceutical Regulatory Agency, Ministry of Health Malaysia"
-datapulse:real_status: "degraded"
+datapulse:real_status: "fresh"
 datapulse:health_report: "/data/cosmetic_notifications.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: 241538
@@ -20,13 +20,13 @@ datapulse:expected_record_count: 241538
 
 # Summary
 
-Cosmetic Product Notifications is published by National Pharmaceutical Regulatory Agency and tracked by DataPulse. The latest published probe classifies it as `degraded`.
+Cosmetic Product Notifications is published by National Pharmaceutical Regulatory Agency and tracked by DataPulse. The latest published probe classifies it as `fresh`.
 
 # Schema
 
 - `column_count`: `4`
 - `first_row_hash`: `shape-v1:2c5366e10a0ff27b057ba18a8012e0f941385cc83358902f25498c60516cf2ce`
-- `record_count`: `51363`
+- `record_count`: `127243`
 
 # Quirks
 

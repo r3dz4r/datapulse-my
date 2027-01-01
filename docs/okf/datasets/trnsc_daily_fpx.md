@@ -8,7 +8,7 @@ sources:
   - {"id": "paynet","resource": "https://api.data.gov.my/data-catalogue?id=trnsc_daily_fpx","title": "Payments Network Malaysia and Bank Negara Malaysia"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-09T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-12-31T08:24:28Z"}
+  - {"by": "process:datapulse-health-timer","at": "2027-01-01T08:39:09Z"}
 status: "stable"
 datapulse:licence: "Open Government Licence (Malaysia)"
 datapulse:attribution: "Payments Network Malaysia Sdn Bhd, Central Bank of Malaysia"

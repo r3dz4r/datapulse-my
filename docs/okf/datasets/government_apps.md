@@ -8,7 +8,7 @@ sources:
   - {"id": "jdn","resource": "https://api.data.gov.my/data-catalogue?id=government_apps","title": "National Digital Department and Ministry of Digital"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-09T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-12-30T23:06:05Z"}
+  - {"by": "process:datapulse-health-timer","at": "2027-01-01T00:09:07Z"}
 status: "stable"
 datapulse:licence: "Open Government Licence (Malaysia)"
 datapulse:attribution: "Jabatan Digital Negara, Ministry of Digital"
@@ -16,7 +16,7 @@ datapulse:real_status: "fresh"
 datapulse:health_report: "/data/government_apps.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: 1360
-stale_after: "2027-02-13T12:00:00Z"
+stale_after: "2027-02-15T12:00:00Z"
 datapulse:stale_after_basis: "cadence"
 ---
 
