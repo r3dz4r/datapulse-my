@@ -12,7 +12,7 @@ verified:
 status: "stable"
 datapulse:licence: "Creative Commons Attribution 4.0"
 datapulse:attribution: "Ministry of Agriculture and Food Security, Department of Agriculture, Department of Statistics Malaysia"
-datapulse:real_status: "aging"
+datapulse:real_status: "stale"
 datapulse:health_report: "/data/dosm_crops_district_production.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: 10000
@@ -22,7 +22,7 @@ datapulse:stale_after_basis: "cadence"
 
 # Summary
 
-Crop Production by District is published by Department of Agriculture and Department of Statistics Malaysia and tracked by DataPulse. The latest published probe classifies it as `aging`.
+Crop Production by District is published by Department of Agriculture and Department of Statistics Malaysia and tracked by DataPulse. The latest published probe classifies it as `stale`.
 
 # Schema
 

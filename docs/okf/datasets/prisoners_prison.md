@@ -12,7 +12,7 @@ verified:
 status: "stable"
 datapulse:licence: "Open Government Licence (Malaysia)"
 datapulse:attribution: "Prison Department"
-datapulse:real_status: "aging"
+datapulse:real_status: "stale"
 datapulse:health_report: "/data/prisoners_prison.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: 648
@@ -22,7 +22,7 @@ datapulse:stale_after_basis: "cadence"
 
 # Summary
 
-Prisoners by Prison Centre and Sex is published by Prisons Department of Malaysia and tracked by DataPulse. The latest published probe classifies it as `aging`.
+Prisoners by Prison Centre and Sex is published by Prisons Department of Malaysia and tracked by DataPulse. The latest published probe classifies it as `stale`.
 
 # Schema
 

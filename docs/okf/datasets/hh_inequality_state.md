@@ -12,7 +12,7 @@ verified:
 status: "stable"
 datapulse:licence: "Creative Commons Attribution 4.0"
 datapulse:attribution: "Data source: Department of Statistics Malaysia"
-datapulse:real_status: "fresh"
+datapulse:real_status: "aging"
 datapulse:health_report: "/data/hh_inequality_state.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: null
@@ -22,7 +22,7 @@ datapulse:stale_after_basis: "cadence"
 
 # Summary
 
-Income Inequality by State is published by dosm and tracked by DataPulse. The latest published probe classifies it as `fresh`.
+Income Inequality by State is published by dosm and tracked by DataPulse. The latest published probe classifies it as `aging`.
 
 # Schema
 
