@@ -3,32 +3,42 @@
   "payload": {
     "schema": "datapulse/v1/attestation-binding",
     "date": "2027-01-01",
-    "published_at": "2027-01-01T03:23:58Z",
+    "published_at": "2027-01-01T11:05:17Z",
     "freshness": {
       "max_age_seconds": 129600
     },
     "health": {
       "artifact_ref": "health/latest.json",
-      "artifact_sha256": "91b2763092572b9f115951a24ce81e843aa7a770c51029c2a4ceb6ede47f2460",
+      "artifact_sha256": "ca98a0abf2892f93999c37a66c24260677e37b4ab692a1a1a061a6174737413f",
       "dataset_count": 448,
       "dataset_ids_sha256": "38bc29f3473d471dfab1e25fd6516dc36baf29a7cfa303e89a111e7b898fd517",
-      "observed_at": "2027-01-01T02:26:13Z"
+      "observed_at": "2027-01-01T09:56:02Z"
     },
     "ed25519": {
-      "chain_head_ref": "attestations/2027-01-01/revisions/92166a72a352575bd4dd5d85b14dbbe3d6074d3d896fb9a61c51a74163ed633d/chain_head.json",
-      "chain_head": "92166a72a352575bd4dd5d85b14dbbe3d6074d3d896fb9a61c51a74163ed633d",
+      "chain_head_ref": "attestations/2027-01-01/revisions/9688d68836ae10df074ab2fed792e1759d37819023242e5b0da3c0c450d557bf/chain_head.json",
+      "chain_head": "9688d68836ae10df074ab2fed792e1759d37819023242e5b0da3c0c450d557bf",
       "key_id": "ed25519-a829715828ba0f88",
       "key_status": "active"
+    },
+    "correction": {
+      "schema": "datapulse/v1/attestation-correction",
+      "revision_id": "210f2a298f56d1c6d805e8a3d2db3e5e5c6e949376a2e46829e9c4d42c4a328f",
+      "reason": "health artifact bytes changed",
+      "original_chain_head": "92166a72a352575bd4dd5d85b14dbbe3d6074d3d896fb9a61c51a74163ed633d",
+      "supersedes_chain_head": "92166a72a352575bd4dd5d85b14dbbe3d6074d3d896fb9a61c51a74163ed633d",
+      "previous_health_sha256": "91b2763092572b9f115951a24ce81e843aa7a770c51029c2a4ceb6ede47f2460",
+      "health_sha256": "ca98a0abf2892f93999c37a66c24260677e37b4ab692a1a1a061a6174737413f",
+      "health_snapshot_ref": "attestations/2027-01-01/revisions/210f2a298f56d1c6d805e8a3d2db3e5e5c6e949376a2e46829e9c4d42c4a328f/health.json.gz"
     }
   },
-  "signature_base64": "yDOeOO9IOa1TlBkrlv+M7r/YwGU2s47UrwFK9v+YZD4IUZY93MZqqKMPeWPvG8YHX9ttMKhCqEa9IDK5GrqACQ==",
+  "signature_base64": "RUAdE+vaeAYj97LBKCpz9Er1nKs5D+hpFmYPHXva9U2cc/3RMGYXuTCXJr6A8CnAo4yj1SBXHAPNZ5G+p/qRCw==",
   "claims": {
     "artifact_signed": true,
     "rekor_witnessed": true,
     "source_truth_verified": false
   },
   "rekor": {
-    "reference_ref": "attestations/rekor/2027-01-01/reference.a3efafbdc6af5244a4761a63814239ee571416127f5d2481e85aa1861d07247a.json",
-    "bundle_ref": "attestations/rekor/2027-01-01/health.a3efafbdc6af5244a4761a63814239ee571416127f5d2481e85aa1861d07247a.sigstore.bundle.json"
+    "reference_ref": "attestations/rekor/2027-01-01/reference.54717fb97ca6d0181345d9a41dac93bbeb92e71a029919108bdc25985311d296.json",
+    "bundle_ref": "attestations/rekor/2027-01-01/health.54717fb97ca6d0181345d9a41dac93bbeb92e71a029919108bdc25985311d296.sigstore.bundle.json"
   }
 }
