@@ -1,12 +1,12 @@
 {
   "schema": "datapulse/v0.1/dataset-health",
   "id": "ridership_od_intercity",
-  "status": "aging",
-  "last_checked": "2026-11-15T18:41:27Z",
-  "freshness_days": 2,
+  "status": "degraded",
+  "last_checked": "2027-01-01T20:19:36Z",
+  "freshness_days": 0,
   "next_expected_update": null,
   "refresh_frequency": "daily",
-  "record_count": 174268,
+  "record_count": 560,
   "date_range": null,
   "fields": [
     {
@@ -39,12 +39,12 @@
     {
       "name": "row_count",
       "status": "pass",
-      "method": "Probe measured 174268 record(s)"
+      "method": "Probe measured 560 record(s)"
     },
     {
       "name": "freshness",
       "status": "warn",
-      "method": "Health snapshot classifies the dataset as aging"
+      "method": "Health snapshot classifies the dataset as degraded"
     },
     {
       "name": "schema_stable",
@@ -57,7 +57,7 @@
   ],
   "breaking_changes": [],
   "reproducibility": {
-    "url": "https://storage.data.gov.my/transportation/ktmb/intercity_2026.csv",
+    "url": "https://storage.data.gov.my/transportation/ktmb/intercity_2027.csv",
     "access_method": "curl"
   },
   "licence": "Creative Commons Attribution 4.0",
