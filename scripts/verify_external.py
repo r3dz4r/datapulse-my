@@ -43,8 +43,9 @@ def fetch(url: str) -> bytes:
         with urlopen(request, timeout=TIMEOUT_SECONDS) as response:
             if response.status != 200:
                 raise VerificationError(f"unexpected HTTP {response.status}")
-            if response.headers.get("Content-Encoding", "identity").lower() != "identity":
-                raise VerificationError("unsupported content encoding")
+            encodings = response.headers.get_all("Content-Encoding", [])
+            if encodings and (len(encodings) != 1 or encodings[0].lower() != "identity"):
+                raise VerificationError("ambiguous or unsupported content encoding")
             lengths = response.headers.get_all("Content-Length", [])
             if lengths and (len(lengths) != 1 or not re.fullmatch(r"[0-9]{1,19}", lengths[0])
                             or response.headers.get("Transfer-Encoding")):

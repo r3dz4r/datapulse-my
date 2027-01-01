@@ -5,15 +5,16 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import json
 import logging
 from pathlib import Path
 from typing import Any
 
 if __package__:
     from scripts.gen_sigstore_bundle import STATEMENT_TYPE, StatementError, atomic_write, statement_bytes
+    from scripts.health_policy import read_json
 else:
     from gen_sigstore_bundle import STATEMENT_TYPE, StatementError, atomic_write, statement_bytes  # type: ignore[no-redef]
+    from health_policy import read_json
 
 
 LOGGER = logging.getLogger(__name__)
@@ -32,9 +33,10 @@ EVIDENCE_FIELDS = (
 
 def _load_object(path: Path, label: str) -> dict[str, Any]:
     try:
-        value = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
-        raise StatementError(f"{label} is not readable JSON: {path}") from exc
+        # Reject conflicting claims before projection can discard them.
+        value = read_json(path)
+    except (OSError, ValueError) as exc:
+        raise StatementError(f"{label} is not readable JSON: {path}: {exc}") from exc
     if not isinstance(value, dict):
         raise StatementError(f"{label} must be a JSON object: {path}")
     return value

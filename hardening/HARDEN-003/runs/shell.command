@@ -1,0 +1,1 @@
+bash scripts/tests/test_browser_shape_basis.sh && bash scripts/tests/test_check_adapters.sh && bash scripts/tests/test_check_comparison.sh && bash scripts/tests/test_check_parquet_shape.sh && bash scripts/tests/test_npra_registration_formats.sh && bash scripts/tests/test_pipeline_checkout_restore.sh && bash scripts/tests/test_pipeline_spool_stuck_quarantine.sh

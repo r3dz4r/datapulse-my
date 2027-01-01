@@ -1,0 +1,23 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-8.4.1, pluggy-1.6.0 -- /home/redza/datapulse-dev/.venv/bin/python3
+cachedir: .pytest_cache
+rootdir: /home/redza/.worktrees/wt-dp-harden-003
+configfile: pytest.ini
+plugins: anyio-4.15.1, typeguard-4.6.0
+collecting ... collected 26 items / 13 deselected / 13 selected
+
+hardening/HARDEN-003/test_validate_acceptance.py::test_historical_stream_is_a_positive_parser_control PASSED [  7%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_historical_stdout_mutation_rejected[contradictory-count] PASSED [ 15%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_historical_stdout_mutation_rejected[error-before-success] PASSED [ 23%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_historical_stdout_mutation_rejected[false-final-percentage] PASSED [ 30%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_historical_stdout_mutation_rejected[false-intermediate-percentage] PASSED [ 38%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_historical_stdout_mutation_rejected[missing-marker] PASSED [ 46%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_historical_stdout_mutation_rejected[missing-case] PASSED [ 53%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_historical_stdout_mutation_rejected[moved-skip] PASSED [ 61%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_historical_stdout_mutation_rejected[wrong-skip-count] PASSED [ 69%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_historical_stdout_mutation_rejected[wrong-duration] PASSED [ 76%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_historical_stdout_mutation_rejected[error-before-summary] PASSED [ 84%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_historical_stdout_mutation_rejected[error-after-summary] PASSED [ 92%]
+hardening/HARDEN-003/test_validate_acceptance.py::test_historical_stdout_mutation_rejected[trailing-error] PASSED [100%]
+
+====================== 13 passed, 13 deselected in 0.06s =======================

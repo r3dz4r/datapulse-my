@@ -1,0 +1,11 @@
+  dataset=fuelprice due=yes status=filed observation_id=obs-fuelprice-20270101t092247-c6cf5bd4 capture_status=captured payload=source-bytes projection=normalization-failed(profile=fuelprice_json_v1) reason=no prior observation in store; first capture is always due (weekly)
+PASS cadence-due: fuelprice on an empty store: due=True, filed obs-fuelprice-20270101t092247-c6cf5bd4, capture_status=captured
+  dataset=fuelprice due=no status=skipped observation_id=- capture_status=- payload=none(nothing-filed) projection=- reason=cadence-not-due: 10 minutes since obs-fuelprice-20270101t092247-c6cf5bd4 is inside the 7 days (weekly) refresh interval
+PASS cadence-not-due: 10 minutes after the first capture: skipped, store still holds 1 observation; reason=cadence-not-due: 10 minutes since obs-fuelprice-20270101t092247-c6cf5bd4 is inside the 7 days (weekly) refresh interval
+  dataset=mbpp_weather_stations due=yes status=filed observation_id=obs-mbpp_weather_stations-20270101t092247-b97a8e4f capture_status=captured payload=source-bytes projection=retained(profile=mbpp_json_v1,records=2) reason=no prior observation in store; first capture is always due (hourly)
+PASS profile-mapped: mbpp_weather_stations: projection=retained(profile=mbpp_json_v1,records=2)
+  dataset=pharmaceutical_products due=yes status=filed observation_id=obs-pharmaceutical_products-20270101t092247-44b2c196 capture_status=captured payload=source-bytes projection=retained(profile=pharmaceutical_products_csv_v1,records=2) reason=no prior observation in store; first capture is always due (daily)
+FAIL profile-absent: pharmaceutical_products: bytes captured with projection=retained(profile=pharmaceutical_products_csv_v1,records=2)
+  dataset=fuelprice due=yes status=failed observation_id=- capture_status=- payload=none(nothing-filed) projection=- reason=transport failed: TransportError: injected transport failure for fuelprice
+  dataset=mbpp_weather_stations due=yes status=filed observation_id=obs-mbpp_weather_stations-20270101t092247-b97a8e4f capture_status=captured payload=source-bytes projection=retained(profile=mbpp_json_v1,records=2) reason=no prior observation in store; first capture is always due (hourly)
+PASS one-dataset-failure-isolated: fuelprice=failed (transport failed: TransportError: injected transport failure for fuelprice), mbpp_weather_stations=filed/captured

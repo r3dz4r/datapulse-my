@@ -8,6 +8,34 @@ trap 'rm -f "$fixture" "$invalid_policy"' EXIT
 
 DATAPULSE_CHECK_SOURCE_ONLY=true source "$repo_root/scripts/check.sh"
 
+# Load the classifier below the source-only guard without invoking a live adapter.
+(
+  source <(sed -n '/^build_health_snapshot() {$/,/^}$/p' "$repo_root/scripts/check.sh")
+  checked_at="2026-03-01T00:00:00Z"
+  checked_epoch="$(date -u -d "$checked_at" +%s)"
+  manifest="$selected_manifest_file"
+  printf '{"datasets":[]}\n' > "$previous_file"
+  cat > "$results_file" <<'JSON'
+{"dataset_id":"ckan","http_status":200,"last_modified":false,"content_freshness_date":"2026-02-28"}
+{"dataset_id":"kpdnkk","http_status":200,"last_modified":false,"content_freshness_date":"2026-02-28"}
+{"dataset_id":"boolean","http_status":200,"last_modified":true,"content_freshness_date":"2026-02-28"}
+{"dataset_id":"future","http_status":200,"last_modified":"2026-03-01T00:00:01Z","content_freshness_date":"2026-02-28"}
+{"dataset_id":"missing","http_status":200}
+{"dataset_id":"content","http_status":200,"last_modified":null,"content_freshness_date":"2026-02-28"}
+JSON
+  jq -s '{datasets: map({id: .dataset_id, refresh_frequency: "daily"})}' "$results_file" > "$manifest"
+  build_health_snapshot | jq -e '
+    .datasets | map([.dataset_id, .last_modified, .status, .status_reason, .staleness_days])
+    | if . == [
+      ["ckan", false, "unknown-freshness", "invalid-last-modified", null],
+      ["kpdnkk", false, "unknown-freshness", "invalid-last-modified", null],
+      ["boolean", true, "unknown-freshness", "invalid-last-modified", null],
+      ["future", "2026-03-01T00:00:01Z", "unknown-freshness", "future-last-modified", null],
+      ["missing", null, "unknown-freshness", null, null],
+      ["content", null, "fresh", null, 1]
+    ] then true else error("unexpected freshness classification: \(.)") end' > /dev/null
+)
+
 # CSV metrics must be derived from logical records, not physical lines. This
 # fixture covers a UTF-8 BOM, CRLF delimiters, a quoted comma, and an embedded
 # newline in a quoted field.

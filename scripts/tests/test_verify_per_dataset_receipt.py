@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import subprocess
 import sys
 from pathlib import Path
 
-from scripts.gen_per_dataset_receipt import generate_receipts
+import pytest
+
+from scripts.gen_per_dataset_receipt import StatementError, generate_receipts
 from scripts.tests.test_gen_per_dataset_receipt import _inputs
 from scripts.verify_per_dataset_receipt import BundleError, verify_receipt
 
@@ -35,6 +38,42 @@ def test_verifier_accepts_matching_dsse_payload(tmp_path: Path) -> None:
         statement = (data / f"{identifier}.receipt.statement.json").read_bytes()
         (data / f"{identifier}.receipt.sigstore.json").write_text(json.dumps(_bundle(statement)), encoding="utf-8")
         assert len(verify_receipt(dataset_id=identifier, health=health, manifest=manifest, data_dir=data, identity=IDENTITY, issuer=ISSUER)) == 64
+
+
+def test_receipt_round_trip_preserves_projection_and_rejects_ambiguous_raw_claims(tmp_path: Path) -> None:
+    health, manifest, data = _inputs(tmp_path)
+    original = health.read_bytes()
+    generate_receipts(health, manifest, data)
+    evidence = (data / "fuelprice.receipt.evidence.json").read_bytes()
+    statement = (data / "fuelprice.receipt.statement.json").read_bytes()
+    bundle = data / "fuelprice.receipt.sigstore.json"
+    bundle.write_text(json.dumps(_bundle(statement)), encoding="utf-8")
+
+    def verify() -> str:
+        return verify_receipt(dataset_id="fuelprice", health=health, manifest=manifest,
+                              data_dir=data, identity=IDENTITY, issuer=ISSUER)
+
+    assert verify() == hashlib.sha256(evidence).hexdigest()
+    key = ("ü" * 2048).encode()
+    at_limit = b'{"' + key + b'":0,\n' + original[1:]
+    health.write_bytes(at_limit)
+    generate_receipts(health, manifest, data)
+    assert health.read_bytes() == at_limit
+    assert (data / "fuelprice.receipt.evidence.json").read_bytes() == evidence
+    assert (data / "fuelprice.receipt.statement.json").read_bytes() == statement
+    assert verify() == hashlib.sha256(evidence).hexdigest()
+
+    # A previously matching DSSE payload cannot rescue malformed current inputs.
+    for raw, reason in (
+        (original.replace(b'"status":', b'"status":"stale","status":', 1), "duplicate JSON member"),
+        (b'{"' + b'x' * 4097 + b'":0,' + original[1:], "JSON field name exceeds byte limit"),
+    ):
+        health.write_bytes(raw)
+        with pytest.raises(ValueError, match=reason):
+            verify()
+        with pytest.raises(StatementError, match=reason):
+            generate_receipts(health, manifest, tmp_path / "rejected")
+        assert not (tmp_path / "rejected").exists()
 
 
 def test_quick_cli_rejects_tampered_statement_before_trusting_bundle(tmp_path: Path) -> None:

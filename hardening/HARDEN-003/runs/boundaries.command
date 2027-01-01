@@ -1,0 +1,1 @@
+python3 -m pytest -q scripts/tests/test_gen_per_dataset_receipt.py scripts/tests/test_verify_per_dataset_receipt.py scripts/tests/test_sign_per_dataset_receipts.py scripts/tests/test_observation_pilot.py scripts/tests/test_observation_normalize.py scripts/tests/test_observation_receipt.py scripts/tests/test_observation_verify.py scripts/tests/test_harden_evidence.py

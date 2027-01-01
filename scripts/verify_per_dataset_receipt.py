@@ -8,22 +8,21 @@ import base64
 import hashlib
 import logging
 import subprocess
-import tempfile
 from pathlib import Path
 from typing import Any
 
 if __package__:
-    from scripts.health_policy import read_bounded, strict_json
     from scripts.gen_per_dataset_receipt import (
         PREDICATE_TYPE, QUICK_TEST_IDS, StatementError, _validated_inputs,
         canonical_evidence_row, generate_statement, statement_bytes,
     )
+    from scripts.health_policy import read_bounded, read_json
 else:
-    from health_policy import read_bounded, strict_json
     from gen_per_dataset_receipt import (  # type: ignore[no-redef]
         PREDICATE_TYPE, QUICK_TEST_IDS, StatementError, _validated_inputs,
         canonical_evidence_row, generate_statement, statement_bytes,
     )
+    from health_policy import read_bounded, read_json
 
 
 LOGGER = logging.getLogger(__name__)
@@ -38,7 +37,7 @@ class BundleError(ValueError):
 
 def _load_json(path: Path, label: str) -> dict[str, Any]:
     try:
-        value = strict_json(read_bounded(path))
+        value = read_json(path)
     except (OSError, ValueError) as exc:
         raise BundleError(f"{label} is not readable JSON: {path}: {exc}") from exc
     if not isinstance(value, dict):
@@ -66,23 +65,9 @@ def _decode_payload(bundle: dict[str, Any]) -> bytes:
         raise BundleError("bundle DSSE payload or signature is not valid base64") from exc
 
 
-def _inputs(health: Path, manifest: Path) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]]]:
-    # The canonical generator accepts paths. Give it exactly the bytes that
-    # passed strict parsing, once for the entire batch.
-    with tempfile.TemporaryDirectory() as directory:
-        paths = []
-        for label, source in (("health", health), ("manifest", manifest)):
-            raw = read_bounded(source)
-            strict_json(raw)
-            path = Path(directory) / label
-            path.write_bytes(raw)
-            paths.append(path)
-        return _validated_inputs(*paths)
-
-
 def verify_receipt(*, dataset_id: str, health: Path, manifest: Path, data_dir: Path, identity: str, issuer: str, cosign: Path | None = None) -> str:
     """Verify one receipt's deterministic DSSE payload and optional Sigstore proof."""
-    rows, manifest_by_id = _inputs(health, manifest)
+    rows, manifest_by_id = _validated_inputs(health, manifest)
     return _verify(dataset_id, rows, manifest_by_id, data_dir, identity, issuer, cosign)
 
 
@@ -138,7 +123,7 @@ def main() -> None:
     args = parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     try:
-        rows, manifest = _inputs(args.health, args.manifest)
+        rows, manifest = _validated_inputs(args.health, args.manifest)
         identifiers = args.dataset_id or [row["dataset_id"] for row in rows]
         if args.quick_test:
             identifiers = sorted(QUICK_TEST_IDS)
