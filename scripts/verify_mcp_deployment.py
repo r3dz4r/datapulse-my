@@ -28,12 +28,14 @@ DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 SOURCE_COMMIT_SHA_ENV = "DATAPULSE_SOURCE_COMMIT_SHA"
 SOURCE_COMMIT_DATE_ENV = "DATAPULSE_SOURCE_COMMIT_DATE"
 LOGGER = logging.getLogger(__name__)
-# Keep this list explicit: tests, docs, and future files under mcp/ do not
-# change the deployed source identity unless they become runtime inputs.
+# Keep the entrypoint and its transitive scripts.* imports explicit so only
+# changes to deployed runtime code move the source identity.
 DEPLOYED_MCP_PATHS = (
     "mcp/server.py",
     "scripts/gen_per_dataset_receipt.py",
     "scripts/verify_per_dataset_receipt.py",
+    "scripts/health_policy.py",
+    "scripts/gen_sigstore_bundle.py",
 )
 EXIT_MISMATCH = 1
 EXIT_UNREACHABLE = 2

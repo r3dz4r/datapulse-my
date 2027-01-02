@@ -15,6 +15,7 @@ import pytest
 import yaml
 
 from scripts.verify_mcp_deployment import (
+    DEPLOYED_MCP_PATHS,
     RepositoryHistoryError,
     extract_deployed_sha,
     newest_mcp_sha,
@@ -292,11 +293,7 @@ class TestExtractDeployedSha:
 
 
 class TestNewestMcpSha:
-    @pytest.mark.parametrize("runtime_path", [
-        "mcp/server.py",
-        "scripts/gen_per_dataset_receipt.py",
-        "scripts/verify_per_dataset_receipt.py",
-    ])
+    @pytest.mark.parametrize("runtime_path", DEPLOYED_MCP_PATHS)
     def test_blobless_sparse_history_preserves_runtime_revision(
         self, tmp_path: Path, runtime_path: str,
     ) -> None:
@@ -328,19 +325,21 @@ class TestNewestMcpSha:
         git(source, "add", ".")
         git(source, "commit", "-qm", "non-runtime tip")
         settings = _provenance_workflow()["jobs"]["provenance"]["steps"][0]["with"]
+        sparse_paths = settings["sparse-checkout"]
         git(source, "clone", "-q", "--no-checkout", f"--filter={settings['filter']}",
             source.as_uri(), str(clone))
-        git(clone, "sparse-checkout", "set", "--no-cone", settings["sparse-checkout"])
+        git(clone, "sparse-checkout", "set", "--no-cone", sparse_paths)
         git(clone, "checkout", "-q", "main")
 
         assert git(clone, "rev-parse", "--is-shallow-repository") == "false"
-        assert not (clone / runtime_path).exists()
+        # The cadence check also uses health_policy.py, which the workflow checks out.
+        assert (clone / runtime_path).exists() == (f"/{runtime_path}" in sparse_paths.splitlines())
         assert (clone / "scripts/verify_mcp_deployment.py").exists()
         assert newest_mcp_sha(clone, "main") == expected
 
     def test_reads_newest_mcp_commit_from_origin_default_branch(self) -> None:
         expected = subprocess.check_output(
-            ["git", "log", "-1", "--format=%H", "origin/main", "--", "mcp/server.py", "scripts/gen_per_dataset_receipt.py", "scripts/verify_per_dataset_receipt.py"],
+            ["git", "log", "-1", "--format=%H", "origin/main", "--", *DEPLOYED_MCP_PATHS],
             cwd=ROOT,
             text=True,
         ).strip()
@@ -373,7 +372,7 @@ class TestNewestMcpSha:
             check=False,
         ).returncode != 0
         expected = subprocess.check_output(
-            ["git", "log", "-1", "--format=%H", "HEAD", "--", "mcp/server.py", "scripts/gen_per_dataset_receipt.py", "scripts/verify_per_dataset_receipt.py"],
+            ["git", "log", "-1", "--format=%H", "HEAD", "--", *DEPLOYED_MCP_PATHS],
             cwd=clone,
             text=True,
         ).strip()
@@ -418,7 +417,7 @@ class TestNewestMcpSha:
             capture_output=True,
         ).returncode != 0
         expected = subprocess.check_output(
-            ["git", "log", "-1", "--format=%H", "HEAD", "--", "mcp/server.py", "scripts/gen_per_dataset_receipt.py", "scripts/verify_per_dataset_receipt.py"],
+            ["git", "log", "-1", "--format=%H", "HEAD", "--", *DEPLOYED_MCP_PATHS],
             cwd=clone,
             text=True,
         ).strip()
@@ -435,7 +434,7 @@ class TestNewestMcpSha:
             check=True,
         )
         assert subprocess.check_output(
-            ["git", "log", "-1", "--format=%H", "HEAD", "--", "mcp/server.py", "scripts/gen_per_dataset_receipt.py", "scripts/verify_per_dataset_receipt.py"],
+            ["git", "log", "-1", "--format=%H", "HEAD", "--", *DEPLOYED_MCP_PATHS],
             cwd=clone,
             text=True,
         ).strip() == newest_mcp_sha(clone)
