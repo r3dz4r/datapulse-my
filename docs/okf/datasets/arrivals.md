@@ -8,23 +8,27 @@ sources:
   - {"id": "immigration","resource": "https://api.data.gov.my/data-catalogue?id=arrivals","title": "Immigration Department of Malaysia"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-09T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2027-01-02T09:08:06Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-31T11:46:54Z"}
 status: "stable"
 datapulse:licence: "Open Government Licence (Malaysia)"
 datapulse:attribution: "Immigration Department of Malaysia"
-datapulse:real_status: "unreachable"
+datapulse:real_status: "stale"
 datapulse:health_report: "/data/arrivals.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: 10000
+stale_after: "2026-10-17T12:00:00Z"
+datapulse:stale_after_basis: "cadence"
 ---
 
 # Summary
 
-Monthly Arrivals by Nationality & Sex is published by Immigration Department of Malaysia and tracked by DataPulse. The latest published probe classifies it as `unreachable`.
+Monthly Arrivals by Nationality & Sex is published by Immigration Department of Malaysia and tracked by DataPulse. The latest published probe classifies it as `stale`.
 
 # Schema
 
-No structural fingerprint was recorded by the latest probe.
+- `column_count`: `5`
+- `first_row_hash`: `shape-v1:144e6b77ddb17df3f1ebd8a36abaf91ed2add355468b4eb41873bc9e1d743600`
+- `record_count`: `18468`
 
 # Quirks
 

@@ -8,25 +8,25 @@ sources:
   - {"id": "prasarana","resource": "https://api.data.gov.my/gtfs-realtime/vehicle-position/prasarana?category=rapid-bus-kl","title": "Prasarana Malaysia Berhad"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-04T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2027-01-02T09:08:06Z"}
+  - {"by": "process:datapulse-health-timer","at": "2027-01-01T09:31:23Z"}
 status: "stable"
 datapulse:licence: "Creative Commons Attribution 4.0"
 datapulse:attribution: "Prasarana"
-datapulse:real_status: "stale"
+datapulse:real_status: "fresh"
 datapulse:health_report: "/data/gtfs_realtime_prasarana_bus_kl.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: null
-stale_after: "2027-01-02T09:18:06Z"
+stale_after: "2027-01-01T09:41:23Z"
 datapulse:stale_after_basis: "realtime"
 ---
 
 # Summary
 
-GTFS Realtime — Rapid KL Bus Vehicle Positions is published by Prasarana Malaysia Berhad and tracked by DataPulse. The latest published probe classifies it as `stale`.
+GTFS Realtime — Rapid KL Bus Vehicle Positions is published by Prasarana Malaysia Berhad and tracked by DataPulse. The latest published probe classifies it as `fresh`.
 
 # Schema
 
-- `record_count`: `187`
+- `record_count`: `136`
 
 # Quirks
 

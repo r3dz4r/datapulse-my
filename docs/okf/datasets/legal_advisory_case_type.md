@@ -8,23 +8,27 @@ sources:
   - {"id": "jbg","resource": "https://api.data.gov.my/data-catalogue?id=legal_advisory_case_type","title": "Legal Aid Department"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-15T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2027-01-02T09:08:06Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-31T11:46:54Z"}
 status: "stable"
 datapulse:licence: "Open Government Licence (Malaysia)"
 datapulse:attribution: "Legal Aid Department"
-datapulse:real_status: "unreachable"
+datapulse:real_status: "stale"
 datapulse:health_report: "/data/legal_advisory_case_type.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: 31775
+stale_after: "2025-01-16T12:00:00Z"
+datapulse:stale_after_basis: "cadence"
 ---
 
 # Summary
 
-Legal Advisory Services by Branch & Case Type is published by Legal Aid Department and tracked by DataPulse. The latest published probe classifies it as `unreachable`.
+Legal Advisory Services by Branch & Case Type is published by Legal Aid Department and tracked by DataPulse. The latest published probe classifies it as `stale`.
 
 # Schema
 
-No structural fingerprint was recorded by the latest probe.
+- `column_count`: `7`
+- `first_row_hash`: `shape-v1:a91266cf09b3ec168730a5afe5c45200026b00b14661e2e5e8aaada71de2f28b`
+- `record_count`: `31775`
 
 # Quirks
 

@@ -8,23 +8,27 @@ sources:
   - {"id": "immigration","resource": "https://api.data.gov.my/data-catalogue?id=passports","title": "Immigration Department of Malaysia"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-09T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2027-01-02T09:08:06Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-31T11:46:54Z"}
 status: "stable"
 datapulse:licence: "Open Government Licence (Malaysia)"
 datapulse:attribution: "Immigration Department of Malaysia"
-datapulse:real_status: "unreachable"
+datapulse:real_status: "stale"
 datapulse:health_report: "/data/passports.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: 5684
+stale_after: "2026-10-17T12:00:00Z"
+datapulse:stale_after_basis: "cadence"
 ---
 
 # Summary
 
-Monthly Passport Issuances by State and Branch is published by Immigration Department of Malaysia and tracked by DataPulse. The latest published probe classifies it as `unreachable`.
+Monthly Passport Issuances by State and Branch is published by Immigration Department of Malaysia and tracked by DataPulse. The latest published probe classifies it as `stale`.
 
 # Schema
 
-No structural fingerprint was recorded by the latest probe.
+- `column_count`: `4`
+- `first_row_hash`: `shape-v1:73cea601374018b9e40a37c318581d6f6df68905fc83ac0d229815620d94facc`
+- `record_count`: `8019`
 
 # Quirks
 

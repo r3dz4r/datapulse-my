@@ -8,23 +8,27 @@ sources:
   - {"id": "jdn","resource": "https://api.data.gov.my/data-catalogue?id=metrics_content","title": "National Digital Department and Ministry of Digital"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-09T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2027-01-02T09:08:06Z"}
+  - {"by": "process:datapulse-health-timer","at": "2026-12-31T11:46:54Z"}
 status: "stable"
 datapulse:licence: "Open Government Licence (Malaysia)"
 datapulse:attribution: "Jabatan Digital Negara, Ministry of Digital"
-datapulse:real_status: "unreachable"
+datapulse:real_status: "fresh"
 datapulse:health_report: "/data/metrics_content.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: 36
+stale_after: "2027-01-16T12:00:00Z"
+datapulse:stale_after_basis: "cadence"
 ---
 
 # Summary
 
-Number of Datasets on data.gov.my is published by National Digital Department and Ministry of Digital and tracked by DataPulse. The latest published probe classifies it as `unreachable`.
+Number of Datasets on data.gov.my is published by National Digital Department and Ministry of Digital and tracked by DataPulse. The latest published probe classifies it as `fresh`.
 
 # Schema
 
-No structural fingerprint was recorded by the latest probe.
+- `column_count`: `3`
+- `first_row_hash`: `shape-v1:ac1ca2e75f47ae51d142f03a6995ea7391cbdf757a5e9c4537e574daec9fbdfb`
+- `record_count`: `40`
 
 # Quirks
 
