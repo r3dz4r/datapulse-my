@@ -8,31 +8,27 @@ sources:
   - {"id": "kkm","resource": "https://api.data.gov.my/data-catalogue?id=covid_cases_vaxstatus","title": "Ministry of Health Malaysia"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-09T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2027-01-01T08:39:09Z"}
+  - {"by": "process:datapulse-health-timer","at": "2027-01-02T09:08:06Z"}
 status: "stable"
 datapulse:licence: "Open Government Licence (Malaysia)"
 datapulse:attribution: "Source: Ministry of Health Malaysia (Kementerian Kesihatan Malaysia)"
-datapulse:real_status: "stale"
+datapulse:real_status: "unreachable"
 datapulse:health_report: "/data/covid_cases_vaxstatus.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: 10000
-stale_after: "2025-06-01T12:00:00Z"
-datapulse:stale_after_basis: "cadence"
 ---
 
 # Summary
 
-Daily COVID-19 Cases by Vaccination Status & State is published by Ministry of Health Malaysia and tracked by DataPulse. The latest published probe classifies it as `stale`.
+Daily COVID-19 Cases by Vaccination Status & State is published by Ministry of Health Malaysia and tracked by DataPulse. The latest published probe classifies it as `unreachable`.
 
 # Schema
 
-- `column_count`: `6`
-- `first_row_hash`: `shape-v1:e46a895f1ca737815b5fcc8b8d1337fb060b797f7e0f7eeda878129a17531754`
-- `record_count`: `33218`
+No structural fingerprint was recorded by the latest probe.
 
 # Quirks
 
-publisher-likely-retired
+No probe quirks were recorded.
 
 # Health
 

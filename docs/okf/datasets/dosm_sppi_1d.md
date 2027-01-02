@@ -8,27 +8,23 @@ sources:
   - {"id": "dosm","resource": "https://api.data.gov.my/data-catalogue?id=sppi_1d","title": "Department of Statistics Malaysia"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-09T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-12-31T11:46:54Z"}
+  - {"by": "process:datapulse-health-timer","at": "2027-01-02T09:08:06Z"}
 status: "stable"
 datapulse:licence: "Creative Commons Attribution 4.0"
 datapulse:attribution: "Data source: Department of Statistics Malaysia"
-datapulse:real_status: "stale"
+datapulse:real_status: "unreachable"
 datapulse:health_report: "/data/dosm_sppi_1d.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: 1040
-stale_after: "2026-08-17T00:00:00Z"
-datapulse:stale_after_basis: "cadence"
 ---
 
 # Summary
 
-SPPI by Section (1 digit) is published by Department of Statistics Malaysia and tracked by DataPulse. The latest published probe classifies it as `stale`.
+SPPI by Section (1 digit) is published by Department of Statistics Malaysia and tracked by DataPulse. The latest published probe classifies it as `unreachable`.
 
 # Schema
 
-- `column_count`: `4`
-- `first_row_hash`: `shape-v1:e476b1d321707a7b169fd5682e26192e8f00feb55957593b6c97508e9b464cc7`
-- `record_count`: `1064`
+No structural fingerprint was recorded by the latest probe.
 
 # Quirks
 

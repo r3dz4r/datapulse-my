@@ -8,27 +8,23 @@ sources:
   - {"id": "dosm","resource": "https://api.data.gov.my/data-catalogue?id=gdp_qtr_real_supply","title": "Department of Statistics Malaysia"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-09T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-12-31T11:46:54Z"}
+  - {"by": "process:datapulse-health-timer","at": "2027-01-02T09:08:06Z"}
 status: "stable"
 datapulse:licence: "Creative Commons Attribution 4.0"
 datapulse:attribution: "Data source: Department of Statistics Malaysia"
-datapulse:real_status: "aging"
+datapulse:real_status: "unreachable"
 datapulse:health_report: "/data/dosm_gdp_qtr_real_supply.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: 910
-stale_after: "2026-11-16T00:00:00Z"
-datapulse:stale_after_basis: "cadence"
 ---
 
 # Summary
 
-Quarterly Real GDP by Economic Sector is published by Department of Statistics Malaysia and tracked by DataPulse. The latest published probe classifies it as `aging`.
+Quarterly Real GDP by Economic Sector is published by Department of Statistics Malaysia and tracked by DataPulse. The latest published probe classifies it as `unreachable`.
 
 # Schema
 
-- `column_count`: `4`
-- `first_row_hash`: `shape-v1:5d3b5f8234257d523201c7197fdb4d1f4abba562f39b22e37b834779401642be`
-- `record_count`: `952`
+No structural fingerprint was recorded by the latest probe.
 
 # Quirks
 

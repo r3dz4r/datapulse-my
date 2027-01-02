@@ -2,17 +2,17 @@
 type: "Dataset"
 title: "Daily Origin-Destination Ridership: Rapid Rail (KV)"
 description: "DataPulse projection of Daily Origin-Destination Ridership: Rapid Rail (KV) from Prasarana Malaysia Berhad and Ministry of Transport."
-resource: "https://storage.data.gov.my/transportation/rail/rapidrail_2026_daily.csv"
+resource: "https://storage.data.gov.my/transportation/rail/rapidrail_2027_daily.csv"
 tags: ["data.gov.my (storage)","non-vertical","daily"]
 sources:
-  - {"id": "prasarana","resource": "https://storage.data.gov.my/transportation/rail/rapidrail_2026_daily.csv","title": "Prasarana Malaysia Berhad and Ministry of Transport"}
+  - {"id": "prasarana","resource": "https://storage.data.gov.my/transportation/rail/rapidrail_2027_daily.csv","title": "Prasarana Malaysia Berhad and Ministry of Transport"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-09T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2027-01-01T08:39:09Z"}
+  - {"by": "process:datapulse-health-timer","at": "2027-01-02T09:08:06Z"}
 status: "stable"
 datapulse:licence: "Open Government Licence (Malaysia)"
 datapulse:attribution: "Prasarana Malaysia, Ministry of Transport"
-datapulse:real_status: "fresh"
+datapulse:real_status: "degraded"
 datapulse:health_report: "/data/ridership_od_rapidrail_daily.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: 3639603
@@ -20,13 +20,13 @@ datapulse:expected_record_count: 3639603
 
 # Summary
 
-Daily Origin-Destination Ridership: Rapid Rail (KV) is published by Prasarana Malaysia Berhad and Ministry of Transport and tracked by DataPulse. The latest published probe classifies it as `fresh`.
+Daily Origin-Destination Ridership: Rapid Rail (KV) is published by Prasarana Malaysia Berhad and Ministry of Transport and tracked by DataPulse. The latest published probe classifies it as `degraded`.
 
 # Schema
 
 - `column_count`: `4`
 - `first_row_hash`: `shape-v1:f6ebe9551c362a442e16beb8d9cca909ddab62b32a404ec781e71751f7cc1e8e`
-- `record_count`: `6334940`
+- `record_count`: `17357`
 
 # Quirks
 

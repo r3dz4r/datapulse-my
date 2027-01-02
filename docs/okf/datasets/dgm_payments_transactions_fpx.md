@@ -8,7 +8,7 @@ sources:
   - {"id": "bnm","resource": "https://storage.data.gov.my/finsector/payments/trnsc_daily_fpx.csv","title": "Bank Negara Malaysia"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-04T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2027-01-01T08:39:09Z"}
+  - {"by": "process:datapulse-health-timer","at": "2027-01-02T09:08:06Z"}
 status: "stable"
 datapulse:licence: "Creative Commons Attribution 4.0"
 datapulse:attribution: "Source: Bank Negara Malaysia"

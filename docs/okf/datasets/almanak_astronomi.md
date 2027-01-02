@@ -8,27 +8,23 @@ sources:
   - {"id": "met","resource": "https://api.data.gov.my/data-catalogue?id=almanak_astronomi","title": "Malaysian Meteorological Department"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-09T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2027-01-01T08:39:09Z"}
+  - {"by": "process:datapulse-health-timer","at": "2027-01-02T09:08:06Z"}
 status: "stable"
 datapulse:licence: "Open Government Licence (Malaysia)"
 datapulse:attribution: "Malaysian Space Agency"
-datapulse:real_status: "fresh"
+datapulse:real_status: "unreachable"
 datapulse:health_report: "/data/almanak_astronomi.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: 538
-stale_after: "2027-01-01T12:00:00Z"
-datapulse:stale_after_basis: "cadence"
 ---
 
 # Summary
 
-Astronomy Almanac is published by Malaysian Meteorological Department and tracked by DataPulse. The latest published probe classifies it as `fresh`.
+Astronomy Almanac is published by Malaysian Meteorological Department and tracked by DataPulse. The latest published probe classifies it as `unreachable`.
 
 # Schema
 
-- `column_count`: `3`
-- `first_row_hash`: `shape-v1:3857068c199298de39c3e02f44c734cc4db70d8777dd2cf49e6c6d2569d90edc`
-- `record_count`: `538`
+No structural fingerprint was recorded by the latest probe.
 
 # Quirks
 

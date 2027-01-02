@@ -8,27 +8,23 @@ sources:
   - {"id": "jdn","resource": "https://api.data.gov.my/data-catalogue?id=government_apps_downloads","title": "National Digital Department and Ministry of Digital"}
 generated: {"by": "process:datapulse-pipeline","at": "2026-08-09T00:00:00Z"}
 verified:
-  - {"by": "process:datapulse-health-timer","at": "2026-12-31T11:46:54Z"}
+  - {"by": "process:datapulse-health-timer","at": "2027-01-02T09:08:06Z"}
 status: "stable"
 datapulse:licence: "Open Government Licence (Malaysia)"
 datapulse:attribution: "Jabatan Digital Negara, Ministry of Digital"
-datapulse:real_status: "fresh"
+datapulse:real_status: "unreachable"
 datapulse:health_report: "/data/government_apps_downloads.md"
 datapulse:methodology_version: 3
 datapulse:expected_record_count: 573
-stale_after: "2027-02-14T12:00:00Z"
-datapulse:stale_after_basis: "cadence"
 ---
 
 # Summary
 
-Downloads of Government Mobile Applications is published by National Digital Department and Ministry of Digital and tracked by DataPulse. The latest published probe classifies it as `fresh`.
+Downloads of Government Mobile Applications is published by National Digital Department and Ministry of Digital and tracked by DataPulse. The latest published probe classifies it as `unreachable`.
 
 # Schema
 
-- `column_count`: `6`
-- `first_row_hash`: `shape-v1:6889f512f4fba8a04e81f42e84053e5f9f001715ad2bc601879a03466e2bcec5`
-- `record_count`: `328`
+No structural fingerprint was recorded by the latest probe.
 
 # Quirks
 
