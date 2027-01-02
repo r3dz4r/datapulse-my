@@ -14,6 +14,13 @@ consumers kept resolving a superseded entry. Publishing above `3.4.6` is the onl
 registry provides. All earlier releases remain tagged and published; only the numbering continues
 from this point.
 
+## [3.77.4](https://github.com/r3dz4r/datapulse-my/compare/v3.77.3...v3.77.4) (2027-01-02)
+
+
+### Bug Fixes
+
+* **mcp:** attribute deployed helper revisions ([#6377](https://github.com/r3dz4r/datapulse-my/issues/6377)) ([6e4673d](https://github.com/r3dz4r/datapulse-my/commit/6e4673d10687b69bdc4bf8d7069fed176f07cb67))
+
 ## [3.77.3](https://github.com/r3dz4r/datapulse-my/compare/v3.77.2...v3.77.3) (2027-01-01)
 
 
