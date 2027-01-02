@@ -305,6 +305,7 @@ def test_sync_verifies_fastmcp_identity_and_rolls_back_on_failure(
             cwd=ROOT,
             env={
                 "PATH": f"{fake_bin}:{os.environ['PATH']}",
+                "TMPDIR": str(tmp_path),
                 # Outside a git checkout the commit is supplied explicitly via
                 # the environment pair the server already honours.
                 "DATAPULSE_MCP_SOURCE_SHA": "a" * 40,
@@ -373,7 +374,7 @@ def test_sync_requires_explicit_sha_outside_a_work_tree(tmp_path: Path) -> None:
                 *extra_args,
             ],
             cwd=ROOT,
-            env={"PATH": os.environ["PATH"]},
+            env={"PATH": os.environ["PATH"], "TMPDIR": str(tmp_path)},
             capture_output=True,
             text=True,
             check=False,
@@ -537,6 +538,7 @@ def _readiness_fixture(tmp_path: Path) -> tuple[Path, Path, dict[str, str]]:
     (fake_bin / "systemctl").chmod(0o755)
     env = {
         "PATH": f"{fake_bin}:{os.environ['PATH']}",
+        "TMPDIR": str(tmp_path),
         "DATAPULSE_MCP_SOURCE_SHA": "a" * 40,
         "DATAPULSE_MCP_SOURCE_DATE": "2024-01-15",
     }
@@ -594,6 +596,39 @@ def _stop_identity_readiness_stub(server: HTTPServer, thread: threading.Thread) 
     thread.join(timeout=5)
     _ReadinessStubHandler.stale_runtime_version = None
     _ReadinessStubHandler.switch_after_seconds = None
+
+
+def test_sync_stages_under_tmpdir(tmp_path: Path) -> None:
+    source, deployed, env = _readiness_fixture(tmp_path)
+    scratch = tmp_path / "private scratch"
+    scratch.mkdir()
+    staging_record = tmp_path / "staging-path"
+    (tmp_path / "bin" / "systemctl").write_text(
+        '#!/usr/bin/env bash\n'
+        'if [[ "$2" == restart ]]; then\n'
+        '  compgen -G "$TMPDIR/datapulse-mcp-sync.*/server.py" > "$STAGING_RECORD"\n'
+        'fi\n'
+        'exit 0\n',
+        encoding="utf-8",
+    )
+    server, thread = _start_identity_readiness_stub()
+    try:
+        result = _run_readiness_sync(
+            source,
+            deployed,
+            f"http://127.0.0.1:{server.server_port}/mcp",
+            {**env, "TMPDIR": str(scratch), "STAGING_RECORD": str(staging_record)},
+            budget="5",
+            timeout=20,
+        )
+    finally:
+        _stop_identity_readiness_stub(server, thread)
+
+    assert result.returncode == 0, result.stderr
+    staged_paths = staging_record.read_text(encoding="utf-8").splitlines()
+    assert len(staged_paths) == 1
+    assert Path(staged_paths[0]).parent.parent == scratch
+    assert list(scratch.iterdir()) == []
 
 
 def test_readiness_waits_for_identity_not_first_response(tmp_path: Path) -> None:
@@ -928,6 +963,7 @@ def test_sync_default_mode_matches_head_for_a_no_change_run(tmp_path: Path) -> N
     (fake_bin / "systemctl").chmod(0o755)
     shared_env = {
         "PATH": f"{fake_bin}:{os.environ['PATH']}",
+        "TMPDIR": str(tmp_path),
         "DATAPULSE_MCP_SOURCE_SHA": "a" * 40,
         "DATAPULSE_MCP_SOURCE_DATE": "2024-01-15",
     }

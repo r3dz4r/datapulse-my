@@ -81,7 +81,7 @@ def test_valid_control_and_cli_pass(tmp_path: Path) -> None:
     envelope = _captured_envelope()
     valid = tmp_path / "valid.json"
     valid.write_text(json.dumps(envelope), encoding="utf-8")
-    Path("/tmp/hist-obs-valid.json").write_text(json.dumps(envelope), encoding="utf-8")
+    (tmp_path / "hist-obs-valid.json").write_text(json.dumps(envelope), encoding="utf-8")
     assert validate_envelope(envelope) == []
     result = subprocess.run([sys.executable, str(SCRIPT), str(valid)], text=True, capture_output=True, check=False)
     assert result.returncode == 0
@@ -124,7 +124,7 @@ def test_cli_failure_unreadable_and_stdin(tmp_path: Path) -> None:
     }
     path = tmp_path / "invalid.json"
     path.write_text(json.dumps(invalid), encoding="utf-8")
-    Path("/tmp/hist-obs-unmeasured-measured.json").write_text(json.dumps(invalid), encoding="utf-8")
+    (tmp_path / "hist-obs-unmeasured-measured.json").write_text(json.dumps(invalid), encoding="utf-8")
     failed = subprocess.run([sys.executable, str(SCRIPT), str(path)], text=True, capture_output=True, check=False)
     assert failed.returncode == 1 and "FAIL" in failed.stdout and "FP-2" in failed.stdout
     missing = subprocess.run([sys.executable, str(SCRIPT), str(tmp_path / "missing.json")], text=True, capture_output=True, check=False)
