@@ -404,7 +404,7 @@ install_failure() {
   fail "install verification failed ($reason): source=$source_path deployed=$deployed_path source_sha256=$source_sha256 deployed_sha256=$observed_sha256"
 }
 
-work_dir="$(mktemp -d /tmp/datapulse-mcp-sync.XXXXXX)"
+work_dir="$(mktemp -d "${TMPDIR:-/tmp}/datapulse-mcp-sync.XXXXXX")"
 if [[ "$copy_needed" == true || "$stamp_needed" == true ]]; then
   expected_payload="$work_dir/server.py"
   cp -- "$source_path" "$expected_payload" || install_failure 'source staging copy failed'
