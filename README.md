@@ -132,7 +132,7 @@ frozen at the last known content date. This is not a freshness failure — it's 
 publisher decision.
 
 <!-- BEGIN readme-health -->
-Current distribution (`_trust_summary`): [96 fresh](badges/status-fresh.svg) · [93 aging](badges/status-aging.svg) · [121 stale](badges/status-stale.svg) · [2 discontinued](badges/status-discontinued.svg) · [6 degraded](badges/status-degraded.svg) · [78 unreachable](badges/status-unreachable.svg) · [9 unknown-freshness](badges/status-unknown-freshness.svg) · [43 reference](badges/status-reference.svg)
+Current distribution (`_trust_summary`): [97 fresh](badges/status-fresh.svg) · [92 aging](badges/status-aging.svg) · [121 stale](badges/status-stale.svg) · [2 discontinued](badges/status-discontinued.svg) · [6 degraded](badges/status-degraded.svg) · [78 unreachable](badges/status-unreachable.svg) · [9 unknown-freshness](badges/status-unknown-freshness.svg) · [43 reference](badges/status-reference.svg)
 <!-- END readme-health -->
 
 **Subscribe:** [RSS feed](feed.xml) — get notified when dataset health changes.
