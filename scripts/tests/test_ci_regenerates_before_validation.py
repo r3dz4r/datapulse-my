@@ -116,9 +116,7 @@ def test_regeneration_exports_candidate_source_identity() -> None:
 
 
 @pytest.mark.parametrize("changed_path,advance_main", [
-    ("mcp/server.py", False),
-    ("scripts/gen_per_dataset_receipt.py", False),
-    ("scripts/verify_per_dataset_receipt.py", False),
+    *((path, False) for path in verify_mcp_deployment.DEPLOYED_MCP_PATHS),
     ("mcp/tests/test_future.py", False),
     ("mcp/future-documentation.md", False),
     ("health/latest.json", False),
