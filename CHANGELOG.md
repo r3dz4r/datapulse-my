@@ -14,6 +14,13 @@ consumers kept resolving a superseded entry. Publishing above `3.4.6` is the onl
 registry provides. All earlier releases remain tagged and published; only the numbering continues
 from this point.
 
+## [3.77.5](https://github.com/r3dz4r/datapulse-my/compare/v3.77.4...v3.77.5) (2027-01-02)
+
+
+### Bug Fixes
+
+* isolate hardening acceptance temporary paths ([#6380](https://github.com/r3dz4r/datapulse-my/issues/6380)) ([2fa941e](https://github.com/r3dz4r/datapulse-my/commit/2fa941e32843cf9327012119529d24d9a44b0f2d))
+
 ## [3.77.4](https://github.com/r3dz4r/datapulse-my/compare/v3.77.3...v3.77.4) (2027-01-02)
 
 
